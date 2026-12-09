@@ -1074,6 +1074,8 @@ function setBal(id){const cur=accBalances()[id];
 /* ---------- export / backup ---------- */
 async function offerFile(name,data){
  if(S.dl){try{await S.dl.save({filename:name,data});toast('File ready: '+name);return}catch(e){if(e&&e.code==='declined')return;if(!['unavailable','not_granted','capability_disabled','capability_removed','host_unavailable'].includes(e?.code)){toast('Couldn’t save the file ('+(e?.code||'error')+').');return}}}
+ try{const mime={csv:'text/csv;charset=utf-8',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf'}[String(name).split('.').pop().toLowerCase()]||'application/octet-stream';
+  const blob=data instanceof Blob?data:new Blob([data],{type:mime});const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=name;el.style.display='none';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('Downloaded: '+name);return}catch(e){}
  if(typeof data!=='string'){toast('Downloads aren’t available in this view.');return}
  $('#modal').innerHTML=`<div class="modal-wrap" data-act="closeModalBg"><div class="modal"><header><h2>${esc(name)}</h2><button class="btn ghost" data-act="closeModal">✕</button></header><div class="body"><p class="sub">Downloads aren’t available here. Copy the text below and save it as <b>${esc(name)}</b>.</p><textarea id="cpy" style="width:100%;height:240px;font:12px ui-monospace,monospace" readonly></textarea></div><footer><button class="btn pri" data-act="copyTa">Copy</button></footer></div></div>`;
  $('#cpy').value=data;}

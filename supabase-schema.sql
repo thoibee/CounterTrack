@@ -1,0 +1,2 @@
+-- Already applied to the project. Kept for reference.
+-- Table ledger_docs (RLS: each user sees only their own rows), function ct_patch(doc, patch), realtime enabled.

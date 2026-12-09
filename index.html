@@ -129,6 +129,7 @@ tbody tr:hover{background:var(--sunk)}
 .fld input,.fld select,.fld textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px}
 .fld input.big{font-size:20px;font-weight:600}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.xc{margin:8px 0 4px}.xc-row{display:grid;grid-template-columns:minmax(0,1fr) 120px 34px;gap:8px;align-items:center;margin:6px 0}.xc-row input[data-xk=amount]{text-align:right}
 .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .hint{font-size:12.5px;color:var(--muted);margin:-4px 0 10px}.err{color:var(--out);font-size:13px;min-height:18px}
 .hide{display:none!important}
@@ -438,9 +439,9 @@ function partyDue(pid){ // earliest due date of the currently-open receivable/pa
   if(Math.abs(bal)<0.005||Math.sign(bal)!==Math.sign(prev)){due=null;since=null}
   if(Math.abs(bal)>=0.005){ if(!since) since=t.date; if(t.due&&(t.type==='sale'||t.type==='purchase')&&(!due||t.due<due)) due=t.due; }}
  return{due,since};}
-function pl(from,to){const OF=ownerFundsId();const r={sales:0,cogs:0,gpSales:0,noCost:0,noCostN:0,income:0,expense:0,purchases:0,byCat:{},n:0};
+function pl(from,to){const OF=ownerFundsId();const r={xchg:0,sales:0,cogs:0,gpSales:0,noCost:0,noCostN:0,income:0,expense:0,purchases:0,byCat:{},n:0};
  for(const t of live()){ if(t.date<from||t.date>to) continue; const amt=+t.amount||0;
-  if(t.type==='sale'){r.sales+=amt;r.n++;if(t.cost!=null&&t.cost!==''){r.cogs+=+t.cost;r.gpSales+=amt}else{r.noCost+=amt;r.noCostN++}}
+  if(t.type==='sale'){const xs=xcSum(t.xc),g=amt-xs;r.sales+=g;r.income+=xs;r.xchg+=xs;r.n++;if(t.cost!=null&&t.cost!==''){r.cogs+=+t.cost;r.gpSales+=g}else{r.noCost+=g;r.noCostN++}}
   else if(t.type==='income'){if(t.cat&&t.cat===OF)continue;r.income+=amt}
   else if(t.type==='expense'){r.expense+=amt;const k=t.cat||'_';r.byCat[k]=(r.byCat[k]||0)+amt}
   else if(t.type==='purchase'){r.purchases+=amt}}
@@ -572,12 +573,13 @@ function particulars(t){const bits=[];
  let s=bits.join(' · ');
  const extra=[];if(t.note)extra.push(esc(t.note));if(t.ref)extra.unshift(`<span class="refc">${esc(t.ref)}</span>`);
  if(t.items&&t.items.length)extra.push(`<span class="itm-l">${t.items.length} item${t.items.length>1?'s':''}</span>`);
+ if(t.type==='sale'&&t.xc&&t.xc.length)extra.push(`<span class="itm-l">incl. ${t.xc.map(x=>esc(x.label)+' '+money(+x.amount||0)).join(' + ')}</span>`);
  const bl=t.type==='receipt'&&t.bill&&S.txns[t.bill];if(bl)extra.push(`<span class="in">against bill of ${fmtDate(bl.date)} · ${money(+bl.amount||0)}</span>`);
  const amt=+t.amount||0,paid=t.paid==null?amt:+t.paid;
  const adv=t.type==='sale'||t.type==='purchase'?+t.adv||0:0,cr=amt-paid-adv;if(adv>0)extra.push(`<span class="${t.type==='sale'?'in':'out'}">advance applied ${money(adv)}</span>`);
  if((t.type==='sale'||t.type==='purchase')&&cr>0.004)extra.push(`<span class="${t.type==='sale'?'in':'out'}">on credit ${money(cr)}${t.due?' · due '+fmtDate(t.due):''}</span>`);
  return(s||'<span class="muted">—</span>')+(extra.length?`<div class="sub">${extra.join(' · ')}</div>`:'');}
-function profitOf(t){return t.type==='sale'&&t.cost!=null&&t.cost!==''?(+t.amount||0)-(+t.cost):null}
+function profitOf(t){return t.type==='sale'&&t.cost!=null&&t.cost!==''?(+t.amount||0)-xcSum(t.xc)-(+t.cost):null}
 function partyRole(pid){const p=M().parties?.[pid];if(!p)return'customer';if(p.kind==='customer'||p.kind==='supplier')return p.kind;const r=(S.roles||{})[pid]||{};return r.c&&!r.v?'customer':r.v&&!r.c?'supplier':'both'}
 function partyStatus(pid,b){if(Math.abs(b)<0.005)return{k:'settled',label:'Settled',amt:0};const r=partyRole(pid);
  if(b>0)return r==='supplier'?{k:'advpaid',label:'Advance paid',amt:b}:{k:'receive',label:'To receive',amt:b};
@@ -773,7 +775,7 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
    <tr><td>Cost of goods sold</td><td class="n loss">− ${money(r.cogs)}</td></tr>
    ${r.noCostN?`<tr><td class="sub" colspan="2" style="color:var(--warn)">${r.noCostN} sale(s) worth ${money(r.noCost)} have no cost price, so they are left out of gross profit. Edit them to add cost.</td></tr>`:''}
    <tr><td>Gross profit <span class="sub">margin ${margin}</span></td><td class="n gain">${money(r.gp)}</td></tr>
-   <tr><td>Other income</td><td class="n gain">${money(r.income)}</td></tr>
+   <tr><td>Other income${r.xchg?` <span class="sub">incl. delivery &amp; other charges ${money(r.xchg)}</span>`:''}</td><td class="n gain">${money(r.income)}</td></tr>
    <tr><td>Expenses</td><td class="n loss">− ${money(r.expense)}</td></tr>
    <tr class="hl2"><td>Net profit</td><td class="n gain" style="font-size:17px">${money(r.net)}</td></tr>
    <tr><td class="sub">Stock purchases in this period (not an expense — profit uses each sale’s cost price)</td><td class="n sub">${money(r.purchases)}</td></tr>
@@ -827,10 +829,11 @@ let F=null;
 function openEntry(t,preset={}){
  const e=t?clone(t):{type:preset.type||'sale',date:today(),acc:accList().find(([,a])=>a.kind==='cash')?.[0]||accList()[0]?.[0],mode:'Cash',party:preset.party||'',amount:preset.amount||''};
  if(!t&&e.type==='transfer'){e.acc=accList()[0]?.[0];e.toAcc=accList()[1]?.[0];e.mode='Bank transfer'}
+ if(t&&t.type==='sale'&&Array.isArray(t.xc)&&t.xc.length){e.xc=t.xc.map(x=>({label:x.label,amount:x.amount}));e.amount=r2((+t.amount||0)-xcSum(t.xc));if(e.paid==null)e.paid=t.amount}
  F={edit:!!t,orig:t||null,e};drawEntry();}
 function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  if(keep){Object.assign(e,readEntry(true))}
- const itm=e.type==='sale'&&Array.isArray(e.items),tot=itm?itemTot(e.items):null;
+ const itm=e.type==='sale'&&Array.isArray(e.items),tot=itm?itemTot(e.items):null,xs=e.type==='sale'?xcSum(e.xc):0;
  const spl=Array.isArray(e.splits)&&e.type!=='transfer'&&e.type!=='adjust',splTot=spl?r2(e.splits.reduce((x,y)=>x+(+y.amount||0),0)):0;
  const amt=itm?(tot.a||''):spl&&e.type!=='sale'?(splTot||''):(e.amount===''||e.amount==null?'':e.amount);const paid=spl?(splTot||''):(e.paid==null||e.paid===''?(F.edit&&e.paid==null&&e.amount!==''&&e.amount!=null?e.amount:''):e.paid);
  const accOpts=sel=>accList().map(([id,a])=>`<option value="${esc(id)}" ${sel===id?'selected':''}>${esc(a.name)}</option>`).join('');
@@ -839,8 +842,8 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  <div class="body">
   ${e.type==='adjust'?`<p class="sub">Balance adjustment on ${esc(accName(e.acc))}. Use a minus sign to reduce the balance.</p>`:`<div class="seg">${ENTRY_TYPES.map(k=>`<button type="button" class="${e.type===k?'on':''}" data-act="etype" data-k="${k}">${TYPES[k].label}</button>`).join('')}</div>`}
   <div class="g2"><label class="fld"><span>${e.type==='receipt'||e.type==='payment'||e.type==='advance'?'Payment date':'Date'}</span><input type="date" name="date" value="${esc(e.date)}" required></label>
-  <label class="fld"><span>${e.type==='sale'?'Bill amount':'Amount'} (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(amt)}" placeholder="0" ${itm||(spl&&e.type!=='sale')?'readonly':''} autofocus></label></div>
-  ${e.type==='sale'?itemBlock(e):''}
+  <label class="fld"><span>${e.type==='sale'?(xs>0||(e.xc&&e.xc.length)?'Items amount':'Bill amount'):'Amount'} (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(amt)}" placeholder="0" ${itm||(spl&&e.type!=='sale')?'readonly':''} autofocus></label></div>
+  ${e.type==='sale'?itemBlock(e)+xcBlock(e):''}
   ${T.party?`<label class="fld"><span>${T.pk==='customer'?'Customer':'Supplier'}</span><input name="party" list="plist" value="${esc(partyName(e.party)||e.partyName||'')}" placeholder="Type a name — new names are added as parties"><datalist id="plist">${partyList().map(([,p])=>`<option value="${esc(p.name)}">`).join('')}</datalist></label><p class="hint" id="partyHint"></p>`:''}
   ${e.type==='sale'||e.type==='purchase'?`<div class="advbox hide" id="advBox"><label class="fld"><span>${e.type==='sale'?'Advance available':'Advance paid to supplier'} <b id="advAvail"></b> · apply to this ${e.type==='sale'?'bill':'purchase'} (₹)</span><input name="adv" inputmode="decimal" value="${esc(e.adv||'')}" placeholder="0"></label></div>`:''}
   ${T.credit?`<div class="g3"><label class="fld"><span>${e.type==='sale'?'Received':'Paid'} (₹)</span><input name="paid" inputmode="decimal" value="${esc(paid)}" placeholder="0" ${spl?'readonly':''}></label>
@@ -852,7 +855,7 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
    :spl?`<div class="spl"><div class="spl-h"><span class="sub">Split payment · ${T.dir==='in'?'received into':'paid from'}</span><button type="button" class="btn sm ghost" data-act="splitOff">Single payment</button></div>
     <div class="spl-row spl-cols"><span>Date</span><span>Mode</span><span>Account</span><span class="r">Amount (₹)</span><span></span></div>
     ${e.splits.map((x,i)=>`<div class="spl-row"><input type="date" class="in-f" data-sk="date" data-i="${i}" aria-label="Payment date" value="${esc(x.date||e.date||'')}"><select class="in-f" data-sk="mode" data-i="${i}" aria-label="Mode">${MODES.map(m=>`<option ${x.mode===m?'selected':''}>${m}</option>`).join('')}</select><select class="in-f" data-sk="acc" data-i="${i}" aria-label="Account">${accOpts(x.acc)}</select><input class="in-f" data-sk="amount" data-i="${i}" inputmode="decimal" placeholder="0" aria-label="Amount" value="${esc(x.amount??'')}"><button type="button" class="btn sm ghost danger icb" data-act="splitDel" data-i="${i}" aria-label="Remove split">${IC_DEL}</button></div>`).join('')}
-    <div class="spl-foot"><button type="button" class="btn sm" data-act="splitAdd">Add split</button><span class="sub" id="splitHint">${e.type==='sale'?(amt!==''&&+amt-splTot>0?`${money(+amt-splTot)} stays as due`:''):''}</span></div></div>`
+    <div class="spl-foot"><button type="button" class="btn sm" data-act="splitAdd">Add split</button><span class="sub" id="splitHint">${e.type==='sale'?(amt!==''&&+amt+xs-splTot>0?`${money(+amt+xs-splTot)} stays as due`:''):''}</span></div></div>`
    :`<div class="g2" id="accWrap">${e.type==='adjust'?'':`<label class="fld"><span>Mode</span><select name="mode">${MODES.map(m=>`<option ${e.mode===m?'selected':''}>${m}</option>`).join('')}</select></label>`}
    <label class="fld"><span>${T.dir==='in'?'Received into':T.dir==='out'?'Paid from':'Account'}</span><select name="acc">${accOpts(e.acc)}</select></label></div>
    ${e.type!=='adjust'?`<div class="split-tog"><button type="button" class="btn sm ghost" data-act="splitOn">Split across accounts or modes</button></div>`:''}`}
@@ -862,21 +865,27 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  </div>
  <footer>${F.edit?`<button type="button" class="btn ghost danger icb" data-act="delFromModal" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:''}<button type="button" class="btn" data-act="closeModal">Cancel</button>${F.edit?'':`<button type="button" class="btn" data-act="saveNext">Save &amp; add another</button>`}<button class="btn pri" type="submit">Save</button></footer>
  </form></div>`;
- const f=$('#ef');f.addEventListener('submit',ev=>{ev.preventDefault();saveEntry(false)});f.addEventListener('input',ev=>{if(ev.target.name==='payDate')F.payTouched=true;else if(ev.target.name==='adv')F.advTouched=true});f.addEventListener('input',itemInput);f.addEventListener('input',formHints);f.addEventListener('change',formChange);f.addEventListener('input',splitInput);f.addEventListener('change',splitInput);formHints();
+ const f=$('#ef');f.addEventListener('submit',ev=>{ev.preventDefault();saveEntry(false)});f.addEventListener('input',ev=>{if(ev.target.name==='payDate')F.payTouched=true;else if(ev.target.name==='adv')F.advTouched=true});f.addEventListener('input',itemInput);f.addEventListener('input',xcInput);f.addEventListener('input',formHints);f.addEventListener('change',formChange);f.addEventListener('input',splitInput);f.addEventListener('change',splitInput);formHints();
  setTimeout(()=>f.amount?.focus(),30);}
 function splitsDated(sp){if(!Array.isArray(sp))return null;const out=sp.map(x=>({acc:x.acc,mode:x.mode||'Cash',amount:r2(+x.amount||0),date:x.date||''})).filter(x=>x.amount>0);return out.length?out:null}
 function splitsClean(sp){if(!Array.isArray(sp))return null;const out=sp.map(x=>({acc:x.acc,mode:x.mode||'Cash',amount:r2(+x.amount||0)})).filter(x=>x.amount>0);return out.length?out:null}
 function splitInput(ev){const el=ev.target,k=el.dataset&&el.dataset.sk;if(!k||!F||!Array.isArray(F.e.splits))return;const n=+el.dataset.i;if(!F.e.splits[n])return;F.e.splits[n][k]=el.value;
  if(k==='mode'&&el.value==='Cash'){const d=defCash();if(d){F.e.splits[n].acc=d;const as=document.querySelector(`#ef select[data-sk=acc][data-i="${n}"]`);if(as)as.value=d}}
  const tot=r2(F.e.splits.reduce((a,x)=>a+(+x.amount||0),0)),f=$('#ef');if(!f)return;
- if(F.e.type==='sale'){f.paid.value=tot?tot:'';const amt=+f.amount.value||0,h=$('#splitHint');if(h)h.textContent=amt-tot>0?`${money(amt-tot)} stays as due`:''}else{f.amount.value=tot?tot:'';if(f.paid)f.paid.value=tot?tot:''}
+ if(F.e.type==='sale'){f.paid.value=tot?tot:'';const amt=r2((+f.amount.value||0)+xcSum(F.e.xc)),h=$('#splitHint');if(h)h.textContent=amt-tot>0?`${money(amt-tot)} stays as due`:''}else{f.amount.value=tot?tot:'';if(f.paid)f.paid.value=tot?tot:''}
  formHints()}
+function xcSum(a){return r2((Array.isArray(a)?a:[]).reduce((s,x)=>s+(+x.amount||0),0))}
+function xcClean(a){if(!Array.isArray(a))return null;const o=a.map(x=>({label:String(x.label||'').trim()||'Extra charge',amount:r2(+x.amount||0)})).filter(x=>x.amount>0);return o.length?o:null}
 function itemTot(items){let a=0,c=0,hc=false;for(const i of items||[]){const q=+i.qty||1;a+=q*(+i.price||0);if(i.cost!==''&&i.cost!=null){hc=true;c+=q*(+i.cost||0)}}return{a:r2(a),c:r2(c),hc}}
 function itemsClean(items){if(!Array.isArray(items))return null;const out=items.map(i=>({name:String(i.name||'').trim(),qty:+i.qty||1,cost:i.cost===''||i.cost==null?null:r2(+i.cost||0),price:r2(+i.price||0)})).filter(i=>i.name||i.price);return out.length?out:null}
 function itemsText(t){return(t.items||[]).map(i=>`${i.name||'Item'}${(+i.qty||1)!==1?' ×'+i.qty:''}`).join(', ')}
 function noteOf(t){return[t.note,t.items&&t.items.length?'Items: '+itemsText(t):''].filter(Boolean).join(' — ')}
 function itemInput(ev){const k=ev.target.dataset&&ev.target.dataset.ik;if(!k||!F||!Array.isArray(F.e.items))return;const n=+ev.target.dataset.i;if(!F.e.items[n])return;F.e.items[n][k]=ev.target.value;
  const t=itemTot(F.e.items),f=$('#ef');if(f){f.amount.value=t.a?t.a:'';if(f.cost)f.cost.value=t.hc?t.c:''}}
+function xcBlock(e){const xc=Array.isArray(e.xc)?e.xc:[];
+ const rows=xc.map((x,n)=>`<div class="xc-row"><input class="in-f" data-xk="label" data-i="${n}" list="xcl" placeholder="Shipping, delivery, installation…" value="${esc(x.label||'')}"><input class="in-f" data-xk="amount" data-i="${n}" inputmode="decimal" placeholder="₹" value="${esc(x.amount??'')}"><button type="button" class="btn sm ghost danger" data-act="xcDel" data-i="${n}" aria-label="Remove charge">✕</button></div>`).join('');
+ return`<div class="xc"><div class="itm-h"><button type="button" class="btn sm" data-act="xcAdd">+ Add charge</button><span class="sub">Shipping, delivery or other extra charges for the customer</span></div>${rows}<datalist id="xcl"><option value="Shipping"><option value="Local delivery"><option value="Installation"><option value="Packing"><option value="Handling"></datalist>${xc.length?'<p class="hint" id="xcTot"></p><p class="sub" style="margin:2px 0 8px">Charges are added to the bill and counted as income, not as sales. If you paid a courier, add that as an Expense (category “Shipping”): the two cancel out, and any amount you keep stays as profit.</p>':''}</div>`}
+function xcInput(ev){const k=ev.target.dataset&&ev.target.dataset.xk;if(!k||!F||!Array.isArray(F.e.xc))return;const n=+ev.target.dataset.i;if(!F.e.xc[n])return;F.e.xc[n][k]=ev.target.value}
 function itemBlock(e){const on=Array.isArray(e.items);
  const head=`<button type="button" class="btn sm ${on?'':'pri'}" data-act="itemToggle">${on?'Use single bill amount':'Itemise'}</button>`;
  if(!on)return`<div class="itm-h">${head}</div>`;
@@ -896,7 +905,8 @@ function partyHint(f,amt){const ph=$('#partyHint');if(!ph||!f.party)return;ph.te
  else{const owed=Math.max(0,bal);
   ph.innerHTML=owed>0?`${n} owes you <b>${money(owed)}</b>.${a>owed?` ${money(a-owed)} is more than they owe, so the extra is recorded as an <b>advance received</b>.`:a>0?` ${money(owed-a)} will remain to receive.`:''}`
    :`${n} doesn’t owe you anything yet. This will be recorded as an <b>advance received</b> from the customer.`}}
-function formHints(){const f=$('#ef');if(!f)return;const amt=num(f.amount.value);partyHint(f,amt);
+function formHints(){const f=$('#ef');if(!f)return;const gA=num(f.amount.value),xs=F&&F.e.type==='sale'?xcSum(F.e.xc):0,amt=isFinite(gA)?r2(gA+xs):gA;partyHint(f,amt);
+ const xt=$('#xcTot');if(xt)xt.innerHTML=isFinite(gA)&&gA>0?`Items ${money(gA)} + charges ${money(xs)} = <b>Bill total ${money(amt)}</b>`:'';
  document.querySelectorAll('#ef input[data-sk=date]').forEach(el=>{const s=F.e.splits&&F.e.splits[+el.dataset.i];if(s&&!s.date&&document.activeElement!==el)el.value=f.date.value});
  let adv=0;
  if(f.adv){const pn=f.party?f.party.value.trim().toLowerCase():'',hit=pn&&partyList().find(([,p])=>String(p.name).toLowerCase()===pn),avail=hit?availAdv(hit[0],F.orig?.id,F.e.type):0;
@@ -908,7 +918,7 @@ function formHints(){const f=$('#ef');if(!f)return;const amt=num(f.amount.value)
   $('#dueWrap').classList.toggle('hide',!credit);$('#creditHint').textContent=(adv>0?`Advance ${money(adv)} applied. `:'')+(credit?`${money(left)} will be added to ${F.e.type==='sale'?'this customer’s dues':'what you owe this supplier'}.`:'');
   const pw=$('#payDateWrap');if(pw){const nm=f.party&&f.party.value.trim();pw.classList.toggle('hide',!(p>0&&nm));if(!F.payTouched&&f.payDate)f.payDate.value=f.date.value}
   $('#accWrap')?.classList.toggle('hide',isFinite(p)&&p===0&&isFinite(amt)&&amt>0);}
- if(f.cost){const c=num(f.cost.value);const h=$('#profitHint');if(isFinite(amt)&&isFinite(c)){const pr=amt-c;h.innerHTML=`Profit on this sale: <b class="${pr<0?'out':'in'}">${money(pr)}</b>${amt?` (${(pr/amt*100).toFixed(1)}%)`:''}`}else h.textContent=''}}
+ if(f.cost){const c=num(f.cost.value);const h=$('#profitHint');if(isFinite(gA)&&isFinite(c)){const pr=gA-c;h.innerHTML=`Profit on this sale${xs?' (items only)':''}: <b class="${pr<0?'out':'in'}">${money(pr)}</b>${gA?` (${(pr/gA*100).toFixed(1)}%)`:''}`}else h.textContent=''}}
 function readEntry(loose){const f=$('#ef');const g=n=>f[n]?f[n].value:undefined;const r={date:g('date'),amount:num(g('amount')),note:(g('note')||'').trim(),ref:(g('ref')||'').trim()};
  if(f.party)r.partyName=g('party').trim();if(f.paid)r.paid=g('paid').trim()===''?(loose?null:0):num(g('paid'));if(f.due)r.due=g('due');if(f.cost)r.cost=g('cost').trim()===''?null:num(g('cost'));
  if(f.adv)r.adv=g('adv').trim()===''?0:num(g('adv'));if(f.payDate)r.payDate=g('payDate');if(f.cat)r.catName=g('cat').trim();if(f.acc)r.acc=g('acc');if(f.toAcc)r.toAcc=g('toAcc');if(f.mode)r.mode=g('mode');
@@ -925,7 +935,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
  const rows=items.map((i,n)=>{const q=+i.qty||1,pr=+i.price||0,bill=r2(q*pr),hc=i.cost!=null&&i.cost!=='',uc=hc?+i.cost:null,lc=hc?r2(q*uc):null,lp=lc==null?null:r2(bill-lc);
   if(lp!=null){itemProfit+=lp;anyItemCost=true}
   return`<tr><td>${esc(i.name||'Item '+(n+1))}</td><td class="n">${q}</td><td class="n">${uc==null?'—':money(uc)}</td><td class="n">${money(pr)}</td><td class="n">${money(bill)}</td><td class="n ${lp==null?'muted':lp<0?'out':'in'}">${lp==null?'—':money(lp)}</td></tr>`}).join('');
- const profit=t.type!=='sale'?null:cost!=null?r2(amt-cost):(anyItemCost?r2(itemProfit):null);
+ const xs=t.type==='sale'?xcSum(t.xc):0,profit=t.type!=='sale'?null:cost!=null?r2(amt-xs-cost):(anyItemCost?r2(itemProfit):null);
  const pc=profit==null?'muted':profit<0?'out':'in';
  const g=(l,v)=>`<div><span class="sub">${l}</span><br>${v}</div>`,dash='<span class="muted">—</span>';
  const sb=splitBreak(t);
@@ -942,6 +952,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
  if(bl)cells.push(g('Against bill',`${fmtDate(bl.date)} · ${money(+bl.amount||0)}`));
  if(T.credit&&due>0&&t.due)cells.push(g('Balance due by',`<b>${fmtDate(t.due)}</b>`));
  const k=[kpi(t.type==='sale'?'Bill amount':'Amount',money(amt))];
+ if(xs>0){k.push(kpi('Items',money(r2(amt-xs))));for(const x of t.xc)k.push(kpi(esc(x.label),money(+x.amount||0)))}
  if(t.type==='sale'){k.push(kpi('Total cost price',cost==null&&!anyItemCost?'—':money(cost!=null?cost:r2(items.reduce((a,i)=>a+(i.cost!=null&&i.cost!==''?(+i.qty||1)*(+i.cost):0),0)))),kpi('Profit',`<span class="${pc}">${profit==null?'—':money(profit)}</span>`))}
  if(adv>0)k.push(kpi('Advance applied',money(adv)));
  if(T.credit)k.push(kpi(t.type==='sale'?'Received · on credit':'Paid · on credit',`${money(paid)} · ${money(due)}`));
@@ -961,6 +972,8 @@ function saveEntry(next){const e=F.e,T=TYPES[e.type],r=readEntry(),err=m=>{$('#f
  if(Array.isArray(e.splits)&&!splitsClean(e.splits))return err('Enter an amount for each split.');
  if(!r.date)return err('Pick a date.');
  if(!isFinite(r.amount)||(e.type!=='adjust'&&r.amount<=0)||r.amount===0)return err('Enter an amount.');
+ let xcl=null;if(e.type==='sale'&&Array.isArray(e.xc)){for(const x of e.xc){const v=String(x.amount??'').trim();if(v!==''&&(!isFinite(num(v))||num(v)<0))return err('Charge amounts must be numbers.')}xcl=xcClean(e.xc)}
+ if(xcl)r.amount=r2(r.amount+xcSum(xcl));
  if(T.credit){if(r.paid!=null&&(!isFinite(r.paid)||r.paid<0))return err('“'+(e.type==='sale'?'Received':'Paid')+'” must be a number.');if(r.paid!=null&&r.paid>r.amount)return err((e.type==='sale'?'Received':'Paid')+' can’t be more than the amount.');}
  const adv=(e.type==='sale'||e.type==='purchase')&&r.adv>0?r.adv:0;
  if((e.type==='sale'||e.type==='purchase')&&r.adv!==undefined&&(!isFinite(r.adv)||r.adv<0))return err('Advance applied must be a number.');
@@ -978,12 +991,12 @@ function saveEntry(next){const e=F.e,T=TYPES[e.type],r=readEntry(),err=m=>{$('#f
  if(e.type==='sale'||e.type==='purchase')t.adv=adv>0?r2(adv):null;
  if(T.cost)t.cost=r.cost==null?null:r2(r.cost);
  if(e.type!=='transfer'&&e.type!=='adjust'){const sp=splitsClean(e.splits);t.splits=sp;if(sp){t.acc=sp[0].acc;t.mode=sp.length>1?'Split':sp[0].mode}}
- if(e.type==='sale')t.items=itemsClean(F.e.items);
+ if(e.type==='sale'){t.items=itemsClean(F.e.items);t.xc=xcl}
  if(T.party)t.party=r.partyName?findOrMakeParty(r.partyName,T.pk):'';
  if(e.type==='receipt'&&t.party){const bl=openBill(t.party,F.orig?.id);t.bill=bl?bl.id:null;if(bl&&!t.ref&&bl.ref)t.ref=bl.ref}
  if(T.cat)t.cat=r.catName?findOrMakeCat(r.catName,T.cat):'';
  // full replace inside bucket: clear removed fields by writing explicit nulls
- for(const k of ['paid','due','cost','party','cat','toAcc','mode','bill','items','splits','adv'])if(!(k in t))t[k]=null;
+ for(const k of ['paid','due','cost','party','cat','toAcc','mode','bill','items','splits','adv','xc'])if(!(k in t))t[k]=null;
  t.deleted=false;
  // split rows dated on different days become their own dated entries
  const extras=[],sumR=a=>r2(a.reduce((s,x)=>s+x.amount,0)),modeOf=a=>a.length>1?'Split':a[0].mode;
@@ -1250,6 +1263,8 @@ const ACT={
  splitOff:()=>{if(!F||!Array.isArray(F.e.splits))return;F.e.acc=F.e.splits[0]?.acc||F.e.acc;F.e.mode=F.e.splits[0]?.mode||F.e.mode;F.e.splits=null;drawEntry(true)},
  splitAdd:()=>{if(!F||!Array.isArray(F.e.splits))return;F.e.splits.push({acc:defCash()||accList()[0]?.[0],mode:'Cash',amount:''});drawEntry(true)},
  splitDel:d=>{if(!F||!Array.isArray(F.e.splits))return;F.e.splits.splice(+d.i,1);if(!F.e.splits.length)F.e.splits=null;drawEntry(true)}, itemToggle:()=>{if(!F)return;const f=$('#ef');if(Array.isArray(F.e.items)){F.e.items=null}else{const row={name:'',qty:1,cost:'',price:f&&f.amount?f.amount.value:''};if(f&&f.cost&&f.cost.value!=='')row.cost=f.cost.value;F.e.items=[row]}drawEntry(true)},
+ xcAdd:()=>{if(!F)return;Object.assign(F.e,readEntry(true));F.e.xc=(Array.isArray(F.e.xc)?F.e.xc:[]).concat([{label:F.e.xc&&F.e.xc.length?'':'Shipping',amount:''}]);drawEntry(true)},
+ xcDel:d=>{if(!F||!Array.isArray(F.e.xc))return;F.e.xc.splice(+d.i,1);if(!F.e.xc.length)F.e.xc=null;drawEntry(true)},
  itemAdd:()=>{if(!F||!Array.isArray(F.e.items))return;F.e.items.push({name:'',qty:1,cost:'',price:''});drawEntry(true)},
  itemDel:d=>{if(!F||!Array.isArray(F.e.items))return;F.e.items.splice(+d.i,1);drawEntry(true)},
  detail:d=>{itemDetailModal(d.id)},

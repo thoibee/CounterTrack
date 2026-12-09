@@ -342,6 +342,17 @@ function ensureCatTrim(){const m=M();if(!m||m.catsTrim)return;const gone=['perso
 function ensureCharges(){const m=M();if(!m||m.chargeCats)return;const pt={};
  ['Card charges','Servicing charges','Packaging charges','Delivery / shipping charges'].forEach((name,n)=>{pt['c'+uid()]={name,kind:'charge',order:n}});
  writeDoc('meta',{chargeCats:true,cats:pt})}
+function ensureExpenseCats(){const m=M();if(!m||m.expCatsV2)return;
+ const live=Object.entries(m.cats||{}).filter(([,c])=>c&&!c.deleted&&c.kind==='expense').sort((a,b)=>((a[1].order??1e9)-(b[1].order??1e9))||String(a[1].name).localeCompare(String(b[1].name)));
+ const find=n=>live.find(([,c])=>String(c.name).trim().toLowerCase()===n);
+ const pt={},ids={};
+ let fi=find('freight inward');
+ if(fi)ids.fi=fi[0];else{const old=find('freight & courier');if(old){ids.fi=old[0];pt[old[0]]={name:'Freight inward'}}else{ids.fi='c'+uid();pt[ids.fi]={name:'Freight inward',kind:'expense'}}}
+ const dc=find('delivery charges');if(dc)ids.dc=dc[0];else{ids.dc='c'+uid();pt[ids.dc]={name:'Delivery charges',kind:'expense'}}
+ const want=[find('stock purchase')?.[0],ids.fi,find('refund')?.[0],ids.dc,find('supplier payment')?.[0],find('utilities')?.[0],find('salary')?.[0],find('personal')?.[0]].filter(Boolean);
+ const rest=live.map(x=>x[0]).filter(id=>!want.includes(id));
+ [...want,...rest].forEach((id,n)=>{pt[id]=Object.assign(pt[id]||{},{order:n})});
+ writeDoc('meta',{expCatsV2:true,cats:pt})}
 function ownerFundsId(){const c=Object.entries(M()?.cats||{}).find(([,c])=>c&&!c.deleted&&c.name==='Owner Funds'&&c.kind==='income');return c?c[0]:null}
 function migratePalette(){const m=M();if(!m)return;const ok=c=>PAL.some(x=>x.toLowerCase()===String(c||'').toLowerCase());const acc={},ids=Object.keys(m.accounts||{});
  for(const id of ids){const a=m.accounts[id];if(a.color&&!ok(a.color))acc[id]={color:a.kind==='cash'?'#10B981':a.kind==='bank'?'#3B82F6':PAL[ids.indexOf(id)%PAL.length]}}
@@ -410,7 +421,7 @@ function derive(){
  const tx={};
  for(const [id,d] of Object.entries(S.docs)){ if(!id.startsWith('tx-')||!d||!d.txns) continue;
   for(const [k,t] of Object.entries(d.txns)) if(t&&t.date) tx[k]={...t,id:k,_b:id};}
- S.txns=tx;migratePalette();ensureOwnerFunds();ensureCatTrim();ensureCharges();S.roles={};for(const t of Object.values(tx)){if(t.deleted||!t.party)continue;const r=S.roles[t.party]||(S.roles[t.party]={c:0,v:0});if(t.type==='sale'||t.type==='receipt'||t.type==='advance')r.c=1;else if(t.type==='purchase'||t.type==='payment')r.v=1}
+ S.txns=tx;migratePalette();ensureOwnerFunds();ensureCatTrim();ensureCharges();ensureExpenseCats();S.roles={};for(const t of Object.values(tx)){if(t.deleted||!t.party)continue;const r=S.roles[t.party]||(S.roles[t.party]={c:0,v:0});if(t.type==='sale'||t.type==='receipt'||t.type==='advance')r.c=1;else if(t.type==='purchase'||t.type==='payment')r.v=1}
  applyTheme();
 }
 function eff(t){const a=[],p=[];const amt=+t.amount||0;const paid=t.paid==null?amt:+t.paid;

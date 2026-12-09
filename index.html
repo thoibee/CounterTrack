@@ -270,6 +270,11 @@ tfoot td{background:color-mix(in srgb,var(--sunk) 80%,transparent);border-top:1p
 .itm-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
 .itm-h{margin:-4px 0 12px}.itm-l{color:var(--muted);font-size:12px}
 .chgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.dtiles{gap:16px;margin-bottom:16px}
+.chb{padding:4px 18px 18px}
+.dtiles+.card,.tb+div{margin-bottom:16px}
+.chw .card-h{flex-wrap:nowrap;align-items:center}.chw .card-h h2{min-width:0;margin-right:auto}.chw .chx{flex-wrap:nowrap;flex-shrink:0}
+@media (max-width:1100px){.chw .card-h{flex-wrap:wrap}}
 .chw.full{grid-column:1/-1}.chw .card-h{flex-wrap:wrap;gap:8px}.chx{display:flex;gap:2px;flex-wrap:wrap}
 .chw .btn.sm{padding:3px 8px}
 .ch{width:100%;height:auto;display:block}.ch .ax{font-size:11px;fill:var(--muted)}
@@ -457,7 +462,7 @@ function status(){const d=$('#syncDot'),x=$('#syncText');d.className='dot';
 function startLocal(){S.mode='local';let d=null;try{d=JSON.parse(localStorage.getItem('pcledger.docs')||'null')}catch(e){}
  S.docs=isObj(d)?d:{}; if(!S.docs.meta){S.docs.meta=clone(DEFAULT_META);saveLocal()} derive();S.loaded=true;render();}
 async function boot(){
- applyTheme();render();
+ loadFilters();applyTheme();render();
  S.timer=setTimeout(()=>{if(S.mode==='cloud'&&!S.loaded){S.stale=true;status();render()}},10000);
  if(!(window.claude&&window.claude.use)){clearTimeout(S.timer);return startLocal()}
  const [db,user,dl]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('downloads')].map(p=>p.catch(()=>null)));
@@ -597,18 +602,18 @@ function vHome(){syncRange('dash');const u=S.ui,t0=today();
   return`<g><title>${esc(x.l)} — income ${money(x.inc)}, expenses ${money(x.exp)}, profit ${money(x.net)}</title><rect x="${px+bw*.12}" y="${H-18-hi}" width="${bw*.36}" height="${hi}" rx="2" fill="var(--in)"/><rect x="${px+bw*.52}" y="${H-18-he}" width="${bw*.36}" height="${he}" rx="2" fill="var(--out)" opacity=".85"/>${i%step===0?`<text x="${px+bw/2}" y="${H-3}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(x.l)}</text>`:''}</g>`}).join('');
   const label=u.dFrom===u.dTo?fmtDate(u.dFrom):fmtDate(u.dFrom)+' – '+fmtDate(u.dTo);
  return`<div class="top"><h1>Dashboard</h1></div>
- <div class="frow" style="margin-bottom:14px">${dateFilter('dash',true)}</div>
+ <div class="frow" style="margin-bottom:16px">${dateFilter('dash',true)}</div>
  <div class="dtiles">
   ${kpi('Income',`<span class="in">${money(inc)}</span>`)}
   ${kpi('Expenses',`<span class="out">${money(exp)}</span>`)}
   ${kpi('Gross Profit',`<span class="${r.gp<0?'out':'in'}">${money(r.gp)}</span>`)}
  </div>
- <div class="card pad tb" style="margin-bottom:14px"><span class="sub" style="font-weight:500">Total balance${u.dTo<t0?' · as of '+fmtDate(u.dTo):''}</span>
+ <div class="card pad tb" style="margin-bottom:16px"><span class="sub" style="font-weight:500">Total balance${u.dTo<t0?' · as of '+fmtDate(u.dTo):''}</span>
   <b class="num big ${total<0?'out':''}">${f2.format(total)}</b>
   <div class="achips">${accs.map(([id])=>apill(id,bal[id])).join('')}</div></div>
  <div>
   <div class="card"><div class="card-h"><h2>Timeline · ${label}</h2><span class="sub"><span class="in">■</span> income &nbsp;<span class="out">■</span> expenses</span></div>
-   <div style="padding:4px 14px 12px">${none?`<div class="empty">No income or expenses in this period.</div>`:`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Income and expenses over the selected period">${bars}</svg>`}</div></div>
+   <div class="chb">${none?`<div class="empty">No income or expenses in this period.</div>`:`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Income and expenses over the selected period">${bars}</svg>`}</div></div>
  </div>${chartsSection(u.dFrom,u.dTo)}`;}
 
 /* ---------- Day book ---------- */
@@ -723,11 +728,11 @@ function donut(items){const tot=items.reduce((a,b)=>a+b.val,0);if(!tot)return'<d
  const lg=items.map(it=>`<div class="lg"><i style="background:${it.color}"></i><span class="grow">${esc(it.name)}</span><span class="num">${money(it.val)} <span class="muted">${(it.val/tot*100).toFixed(0)}%</span></span></div>`).join('');
  return`<div class="donut"><svg class="dn" viewBox="0 0 180 180" role="img" aria-label="Donut chart">${arcs}<text x="90" y="95" text-anchor="middle" style="font-size:12px;font-weight:600;fill:var(--ink)">${money(tot)}</text></svg><div class="lgs">${lg}</div></div>`}
 function chartCard(id,body){const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden.includes(k)),n=vis.indexOf(id),full=c.size[id]==='full';
- return`<div class="card chw${full?' full':''}" style="padding:16px 18px"><div class="card-h"><h2>${CH_DEF[id]}</h2><div class="chx">
+ return`<div class="card chw${full?' full':''}"><div class="card-h"><h2>${CH_DEF[id]}</h2><div class="chx">
   <button class="btn sm ghost" data-act="chSize" data-id="${id}">${full?'Half width':'Full width'}</button>
   <button class="btn sm ghost" data-act="chMove" data-id="${id}" data-d="-1" ${n<=0?'disabled':''} aria-label="Move up">↑</button>
   <button class="btn sm ghost" data-act="chMove" data-id="${id}" data-d="1" ${n>=vis.length-1?'disabled':''} aria-label="Move down">↓</button>
-  <button class="btn sm ghost" data-act="chHide" data-id="${id}">Hide</button></div></div>${body}</div>`}
+  <button class="btn sm ghost" data-act="chHide" data-id="${id}">Hide</button></div></div><div class="chb">${body}</div></div>`}
 function chartsSection(from,to){const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden.includes(k));
  const ms=[];let m=monthStart(today());for(let i=0;i<12;i++){ms.unshift(m);m=monthStart(addDays(m,-1))}
  const P=ms.map(x=>pl(x,monthEnd(x)));const labs=ms.map(x=>new Date(x+'T00:00:00').toLocaleDateString('en-IN',{month:'short'}));
@@ -738,7 +743,7 @@ function chartsSection(from,to){const c=chartPrefs(),vis=c.order.filter(k=>!c.hi
   exp:()=>donut(cats.map(([k,v],i)=>({name:catName(k)||'Uncategorised',val:v,color:CHPAL[i%CHPAL.length]}))),
   bal:()=>donut(accList(true).map(([id,a])=>({name:a.name,val:Math.max(0,AB[id]||0),color:accColor(id)})).filter(x=>x.val>0))};
  const hidden=c.hidden.length?`<div class="card" style="padding:10px 14px;margin-bottom:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub">Hidden charts:</span>${c.hidden.map(id=>`<button class="chip" data-act="chShow" data-id="${id}">+ ${CH_DEF[id]}</button>`).join('')}</div>`:'';
- return`<div class="chgrid" style="margin-top:4px">${vis.map(id=>chartCard(id,bodies[id]())).join('')||'<div class="empty">All charts are hidden.</div>'}</div>${hidden}`}
+ return`<div class="chgrid">${vis.map(id=>chartCard(id,bodies[id]())).join('')||'<div class="empty">All charts are hidden.</div>'}</div>${hidden}`}
 function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,u.rTo);
  const chips=[['This month',monthStart(t0),t0],['Last month',monthStart(addDays(monthStart(t0),-1)),addDays(monthStart(t0),-1)],['Last 3 months',monthStart(addDays(monthStart(addDays(monthStart(addDays(monthStart(t0),-1)),-1)),0)),t0],['This FY',(()=>{const y=+t0.slice(0,4),m=+t0.slice(5,7);return(m>=4?y:y-1)+'-04-01'})(),t0]];
  const cats=Object.entries(r.byCat).sort((a,b)=>b[1]-a[1]);const cmax=Math.max(1,...cats.map(c=>c[1]));
@@ -798,7 +803,6 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
  </div>
  ${window.Platform?Platform.cards():''}
   <div class="card pad" style="margin-bottom:16px"><h2 style="margin-bottom:6px">Data Management</h2>
-  <p class="sub" style="margin-top:0">${S.mode==='cloud'?'':'This browser is holding your ledger. Download a backup regularly.'}</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="backup">Export All Data (JSON)</button><button class="btn" data-act="restore">Restore Data</button><button class="btn" data-act="csvAll">All entries (.csv)</button></div>
   <p class="hint" style="margin:8px 0 0">The JSON backup holds every account, entry, party, category and setting, including your logo.</p>
   <div class="danger-zone"><p><b>Delete entire data</b><br><span class="sub">Permanently wipes all entries, accounts, parties, categories and settings and resets the app to a blank ledger.</span></p><button class="btn dng" data-act="resetData">Delete Entire Data</button></div></div>`;}

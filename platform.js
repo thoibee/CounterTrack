@@ -454,7 +454,7 @@
           ${(user.phone || C.ENABLE_PHONE === true) ? '<button class="btn" data-act="auPhone">' + (user.phone ? 'Change phone number' : 'Add phone number') + '</button>' : ''}
           <button class="btn" data-act="auPass">${google ? 'Set a password' : 'Change password'}</button>
           <button class="btn ghost danger" data-act="auOut">Sign out</button></div>
-        <p class="hint" style="margin:8px 0 0">Live sync is on: every entry is saved to your account as you type it and appears on your other signed-in devices within seconds. A copy also stays in this browser, so the app keeps working offline and catches up when you’re back online.</p></div>`;
+        </div>`;
     }
     if (driveOn) {
       let last = ''; try { last = localStorage.getItem('pcledger.driveLast') || ''; } catch (e) { }

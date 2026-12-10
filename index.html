@@ -1330,7 +1330,7 @@ function pdfBlob(x){const sm=x.sm,sum=k=>sm.rows.reduce((a,r)=>a+r[k],0),T=x.tot
    sm.rows.map(r=>[{t:r.name,dot:accColor(r.id)},r.kind==='cash'?'Cash':r.kind==='wallet'?'Wallet':'Bank',fn(r.open),fn(r.in),fn(r.out),fn(r.close)]),['Total','',fn(sum('open')),fn(sum('in')),fn(sum('out')),fn(sum('close'))]);
   c.gap(22);c.heading('Transactions (amounts in INR)');
   c.tbl([{w:56},{w:58},{w:78},{w:226,wrap:1},{w:104,wrap:1},{w:80,al:'r'},{w:84,al:'r'},{w:84,al:'r'}],['Date','Type','Reference','Particulars','Account','Amount','In','Out'],
-   x.rows.map(t=>{const r=exRow(t);return[dmy(r[0]),r[1],r[6],[r[2],r[3],r[7]].filter(Boolean).join(' · '),[r[4],r[5]].filter(Boolean).join(' · '),fn(r[8]),fn(r[9]),fn(r[10])]}),
+   x.rows.map(t=>{const r=exRow(t);return[dmy(r[0]),r[1],r[6],[r[2],r[3],r[7]].filter(Boolean).join(' · '),[r[4],r[5]].filter((v,i,a)=>v&&!(i===1&&String(v).trim().toLowerCase()===String(a[0]).trim().toLowerCase())).join(' · '),fn(r[8]),fn(r[9]),fn(r[10])]}),
    ['Total','','','','','',fn(T.ti),fn(T.to)])});}
 function pdfParty(x){const L=x.L;
  return pdfMake({shop:x.shop,title:'Party ledger',short:x.p.name,lines:[`Party: ${x.p.name} · ${x.kindLabel}${x.p.phone?' · '+x.p.phone:''}`,`Statement of all transactions up to ${fullD(today())}`,...(L.bal>0.004&&L.due&&L.due<today()?[`Overdue since ${fullD(L.due)}`]:[])]},c=>{const fn=c.fn,bt=b=>drcrT(b,fn);

@@ -1206,7 +1206,7 @@ async function doExport(k){const say=t=>{const m=$('#expMsg');if(m)m.textContent
 function reportSec(sec){const u=S.ui,from=u.rFrom,to=u.rTo,shop=M().shop||'Shop',per=`${fmtDate(from)} – ${fmtDate(to)}`,t0=today();let o;
  if(sec==='pnl'){const r=pl(from,to),mg=r.gpSales?(r.gp/r.gpSales*100).toFixed(1)+'%':'—';
   o={title:'Profit & Loss Statement',file:`profit-and-loss-${from}-to-${to}`,period:per,notes:['Gross profit margin: '+mg+' · Owner Funds are excluded from profit'],
-   tables:[{head:['Line','Amount'],al:['l','r'],widths:[420,392],rows:[['Revenue ('+r.n+' bills)',r.sales],['Cost of goods sold',-r.cogs],['Gross profit',r.gp],['Other income',r.income],['Expenses',-r.expense]],foot:['Net profit',r.net]}]}}
+   tables:[{head:['Line','Amount'],al:['l','r'],widths:[420,392],rows:[['Revenue ('+r.n+' bills)',r.sales],['Cost of goods sold',-r.cogs],['Gross profit',r.gp],['Other income',r.income],...Object.values(r.xcBy).sort((a,b)=>b.v-a.v).map(x=>['   - '+x.l,r2(x.v)]),...(r.xchg&&r2(r.income-r.xchg)>0?[['   - Other income entries',r2(r.income-r.xchg)]]:[]),['Expenses',-r.expense]],foot:['Net profit',r.net]}]}}
  else if(sec==='cat'){const r=pl(from,to),c=Object.entries(r.byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[catName(k)||'Uncategorised',v]);
   o={title:'Expenses by Category',file:`expenses-by-category-${from}-to-${to}`,period:per,notes:[],tables:[{head:['Category','Amount'],al:['l','r'],widths:[620,192],rows:c,foot:['Total expenses',r.expense]}]}}
  else if(sec==='dues'){const B=duesBuckets(),sum=a=>a.reduce((x,y)=>x+y.v,0),mk=a=>a.map(x=>[partyName(x.id),x.due?fmtDate(x.due):'',x.v]);

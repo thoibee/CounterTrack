@@ -384,6 +384,9 @@ tr.itm-click:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
  /* entry form: type tabs scroll in one line */
  #ef .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#ef .seg::-webkit-scrollbar{display:none}#ef .seg button{flex:0 0 auto}
 }
+
+/* desktop dashboard: keep it from stretching, centred */
+@media (min-width:861px){.dash{max-width:1240px;margin-inline:auto}}
 </style>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -782,7 +785,7 @@ ${lines} <tr><td class="sub">—</td><td><span class="tag">Opening</span></td><t
 /* ---------- Dues ---------- */
 function vDues(){const t0=today(),B=duesBuckets();const sum=a=>a.reduce((x,y)=>x+y.v,0);const od=B.receive.filter(x=>x.due&&x.due<t0);
  const list=(arr,kind)=>arr.length?arr.map(d=>{const late=d.due&&d.due<t0,days=late?Math.round((new Date(t0)-new Date(d.due))/864e5):0,adv=kind==='advpaid'||kind==='advheld';
-  return`<div class="list-row"><div class="grow"><a href="#parties" data-act="openParty" data-id="${esc(d.id)}" style="color:inherit"><b>${esc(partyName(d.id))}</b></a>
+  return`<div class="list-row"><div class="grow"><a href="#parties" data-act="openParty" data-id="${esc(d.id)}" style="color:inherit;text-decoration:none"><b>${esc(partyName(d.id))}</b></a>
   <div class="sub">${adv?(kind==='advpaid'?'Paid ahead · will offset your next bill from them':'Deposit held · will offset their next bill'):d.due?(late?`<span class="badge-od">${days} day${days===1?'':'s'} overdue</span> · was due ${fmtDate(d.due)}`:'Due '+fmtDate(d.due)):'No due date · open since '+fmtDate(d.since)}</div></div>
   ${kind==='receive'?waLink(d.id,d.v):''}${adv?'':`<button class="btn sm" data-act="new" data-type="${kind==='receive'?'receipt':'payment'}" data-party="${esc(d.id)}" data-amount="${d.v}">${kind==='receive'?'Receive':'Pay'}</button>`}
   <b class="num ${stCls(kind)}" style="min-width:96px;text-align:right">${money(d.v)}</b></div>`}).join(''):`<div class="empty">Nothing here.</div>`;

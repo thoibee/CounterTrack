@@ -919,6 +919,7 @@ function openEntry(t,preset={}){
  const e=t?clone(t):{type:preset.type||'sale',date:today(),acc:accList().find(([,a])=>a.kind==='cash')?.[0]||accList()[0]?.[0],mode:'Cash',party:preset.party||'',amount:preset.amount||''};
  if(!t&&e.type==='transfer'){e.acc=accList()[0]?.[0];e.toAcc=accList()[1]?.[0];e.mode='Bank transfer'}
  if(t&&t.type==='sale'&&Array.isArray(t.xc)&&t.xc.length){e.xc=t.xc.map(x=>({label:x.label,amount:x.amount}));e.amount=r2((+t.amount||0)-xcSum(t.xc));if(e.paid==null)e.paid=t.amount}
+ if(!t&&e.type==='sale'&&!Array.isArray(e.items))e.items=[{name:'',qty:1,cost:'',price:preset.amount||''}];
  if(e.type==='sale'&&!Array.isArray(e.splits)){const pd=t?(+e.paid||0):0;e.splits=[{acc:e.acc,mode:e.mode||'Cash',amount:pd>0?pd:'',date:e.date}]}
  F={edit:!!t,orig:t||null,e};drawEntry();}
 function drawEntry(keep){const e=F.e,T=TYPES[e.type];
@@ -939,7 +940,7 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
   ${T.credit?`<div class="g3">${e.type==='sale'?`<input type="hidden" name="paid" value="${esc(paid)}">`:`<label class="fld"><span>Paid (₹)</span><input name="paid" inputmode="decimal" value="${esc(paid)}" placeholder="0" ${spl?'readonly':''}></label>`}
    ${F.edit||spl?'':`<label class="fld hide" id="payDateWrap"><span>Payment date</span><input type="date" name="payDate" value="${esc(e.payDate||e.date)}"></label>`}
    <label class="fld" id="dueWrap"><span>Balance due by</span><input type="date" name="due" value="${esc(e.due||'')}"></label></div><p class="hint" id="creditHint"></p>${F.edit&&e.type==='sale'?'<p class="hint">Later payments: use Dues → Receive. Each one is saved as its own Due received entry, so this bill stays as it was first recorded.</p>':''}`:''}
-  ${T.cost?`<label class="fld"><span>Cost price (₹)</span><input name="cost" inputmode="decimal" value="${esc(itm?(tot.hc?tot.c:''):(e.cost??''))}" placeholder="What the items cost you" ${itm?'readonly':''}></label><p class="hint" id="profitHint"></p>`:''}
+  ${T.cost?(itm?`<input type="hidden" name="cost" value="${esc(tot.hc?tot.c:'')}">`:`<label class="fld"><span>Cost price (₹)</span><input name="cost" inputmode="decimal" value="${esc(e.cost??'')}" placeholder="What the items cost you"></label><p class="hint" id="profitHint"></p>`):''}
   ${T.cat?`<label class="fld"><span>Category</span><input name="cat" list="clist" value="${esc(catName(e.cat))}" placeholder="Choose or type a new one"><datalist id="clist">${catList(T.cat).map(([,c])=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>`:''}
   ${e.type==='transfer'?`<div class="g2"><label class="fld"><span>From</span><select name="acc">${accOpts(e.acc)}</select></label><label class="fld"><span>To</span><select name="toAcc">${accOpts(e.toAcc)}</select></label></div>`
    :spl?`<div class="spl"><div class="spl-h"><span class="sub">${e.type==='sale'?'Received into':'Split payment · '+(T.dir==='in'?'received into':'paid from')}</span>${e.type==='sale'?'':'<button type="button" class="btn sm ghost" data-act="splitOff">Single payment</button>'}</div>
@@ -956,7 +957,7 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  <footer>${F.edit?`<button type="button" class="btn ghost danger icb" data-act="delFromModal" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:''}<button type="button" class="btn" data-act="closeModal">Cancel</button>${F.edit?'':`<button type="button" class="btn" data-act="saveNext">Save &amp; add another</button>`}<button class="btn pri" type="submit">Save</button></footer>
  </form></div>`;
  const f=$('#ef');f.addEventListener('submit',ev=>{ev.preventDefault();saveEntry(false)});f.addEventListener('input',ev=>{if(ev.target.name==='payDate')F.payTouched=true;else if(ev.target.name==='adv')F.advTouched=true});f.addEventListener('input',itemInput);f.addEventListener('input',xcInput);f.addEventListener('input',formHints);f.addEventListener('change',formChange);f.addEventListener('input',splitInput);f.addEventListener('change',splitInput);formHints();
- setTimeout(()=>f.amount?.focus(),30);}
+ setTimeout(()=>{const n=Array.isArray(F&&F.e.items)&&!F.edit?document.querySelector('#ef [data-ik=name]'):null;(n||f.amount)?.focus()},30);}
 function splitsDated(sp){if(!Array.isArray(sp))return null;const out=sp.map(x=>({acc:x.acc,mode:x.mode||'Cash',amount:r2(+x.amount||0),date:x.date||''})).filter(x=>x.amount>0);return out.length?out:null}
 function splitsClean(sp){if(!Array.isArray(sp))return null;const out=sp.map(x=>({acc:x.acc,mode:x.mode||'Cash',amount:r2(+x.amount||0)})).filter(x=>x.amount>0);return out.length?out:null}
 function splitInput(ev){const el=ev.target,k=el.dataset&&el.dataset.sk;if(!k||!F||!Array.isArray(F.e.splits))return;const n=+el.dataset.i;if(!F.e.splits[n])return;F.e.splits[n][k]=el.value;
@@ -977,10 +978,10 @@ function xcBlock(e){const xc=Array.isArray(e.xc)?e.xc:[];
  return`<div class="xc"><div class="itm-h xc-chips"><select class="in-f" id="xcPick" aria-label="Add an extra charge"><option value="">+ Add extra charge…</option>${catList('charge').map(([,c])=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')}<option value="__other">Other (type a name)…</option></select><span class="sub">Shipping, delivery, card or service charges for this bill</span></div>${rows}<datalist id="xcl">${catList('charge').map(([,c])=>`<option value="${esc(c.name)}">`).join('')}</datalist>${xc.length?'<p class="hint" id="xcTot"></p>':''}</div>`}
 function xcInput(ev){if(ev.target&&ev.target.id==='xcPick'){const v=ev.target.value;if(v!==''){ev.target.value='';ACT.xcAdd({label:v==='__other'?'':v})}return}const k=ev.target.dataset&&ev.target.dataset.xk;if(!k||!F||!Array.isArray(F.e.xc))return;const n=+ev.target.dataset.i;if(!F.e.xc[n])return;F.e.xc[n][k]=ev.target.value}
 function itemBlock(e){const on=Array.isArray(e.items);
- const head=`<button type="button" class="btn sm ${on?'':'pri'}" data-act="itemToggle">${on?'Use single bill amount':'Itemise'}</button>`;
+ const head=on?'':`<button type="button" class="btn sm pri" data-act="itemToggle">Itemise</button>`;
  if(!on)return`<div class="itm-h">${head}</div>`;
  const rows=e.items.map((i,n)=>`<div class="itm-row"><input class="in-f" data-ik="name" data-i="${n}" placeholder="Item (CPU, GPU…)" value="${esc(i.name||'')}"><input class="in-f" data-ik="qty" data-i="${n}" inputmode="numeric" value="${esc(i.qty??1)}"><input class="in-f" data-ik="cost" data-i="${n}" inputmode="decimal" placeholder="Cost" value="${esc(i.cost??'')}"><input class="in-f" data-ik="price" data-i="${n}" inputmode="decimal" placeholder="Price" value="${esc(i.price??'')}"><button type="button" class="btn sm ghost danger" data-act="itemDel" data-i="${n}" aria-label="Remove item">✕</button></div>`).join('');
- return`<div class="itm"><div class="itm-cols"><span>Item</span><span>Qty</span><span>Cost ₹</span><span>Price ₹</span><span></span></div>${rows}<div class="itm-foot"><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn sm" data-act="itemAdd">Add item</button>${head}</div><span class="sub">Bill amount and cost price are totals of these lines.</span></div></div>`}
+ return`<div class="itm"><div class="itm-cols"><span>Item</span><span>Qty</span><span>Cost ₹</span><span>Price ₹</span><span></span></div>${rows}<div class="itm-foot"><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn sm" data-act="itemAdd">Add item</button>${head}</div><span class="sub" id="profitHint"></span></div></div>`}
 const defCash=()=>(accList().find(([,a])=>a.kind==='cash')||[])[0];
 function formChange(ev){const f=$('#ef');if(ev.target.name==='mode'&&f.acc){if(ev.target.value==='Cash'){const d=defCash();if(d)f.acc.value=d}else{const cur=M().accounts[f.acc.value];if(cur&&cur.kind==='cash'){const m=accList().find(([,a])=>a.kind!=='cash');if(m)f.acc.value=m[0]}}}
  if(ev.target.name==='acc'&&f.mode){const k=M().accounts[ev.target.value]?.kind;if(k==='cash')f.mode.value='Cash';else if(f.mode.value==='Cash')f.mode.value='UPI'}}
@@ -1008,7 +1009,7 @@ function formHints(){const f=$('#ef');if(!f)return;const gA=num(f.amount.value),
   $('#dueWrap').classList.toggle('hide',!credit);$('#creditHint').textContent=(adv>0?`Advance ${money(adv)} applied. `:'')+(credit?`${money(left)} will be added to ${F.e.type==='sale'?'this customer’s dues':'what you owe this supplier'}.`:'');
   const pw=$('#payDateWrap');if(pw){const nm=f.party&&f.party.value.trim();pw.classList.toggle('hide',!(p>0&&nm));if(!F.payTouched&&f.payDate)f.payDate.value=f.date.value}
   $('#accWrap')?.classList.toggle('hide',isFinite(p)&&p===0&&isFinite(amt)&&amt>0);}
- if(f.cost){const c=num(f.cost.value);const h=$('#profitHint');if(isFinite(gA)&&isFinite(c)){const pr=gA-c;h.innerHTML=`Profit on this sale${xs?' (items only)':''}: <b class="${pr<0?'out':'in'}">${money(pr)}</b>${gA?` (${(pr/gA*100).toFixed(1)}%)`:''}`}else h.textContent=''}}
+ if(f.cost){const c=num(f.cost.value);const h=$('#profitHint');if(isFinite(gA)&&isFinite(c)){const pr=gA-c;h.innerHTML=`${Array.isArray(F.e.items)?`Total cost <b>${money(c)}</b> · `:''}Profit${Array.isArray(F.e.items)?'':' on this sale'}${xs?' (items only)':''}: <b class="${pr<0?'out':'in'}">${money(pr)}</b>${gA?` (${(pr/gA*100).toFixed(1)}%)`:''}`}else h.textContent=''}}
 function readEntry(loose){const f=$('#ef');const g=n=>f[n]?f[n].value:undefined;const r={date:g('date'),amount:num(g('amount')),note:(g('note')||'').trim(),ref:(g('ref')||'').trim()};
  if(f.party)r.partyName=g('party').trim();if(f.paid)r.paid=g('paid').trim()===''?(loose?null:0):num(g('paid'));if(f.due)r.due=g('due');if(f.cost)r.cost=g('cost').trim()===''?null:num(g('cost'));
  if(f.adv)r.adv=g('adv').trim()===''?0:num(g('adv'));if(f.payDate)r.payDate=g('payDate');if(f.cat)r.catName=g('cat').trim();if(f.acc)r.acc=g('acc');if(f.toAcc)r.toAcc=g('toAcc');if(f.mode)r.mode=g('mode');
@@ -1383,7 +1384,7 @@ const ACT={
  accentReset:()=>{writeDoc('meta',{accent:''});applyTheme();render()},
  logoPick:()=>$('#logoIn').click(),
  logoDel:()=>{writeDoc('meta',{logo:''});render()},
- etype:d=>{const was=F.e.type;F.e.type=d.k;if(was==='sale'&&d.k!=='sale'&&Array.isArray(F.e.splits)&&F.e.splits.length===1){F.e.acc=F.e.splits[0].acc;F.e.mode=F.e.splits[0].mode;F.e.splits=null}else if(d.k==='sale'&&was!=='sale'&&!Array.isArray(F.e.splits)){F.e.splits=[{acc:F.e.acc,mode:F.e.mode||'Cash',amount:'',date:F.e.date}]}if(d.k==='transfer'){F.e.acc=accList()[0]?.[0];F.e.toAcc=accList()[1]?.[0]}drawEntry(true)},
+ etype:d=>{const was=F.e.type;F.e.type=d.k;if(was==='sale'&&d.k!=='sale'&&Array.isArray(F.e.splits)&&F.e.splits.length===1){F.e.acc=F.e.splits[0].acc;F.e.mode=F.e.splits[0].mode;F.e.splits=null}else if(d.k==='sale'&&was!=='sale'&&!Array.isArray(F.e.splits)){if(!F.edit&&!Array.isArray(F.e.items))F.e.items=[{name:'',qty:1,cost:'',price:''}];F.e.splits=[{acc:F.e.acc,mode:F.e.mode||'Cash',amount:'',date:F.e.date}]}if(d.k==='transfer'){F.e.acc=accList()[0]?.[0];F.e.toAcc=accList()[1]?.[0]}drawEntry(true)},
  saveNext:()=>saveEntry(true),
  closeModal, closeModalBg:(d,b,e)=>{if(e.target===b&&!F)closeModal()},
  openSide, closeSide,

@@ -526,9 +526,9 @@ function partyDue(pid){ // earliest due date of the currently-open receivable/pa
   if(Math.abs(bal)<0.005||Math.sign(bal)!==Math.sign(prev)){due=null;since=null}
   if(Math.abs(bal)>=0.005){ if(!since) since=t.date; if(t.due&&(t.type==='sale'||t.type==='purchase')&&(!due||t.due<due)) due=t.due; }}
  return{due,since};}
-function pl(from,to){const OF=ownerFundsId();const r={xchg:0,sales:0,cogs:0,gpSales:0,noCost:0,noCostN:0,income:0,expense:0,purchases:0,byCat:{},n:0};
+function pl(from,to){const OF=ownerFundsId();const r={xchg:0,xcBy:{},sales:0,cogs:0,gpSales:0,noCost:0,noCostN:0,income:0,expense:0,purchases:0,byCat:{},n:0};
  for(const t of live()){ if(t.date<from||t.date>to) continue; const amt=+t.amount||0;
-  if(t.type==='sale'){const xs=xcSum(t.xc),g=amt-xs;r.sales+=g;r.income+=xs;r.xchg+=xs;r.n++;if(t.cost!=null&&t.cost!==''){r.cogs+=+t.cost;r.gpSales+=g}else{r.noCost+=g;r.noCostN++}}
+  if(t.type==='sale'){const xs=xcSum(t.xc),g=amt-xs;r.sales+=g;r.income+=xs;r.xchg+=xs;for(const x of (Array.isArray(t.xc)?t.xc:[])){const a=+x.amount||0;if(!a)continue;const l=String(x.label||'').trim()||'Other charge',k=l.toLowerCase();(r.xcBy[k]=r.xcBy[k]||{l,v:0}).v+=a}r.n++;if(t.cost!=null&&t.cost!==''){r.cogs+=+t.cost;r.gpSales+=g}else{r.noCost+=g;r.noCostN++}}
   else if(t.type==='income'){if(t.cat&&t.cat===OF)continue;r.income+=amt}
   else if(t.type==='expense'){r.expense+=amt;const k=t.cat||'_';r.byCat[k]=(r.byCat[k]||0)+amt}
   else if(t.type==='purchase'){r.purchases+=amt}}
@@ -863,7 +863,7 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
    <tr><td>Cost of goods sold</td><td class="n loss">− ${money(r.cogs)}</td></tr>
    ${r.noCostN?`<tr><td class="sub" colspan="2" style="color:var(--warn)">${r.noCostN} sale(s) worth ${money(r.noCost)} have no cost price, so they are left out of gross profit. Edit them to add cost.</td></tr>`:''}
    <tr><td>Gross profit <span class="sub">margin ${margin}</span></td><td class="n gain">${money(r.gp)}</td></tr>
-   <tr><td>Other income</td><td class="n gain">${money(r.income)}</td></tr>
+   <tr><td>Other income</td><td class="n gain">${money(r.income)}</td></tr>${(()=>{const L=Object.values(r.xcBy).sort((a,b)=>b.v-a.v);if(!L.length)return'';const rest=r2(r.income-r.xchg);const rw=(n,v)=>`<tr><td class="sub" style="padding:6px 10px 6px 34px">${esc(n)}</td><td class="n sub" style="padding-top:6px;padding-bottom:6px">${money(v)}</td></tr>`;return L.map(x=>rw(x.l,r2(x.v))).join('')+(rest>0?rw('Other income entries',rest):'')})()}
    <tr><td>Expenses</td><td class="n loss">− ${money(r.expense)}</td></tr>
    <tr class="hl2"><td>Net profit</td><td class="n gain" style="font-size:17px">${money(r.net)}</td></tr>
    <tr><td class="sub">Stock purchases in this period (not an expense — profit uses each sale’s cost price)</td><td class="n sub">${money(r.purchases)}</td></tr>

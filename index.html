@@ -659,7 +659,6 @@ function particulars(t){const bits=[];
  const autoNote=bl&&/^(Advance for|Payment against) bill of /i.test(t.note||'');
  const extra=[];if(t.note&&!autoNote)extra.push(esc(t.note));if(t.ref)extra.unshift(`<span class="refc">${esc(t.ref)}</span>`);
  if(t.items&&t.items.length)extra.push(`<span class="itm-l">${t.items.length} item${t.items.length>1?'s':''}</span>`);
- if(t.type==='sale'&&t.xc&&t.xc.length)extra.push(`<span class="itm-l">incl. ${t.xc.map(x=>esc(x.label)+' '+money(+x.amount||0)).join(' + ')}</span>`);
  if(bl)extra.push(`<span class="in">${t.type==='advance'?'advance for':'against'} bill of ${fmtDate(bl.date)} · ${money(+bl.amount||0)}</span>`);
  const amt=+t.amount||0,paid=t.paid==null?amt:+t.paid;
  const adv=t.type==='sale'||t.type==='purchase'?+t.adv||0:0,cr=amt-paid-adv;if(adv>0)extra.push(`<span class="${t.type==='sale'?'in':'out'}">advance applied ${money(adv)}</span>`);

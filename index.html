@@ -863,7 +863,7 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
    <tr><td>Cost of goods sold</td><td class="n loss">− ${money(r.cogs)}</td></tr>
    ${r.noCostN?`<tr><td class="sub" colspan="2" style="color:var(--warn)">${r.noCostN} sale(s) worth ${money(r.noCost)} have no cost price, so they are left out of gross profit. Edit them to add cost.</td></tr>`:''}
    <tr><td>Gross profit <span class="sub">margin ${margin}</span></td><td class="n gain">${money(r.gp)}</td></tr>
-   <tr><td>Other income${r.xchg?` <span class="sub">incl. delivery &amp; other charges ${money(r.xchg)}</span>`:''}</td><td class="n gain">${money(r.income)}</td></tr>
+   <tr><td>Other income${r.xchg?` <span class="sub">incl. delivery &amp; other charges${r2(r.xchg)!==r2(r.income)?' '+money(r.xchg):''}</span>`:''}</td><td class="n gain">${money(r.income)}</td></tr>
    <tr><td>Expenses</td><td class="n loss">− ${money(r.expense)}</td></tr>
    <tr class="hl2"><td>Net profit</td><td class="n gain" style="font-size:17px">${money(r.net)}</td></tr>
    <tr><td class="sub">Stock purchases in this period (not an expense — profit uses each sale’s cost price)</td><td class="n sub">${money(r.purchases)}</td></tr>

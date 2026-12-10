@@ -956,7 +956,7 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
 function splitsDated(sp){if(!Array.isArray(sp))return null;const out=sp.map(x=>({acc:x.acc,mode:x.mode||'Cash',amount:r2(+x.amount||0),date:x.date||''})).filter(x=>x.amount>0);return out.length?out:null}
 function splitsClean(sp){if(!Array.isArray(sp))return null;const out=sp.map(x=>({acc:x.acc,mode:x.mode||'Cash',amount:r2(+x.amount||0)})).filter(x=>x.amount>0);return out.length?out:null}
 function splitInput(ev){const el=ev.target,k=el.dataset&&el.dataset.sk;if(!k||!F||!Array.isArray(F.e.splits))return;const n=+el.dataset.i;if(!F.e.splits[n])return;F.e.splits[n][k]=el.value;
- if(k==='mode'&&el.value==='Cash'){const d=defCash();if(d){F.e.splits[n].acc=d;const as=document.querySelector(`#ef select[data-sk=acc][data-i="${n}"]`);if(as)as.value=d}}
+ if(k==='mode'){let d=null;if(el.value==='Cash')d=defCash();else{const cur=M().accounts[F.e.splits[n].acc];if(!cur||cur.kind==='cash'){const m=accList().find(([,a])=>a.kind!=='cash');if(m)d=m[0]}}if(d){F.e.splits[n].acc=d;const as=document.querySelector(`#ef select[data-sk=acc][data-i="${n}"]`);if(as)as.value=d}}
  const tot=r2(F.e.splits.reduce((a,x)=>a+(+x.amount||0),0)),f=$('#ef');if(!f)return;
  if(F.e.type==='sale'){f.paid.value=tot?tot:'';const amt=r2((+f.amount.value||0)+xcSum(F.e.xc)),h=$('#splitHint');if(h)h.textContent=amt-tot>0?`${money(amt-tot)} stays as due`:''}else{f.amount.value=tot?tot:'';if(f.paid)f.paid.value=tot?tot:''}
  formHints()}

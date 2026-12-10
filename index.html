@@ -316,6 +316,74 @@ tr.itm-click:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 #view>*{animation:fade .25s var(--ease)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== phone layout (<=600px). Desktop and tablet are unchanged. ===== */
+.fscroll{display:contents}
+@media (max-width:600px){
+ /* list tables become cards */
+ .mc{display:block;width:100%}.mc thead{display:none}.mc tbody,.mc tfoot{display:block}
+ .mc tr{display:grid;gap:4px 10px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}
+ .mc td{display:block;padding:0!important;border:0!important;min-width:0;text-align:left;white-space:normal}
+ .mc td.n{text-align:right}.mc td:empty{display:none}
+ .mc td.acts{display:flex;justify-content:flex-end;gap:2px}
+ .mc tbody tr:last-child{border-bottom:0}
+ .mc tfoot tr{display:flex;flex-wrap:wrap;gap:4px 16px;background:var(--sunk);font-weight:600}
+ .mc tfoot td{width:auto!important}.mc tfoot td:first-child{flex:1 1 100%}
+ /* Day Book / account entries */
+ .dbt tr.rc,.mac tr.rc{grid-template-columns:auto 1fr auto;box-shadow:inset 3px 0 0 var(--c)}
+ .dbt tr.rc td:first-child,.mac tr.rc td:first-child{box-shadow:none}
+ .dbt td:nth-child(2),.mac td:nth-child(2){grid-column:1;grid-row:1}
+ .dbt td:nth-child(1),.mac td:nth-child(1){grid-column:2;grid-row:1;font-size:12.5px}
+ .dbt td.acts{grid-column:3;grid-row:1}
+ .mac td.acts{grid-column:3;grid-row:1}
+ .dbt td:nth-child(3),.mac td:nth-child(3){grid-column:1/3;grid-row:2}
+ .dbt td:nth-child(4),.mac td:nth-child(4){grid-column:1/3;grid-row:3}
+ .dbt td:nth-child(5),.dbt td:nth-child(6),.mac td:nth-child(5){grid-column:3;grid-row:2;font-size:16px;font-weight:700;white-space:nowrap}
+ .dbt td:nth-child(7){grid-column:3;grid-row:3;font-size:12px;white-space:nowrap}
+ .dbt td:nth-child(7):not(:empty)::before{content:'Profit ';color:var(--muted);font-weight:400}
+ .dbt tfoot td:nth-child(2)::before{content:'In ';font-weight:400}.dbt tfoot td:nth-child(3)::before{content:'Out ';font-weight:400}.dbt tfoot td:nth-child(4)::before{content:'Profit ';font-weight:400}
+ .dbt tfoot td:empty{display:block}
+ /* balances per account */
+ .mbal tr{grid-template-columns:repeat(3,1fr)}
+ .mbal td:nth-child(1){grid-column:1/3;grid-row:1}
+ .mbal td:nth-child(5){grid-column:3;grid-row:1;font-size:16px}
+ .mbal td:nth-child(2),.mbal td:nth-child(3),.mbal td:nth-child(4){grid-row:2;text-align:left;font-size:13.5px}
+ .mbal td:nth-child(2)::before,.mbal td:nth-child(3)::before,.mbal td:nth-child(4)::before{display:block;font-size:11px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+ .mbal td:nth-child(2)::before{content:'Opening'}.mbal td:nth-child(3)::before{content:'In'}.mbal td:nth-child(4)::before{content:'Out'}
+ .mbal tfoot tr{display:grid}.mbal tfoot td:first-child{flex:none}
+ /* parties list */
+ .mpar tr{grid-template-columns:1fr auto}
+ .mpar td:nth-child(1){grid-column:1;grid-row:1;font-size:15px}
+ .mpar td:nth-child(2){grid-column:1;grid-row:2}.mpar td:nth-child(3){grid-column:1;grid-row:3}
+ .mpar td:nth-child(4){grid-column:2;grid-row:1/4;align-self:center}
+ .mpar td.acts{display:none}
+ /* party statement */
+ .mst tr{grid-template-columns:auto 1fr auto}
+ .mst td:nth-child(2){grid-column:1;grid-row:1}.mst td:nth-child(1){grid-column:2;grid-row:1;font-size:12.5px}
+ .mst td:nth-child(6){grid-column:3;grid-row:1;font-size:12.5px;color:var(--muted)}
+ .mst td:nth-child(6)::before{content:'Bal ';font-weight:400}
+ .mst td:nth-child(3){grid-column:1/3;grid-row:2}
+ .mst td:nth-child(4),.mst td:nth-child(5){grid-column:3;grid-row:2;font-size:16px;font-weight:700;white-space:nowrap}
+ .mst td:nth-child(7){display:none}
+ .mst tfoot td:nth-child(2)::before{content:'Debit ';font-weight:400}.mst tfoot td:nth-child(3)::before{content:'Credit ';font-weight:400}.mst tfoot td:nth-child(4)::before{content:'Balance ';font-weight:400}
+ .mst tfoot td:empty{display:none}
+ /* filters: search on top, the rest swipes sideways */
+ .frow .fscroll{display:flex;gap:8px;flex:1 0 100%;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ .frow .fscroll::-webkit-scrollbar{display:none}
+ .frow .fscroll>*{flex:0 0 auto}
+ .frow>.grow{flex:1 0 100%}
+ /* dashboard: three tiles in one row, account pills swipe */
+ .dtiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+ .dash .dtiles .kpi{padding:10px 10px}.dtiles .kpi b{font-size:15px!important;white-space:nowrap}.dtiles .kpi span,.dtiles .kpi .sub{font-size:11.5px}
+ .achips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.achips::-webkit-scrollbar{display:none}.achips>*{flex:0 0 auto}
+ /* round + button, no longer covers amounts */
+ .fab{width:54px;height:54px;padding:0!important;font-size:0!important;justify-content:center}
+ .fab::before{content:'+';font-size:32px;font-weight:300;line-height:1;color:var(--accent-ink)}
+ .top .btn{padding:7px 12px}
+ .top{gap:8px}
+ /* entry form: type tabs scroll in one line */
+ #ef .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#ef .seg::-webkit-scrollbar{display:none}#ef .seg button{flex:0 0 auto}
+}
 </style>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -663,7 +731,7 @@ function dbResults(){const u=S.ui,rows=dbRows();const x=dbTotals(rows);
   return`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'||(TYPES[t.type].credit&&+t.paid===0&&t.paid!=null)?'':(splitBreak(t)||atag(t.acc)+(t.mode&&M().accounts?.[t.acc]?.kind!=='cash'?`<div>${esc(t.mode)}</div>`:''))}</td>
   <td class="n in">${f>0?money(f):''}${t.type==='sale'&&t.paid!=null&&+t.paid<(+t.amount||0)?`<div class="sub">of ${money(+t.amount||0)} bill</div>`:''}</td><td class="n out">${f<0?money(-f):''}${isT?`<span class="muted">↔ ${money(t.amount)}</span>`:''}</td><td class="n ${p<0?'out':'muted'}">${p!=null?money(p):''}</td>
   <td class="acts">${icBtn('edit',esc(t.id))}${icBtn('del',esc(t.id),1)}</td></tr>`}).join('');
- return rows.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">In</th><th class="n">Out</th><th class="n">Gross Profit</th><th></th></tr></thead><tbody>${body}</tbody>
+ return rows.length?`<div class="tw"><table class="mc dbt"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">In</th><th class="n">Out</th><th class="n">Gross Profit</th><th></th></tr></thead><tbody>${body}</tbody>
  <tfoot><tr><td colspan="4">Total</td><td class="n in">${money(x.ti)}</td><td class="n out">${money(x.to)}</td><td class="n">${money(x.tp)}</td><td class="n">${money(x.ti-x.to)} net</td></tr></tfoot></table></div>${pager}`
  :`<div class="empty">No entries for this period${u.q||u.type||u.acc?' and filter':''}.</div>`;}
 function accSummary(from,to){const open=accBalances(from),io={};for(const [id] of accList(true))io[id]=[0,0];let ti=0,tot=0;
@@ -675,12 +743,12 @@ function vDaybook(){syncRange('book');const u=S.ui;const sm=accSummary(u.from,u.
  const closeRows=sm.rows.map(r=>`<tr><td>${atag(r.id)}</td><td class="n">${money(r.open)}</td><td class="n in">${money(r.in)}</td><td class="n out">${money(r.out)}</td><td class="n"><b>${money(r.close)}</b></td></tr>`).join('');
  const single=u.from===u.to;
  return`<div class="top"><h1>Day Book</h1><button class="btn" data-act="export">Export</button><button class="btn pri newbtn" data-act="new">New Entry</button></div>
- <div class="frow"><input class="in-f grow" data-f="q" placeholder="Search party, note, reference, amount…" value="${esc(u.q)}">${dateFilter('book')}
+ <div class="frow"><input class="in-f grow" data-f="q" placeholder="Search party, note, reference, amount…" value="${esc(u.q)}"><div class="fscroll">${dateFilter('book')}
   <select class="in-f" data-f="type"><option value="">All types</option>${[...ENTRY_TYPES,'adjust'].map(k=>`<option value="${k}" ${u.type===k?'selected':''}>${TYPES[k].label}</option>`).join('')}</select>
   <select class="in-f" data-f="cat"><option value="">All categories</option>${catList().filter(([,c])=>c.kind!=='charge').map(([id,c])=>`<option value="${esc(id)}" ${u.cat===id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
-  <select class="in-f" data-f="acc"><option value="">All accounts</option>${accList(true).map(([id,a])=>`<option value="${esc(id)}" ${u.acc===id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
+  <select class="in-f" data-f="acc"><option value="">All accounts</option>${accList(true).map(([id,a])=>`<option value="${esc(id)}" ${u.acc===id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div></div>
  <div class="card" style="margin-bottom:16px"><div class="card-h"><h2>${single?'Day close · '+fmtDate(u.from):'Balances · '+fmtDate(u.from)+' – '+fmtDate(u.to)}</h2></div>
-  <div class="tw"><table><thead><tr><th>Account</th><th class="n">Opening</th><th class="n">In</th><th class="n">Out</th><th class="n">Closing</th></tr></thead><tbody>${closeRows}</tbody>
+  <div class="tw"><table class="mc mbal"><thead><tr><th>Account</th><th class="n">Opening</th><th class="n">In</th><th class="n">Out</th><th class="n">Closing</th></tr></thead><tbody>${closeRows}</tbody>
   <tfoot><tr><td>Total</td><td class="n">${money(ot)}</td><td class="n in">${money(sm.ti)}</td><td class="n out">${money(sm.to)}</td><td class="n">${money(ct)}</td></tr></tfoot></table></div></div>
  <div class="card"><div class="sumbar" id="dbs">${dbSummary()}</div><div id="dbr">${dbResults()}</div></div>`;}
 
@@ -693,7 +761,7 @@ function vParties(){if(S.ui.party&&M().parties[S.ui.party]&&!M().parties[S.ui.pa
 function partyResults(){const pb=partyBalances();const q=S.ui.pq.trim().toLowerCase();
  const rows=partyList().filter(([id,p])=>(!S.ui.pkind||partyRole(id)===S.ui.pkind||partyRole(id)==='both')&&(!q||(p.name+' '+(p.phone||'')).toLowerCase().includes(q)));
  if(!rows.length)return`<div class="empty">${partyList().length?'No parties match.':'No parties yet. They’re added automatically when you type a new name in an entry, or use Add Party.'}</div>`;
- return`<div class="tw"><table><thead><tr><th>Name</th><th>Type</th><th>Phone</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(([id,p])=>{const b=pb[id],st=partyStatus(id,b),rl=partyRole(id);
+ return`<div class="tw"><table class="mc mpar"><thead><tr><th>Name</th><th>Type</th><th>Phone</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(([id,p])=>{const b=pb[id],st=partyStatus(id,b),rl=partyRole(id);
   return`<tr data-act="openParty" data-id="${esc(id)}" style="cursor:pointer"><td><b>${esc(p.name)}</b></td><td class="sub">${rl==='supplier'?'Vendor':rl==='both'?'Customer &amp; vendor':'Customer'}</td><td class="sub mono">${esc(p.phone||'')}</td><td class="n"><span class="num ${stCls(st.k)}">${money(st.amt)}</span><div class="sub">${st.label}</div></td><td class="acts"><span class="muted">›</span></td></tr>`}).join('')}</tbody></table></div>`;}
 function vStatement(pid){const p=M().parties[pid];const rows=live().filter(t=>t.party===pid).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
  let bal=+p.opening||0,dr=0,cr=0;const lines=rows.map(t=>{const amt=+t.amount||0,paid=t.paid==null?amt:+t.paid;let d=0,c=0;
@@ -707,7 +775,7 @@ function vStatement(pid){const p=M().parties[pid];const rows=live().filter(t=>t.
   ${kpi('Total debit',money(dr),rl==='supplier'?'Payments you made':'Sales to them, payments you made')}${kpi('Total credit',money(cr),rl==='supplier'?'Bills from them (purchases)':'Receipts from them, purchases')}
   ${kpi('Phone',esc(p.phone||'—'),esc(p.note||''))}</div>
  <div class="card"><div class="card-h"><h2>Statement</h2></div>
- <div class="tw"><table><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th><th></th></tr></thead><tbody>
+ <div class="tw"><table class="mc mst"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th><th></th></tr></thead><tbody>
 ${lines} <tr><td class="sub">—</td><td><span class="tag">Opening</span></td><td class="muted">Opening balance</td><td class="n">${+p.opening>0?money(p.opening):''}</td><td class="n">${+p.opening<0?money(-p.opening):''}</td><td class="n"><b>${drcr(+p.opening||0)}</b></td><td></td></tr></tbody>
  <tfoot><tr><td colspan="3">Closing balance</td><td class="n">${money(dr+(+p.opening>0?+p.opening:0))}</td><td class="n">${money(cr+(+p.opening<0?-p.opening:0))}</td><td class="n">${drcr(bal)}</td><td></td></tr></tfoot></table></div></div>`;}
 
@@ -802,7 +870,7 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
 function vBin(){const items=binItems();
  return`<div class="top"><h1>Bin</h1>${items.length?`<button class="btn dng big2" data-act="emptyBin">Empty Bin (${items.length})</button>`:''}</div>
  <div class="card"><div class="card-h"><h2>Deleted entries</h2><span class="sub">Not counted in balances, dues or reports</span></div>
- ${items.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">Amount</th><th></th></tr></thead><tbody>${items.map(t=>`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}${t.deletedAt?`<div>deleted ${fmtDate(iso(new Date(t.deletedAt)))}</div>`:''}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'?'':(splitBreak(t)||atag(t.acc))}</td><td class="n">${money(t.amount)}</td><td class="acts"><button class="btn sm" data-act="undel" data-id="${esc(t.id)}">Restore</button><button class="btn sm ghost danger" data-act="purge" data-id="${esc(t.id)}">Delete forever</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">The Bin is empty. Deleted entries wait here until you restore them or empty the Bin.</div>`}
+ ${items.length?`<div class="tw"><table class="mc mac"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">Amount</th><th></th></tr></thead><tbody>${items.map(t=>`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}${t.deletedAt?`<div>deleted ${fmtDate(iso(new Date(t.deletedAt)))}</div>`:''}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'?'':(splitBreak(t)||atag(t.acc))}</td><td class="n">${money(t.amount)}</td><td class="acts"><button class="btn sm" data-act="undel" data-id="${esc(t.id)}">Restore</button><button class="btn sm ghost danger" data-act="purge" data-id="${esc(t.id)}">Delete forever</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">The Bin is empty. Deleted entries wait here until you restore them or empty the Bin.</div>`}
  </div>`;}
 function emptyBinNow(){const by={};for(const t of binItems()){(by[t._b]=by[t._b]||{})[t.id]=null}for(const [b,pt] of Object.entries(by))writeDoc(b,{txns:pt});toast('Bin emptied')}
 function swatches(name,cur,mode){const sel=PAL.includes(cur)?cur:'';

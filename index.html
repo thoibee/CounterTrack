@@ -388,7 +388,6 @@ tr.itm-click:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 /* desktop dashboard: keep it from stretching, centred */
 @media (min-width:861px){.dash{max-width:1240px;margin-inline:auto}}
 
-@media (min-width:601px){#dbs{display:none}.sumrow td{font-size:13px;color:var(--muted);background:color-mix(in srgb,var(--accent) 6%,var(--surface));padding:11px 10px;border-bottom:1px solid var(--line)}.sumrow td:first-child{padding-left:16px}.sumrow b{color:var(--ink);font-weight:600}.sumrow td.in b{color:var(--in)}.sumrow td.out b{color:var(--out)}}
 </style>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -726,7 +725,7 @@ function dbRows(){const u=S.ui;const q=u.q.trim().toLowerCase();
  return live().filter(t=>t.date>=u.from&&t.date<=u.to&&(!u.type||t.type===u.type)&&(!u.cat||t.cat===u.cat)&&(!u.acc||t.acc===u.acc||t.toAcc===u.acc||(t.splits||[]).some(x=>x.acc===u.acc))&&
   (!q||[t.note,t.ref,partyName(t.party),catName(t.cat),TYPES[t.type]?.label,String(t.amount)].join(' ').toLowerCase().includes(q))).sort(sortTx);}
 function dbTotals(rows){let ti=0,to=0,tp=0;for(const t of rows){const f=rowFlow(t);f>0?ti+=f:to-=f;const p=profitOf(t);if(p!=null)tp+=p}return{n:rows.length,ti,to,tp}}
-function dbSummary(){const x=dbTotals(dbRows());return`<b>${x.n}</b> entr${x.n===1?'y':'ies'} · In <b class="in">${money(x.ti)}</b> · Out <b class="out">${money(x.to)}</b> · Gross Profit <b>${money(x.tp)}</b>`}
+function dbSummary(){const x=dbTotals(dbRows());return`<b>${x.n}</b> entr${x.n===1?'y':'ies'} · Gross Profit <b>${money(x.tp)}</b>`}
 const DB_PAGE=10;
 function dbResults(){const u=S.ui,rows=dbRows();const x=dbTotals(rows);
  const sig=[u.from,u.to,u.q,u.type,u.acc,u.cat,u.bPre].join('|');if(S.ui.pgSig!==sig){S.ui.pgSig=sig;S.ui.pg=1}
@@ -737,7 +736,7 @@ function dbResults(){const u=S.ui,rows=dbRows();const x=dbTotals(rows);
   return`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'||(TYPES[t.type].credit&&+t.paid===0&&t.paid!=null)?'':(splitBreak(t)||atag(t.acc)+(t.mode&&M().accounts?.[t.acc]?.kind!=='cash'?`<div>${esc(t.mode)}</div>`:''))}</td>
   <td class="n in">${f>0?money(f):''}${t.type==='sale'&&t.paid!=null&&+t.paid<(+t.amount||0)?`<div class="sub">of ${money(+t.amount||0)} bill</div>`:''}</td><td class="n out">${f<0?money(-f):''}${isT?`<span class="muted">↔ ${money(t.amount)}</span>`:''}</td><td class="n ${p<0?'out':'muted'}">${p!=null?money(p):''}</td>
   <td class="acts">${icBtn('edit',esc(t.id))}${icBtn('del',esc(t.id),1)}</td></tr>`}).join('');
- return rows.length?`<div class="tw"><table class="mc dbt"><thead><tr class="sumrow"><td colspan="4"><b>${x.n}</b> entr${x.n===1?'y':'ies'}</td><td class="n in"><b>${money(x.ti)}</b></td><td class="n out"><b>${money(x.to)}</b></td><td class="n"><b>${money(x.tp)}</b></td><td></td></tr><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">In</th><th class="n">Out</th><th class="n">Gross Profit</th><th></th></tr></thead><tbody>${body}</tbody>
+ return rows.length?`<div class="tw"><table class="mc dbt"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">In</th><th class="n">Out</th><th class="n">Gross Profit</th><th></th></tr></thead><tbody>${body}</tbody>
  </table></div>${pager}`
  :`<div class="empty">No entries for this period${u.q||u.type||u.acc?' and filter':''}.</div>`;}
 function accSummary(from,to){const open=accBalances(from),io={};for(const [id] of accList(true))io[id]=[0,0];let ti=0,tot=0;

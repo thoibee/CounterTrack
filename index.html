@@ -944,7 +944,7 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
   ${spl&&!T.credit?`<input type="hidden" name="amount" value="${esc(amt)}">`:''}
   ${e.type==='sale'?itemBlock(e)+xcBlock(e):''}
   ${T.party?`<p class="hint" id="partyHint"></p>`:''}
-  ${e.type==='olddue'?`<div class="g3"><label class="fld"><span>Amount still due (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(e.amount??'')}" placeholder="0"></label><label class="fld"><span>Who owes whom</span><select name="owe"><option value="them" ${e.owe==='me'?'':'selected'}>They owe me</option><option value="me" ${e.owe==='me'?'selected':''}>I owe them</option></select></label><label class="fld"><span>Due by (optional)</span><input type="date" name="due" value="${esc(e.due||'')}"></label></div><p class="hint">For an old bill that isn't paid yet. It adds to their dues from this date, and doesn't count as a sale, profit or cash.</p>`:''}
+  ${e.type==='olddue'?`<div class="g2"><label class="fld"><span>Amount still due (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(e.amount??'')}" placeholder="0"></label><label class="fld"><span>Due by (optional)</span><input type="date" name="due" value="${esc(e.due||'')}"></label></div><p class="hint">For an old bill that isn't paid yet. It adds to their dues from this date, and doesn't count as a sale, profit or cash.</p>`:''}
   ${e.type==='sale'||e.type==='purchase'?`<div class="advbox hide" id="advBox"><label class="fld"><span>${e.type==='sale'?'Advance available':'Advance paid to supplier'} <b id="advAvail"></b> · apply to this ${e.type==='sale'?'bill':'purchase'} (₹)</span><input name="adv" inputmode="decimal" value="${esc(e.adv||'')}" placeholder="0"></label></div>`:''}
   ${T.credit?`<div class="g3">${itm?`<input type="hidden" name="amount" value="${esc(amt)}">`:`<label class="fld"><span>${e.type==='sale'?(xs>0||(e.xc&&e.xc.length)?'Items amount':'Bill amount'):'Bill amount'} (₹)</span><input name="amount" inputmode="decimal" value="${esc(amt)}" placeholder="0"></label>`}<input type="hidden" name="paid" value="${esc(paid)}">
    ${F.edit||spl?'':`<label class="fld hide" id="payDateWrap"><span>Payment date</span><input type="date" name="payDate" value="${esc(e.payDate||e.date)}"></label>`}
@@ -1097,7 +1097,7 @@ function saveEntry(next){const e=F.e,T=TYPES[e.type],r=readEntry(),err=m=>{$('#f
  if(T.credit){t.paid=r.paid==null?null:r2(r.paid);t.due=unpaid?(r.due||''):''}
  if(e.type==='sale'||e.type==='purchase')t.adv=adv>0?r2(adv):null;
  if(T.cost)t.cost=r.cost==null?null:r2(r.cost);
- if(e.type==='olddue'){t.owe=r.owe==='me'?'me':'them';t.due=r.due||''}
+ if(e.type==='olddue'){const ph=partyList().find(([,q])=>String(q.name).toLowerCase()===String(r.partyName||'').toLowerCase()),k=ph?ph[1].kind:'customer';t.owe=k==='supplier'||(k==='both'&&F.orig?.owe==='me')?'me':'them';t.due=r.due||''}
  if(e.type!=='transfer'&&e.type!=='adjust'&&e.type!=='olddue'){const sp=splitsClean(e.splits);t.splits=sp;if(sp){t.acc=sp[0].acc;t.mode=sp.length>1?'Split':sp[0].mode}}
  if(e.type==='sale'){t.items=itemsClean(F.e.items);t.xc=xcl}
  if(T.party)t.party=r.partyName?findOrMakeParty(r.partyName,e.type==='olddue'&&t.owe==='me'?'supplier':T.pk):'';

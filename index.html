@@ -463,11 +463,11 @@ const TYPES={
  advance:{label:'Advance',dir:'in',party:'req',pk:'customer'},
  payment:{label:'Paid',dir:'out',party:'req',pk:'supplier'},
  income:{label:'Other Income',dir:'in',cat:'income',party:'opt',pk:'customer'},
- olddue:{label:'Old Due',dir:'due',party:'req',pk:'customer'},
+ olddue:{label:'Due',dir:'due',party:'req',pk:'customer'},
  transfer:{label:'Transfer',dir:'move'},
  adjust:{label:'Adjustment',dir:'adj'}
 };
-const ENTRY_TYPES=['sale','advance','income','purchase','expense','receipt','payment','olddue','transfer'];
+const ENTRY_TYPES=['sale','advance','income','purchase','expense','olddue','receipt','payment','transfer'];
 const MODES=['Cash','UPI','Card','Bank transfer','Cheque','Set-Off'];
 const DEFAULT_META={v:1,shop:'My PC Shop',theme:'auto',
  accounts:{cash:{name:'Cash in hand',kind:'cash',opening:0,order:0,color:'#10B981'},bank1:{name:'Bank account',kind:'bank',opening:0,order:1,color:'#3B82F6'}},

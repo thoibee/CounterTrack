@@ -1043,7 +1043,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
  let acct;
  if(t.type==='transfer')acct=g('Transfer',`${atag(t.acc)} → ${atag(t.toAcc)}`);
  else if(T.credit&&paid===0)acct=g('Payment','<span class="muted">Nothing paid yet</span>');
- else acct=g(sb?(T.dir==='in'?'Received into':'Paid from')+' (split)':(T.dir==='in'?'Received into':T.dir==='out'?'Paid from':'Account'),sb||`${atag(t.acc)}${t.mode?` <span class="sub">${esc(t.mode)}</span>`:''}`);
+ else acct=g(sb?(T.dir==='in'?'Received into':'Paid from')+' (split)':(T.dir==='in'?'Received into':T.dir==='out'?'Paid from':'Account'),sb||`${atag(t.acc)}${t.mode&&M().accounts?.[t.acc]?.kind!=='cash'?` <span class="sub">${esc(t.mode)}</span>`:''}`);
  const bl=(t.type==='receipt'||t.type==='advance')&&t.bill&&S.txns[t.bill]?S.txns[t.bill]:null;
  const partyLbl=T.pk==='supplier'?'Supplier':'Customer';
  const cells=[g('Date',`<b>${fmtDate(t.date)}</b>`),g('Type',typeTag(t))];

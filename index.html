@@ -905,6 +905,7 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
  <div class="cols" style="grid-template-columns:1fr 1fr">
   <div class="card pad"><h2 style="margin-bottom:12px">Shop</h2>
    <label class="fld"><span>Shop name</span><input value="${esc(m.shop)}" data-act-change="shop"></label>
+   <div class="fld"><span>Shop details</span>${(()=>{const l=shopLines();return l.length?`<div class="sub" style="line-height:1.55;margin-bottom:8px">${l.map(esc).join('<br>')}${(m.shopInfo||{}).pay?'<br><b>Payment details</b> added':''}</div>`:`<div class="sub" style="margin-bottom:8px">No address, phone or GSTIN added yet.</div>`})()}<button class="btn" data-act="shopForm">${(m.shopInfo&&Object.values(m.shopInfo).some(Boolean))?'Edit shop details':'Add shop details'}</button></div>
    <div class="fld"><span>Shop logo</span><div class="logo-row"><div class="logo" id="logoPrev">${m.logo&&/^data:image\//.test(m.logo)?'':esc(((m.shop||'S').trim().charAt(0)||'S').toUpperCase())}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="logoPick">${m.logo?'Change logo':'Upload logo'}</button>${m.logo?`<button class="btn danger" data-act="logoDel">Remove</button>`:''}</div></div>
 </div>
@@ -1457,11 +1458,22 @@ function saveQuote(pdf){readQuote();const e=Q.e,err=m=>{$('#qerr').textContent=m
  if(terms!==(M().qTerms??''))writeDoc('meta',{qTerms:terms});
  closeModal();render();toast(Q.edit?'Quotation updated':'Quotation saved');
  if(pdf)setTimeout(()=>quotePdf(id),50);return true}
+const SHOPF=[['addr','Address'],['phone','Phone'],['email','E-mail'],['gst','GSTIN'],['web','Website'],['pay','Bank / UPI payment details']];
+function shopLines(){const i=M().shopInfo||{},out=[];for(const l of String(i.addr||'').split('\n'))if(l.trim())out.push(l.trim());
+ const pe=[i.phone?'Phone: '+i.phone:'',i.email?'Email: '+i.email:''].filter(Boolean).join('   ');if(pe)out.push(pe);if(i.web)out.push(i.web);if(i.gst)out.push('GSTIN: '+i.gst);
+ for(const l of String(M().qHead||'').split('\n'))if(l.trim())out.push(l.trim());return out}
+function shopForm(){const i=M().shopInfo||{};
+ formModal('Shop details',`<p class="sub" style="margin-top:0">Printed at the top of your quotations. Leave out anything you don’t want shown.</p>
+ <label class="fld"><span>Address</span><textarea name="addr" rows="3" placeholder="Shop no., street, city, PIN">${esc(i.addr||'')}</textarea></label>
+ <div class="g2"><label class="fld"><span>Phone</span><input name="phone" inputmode="tel" value="${esc(i.phone||'')}"></label><label class="fld"><span>E-mail</span><input name="email" value="${esc(i.email||'')}"></label></div>
+ <div class="g2"><label class="fld"><span>GSTIN</span><input name="gst" value="${esc(i.gst||'')}" maxlength="20" style="text-transform:uppercase" placeholder="e.g. 14ABCDE1234F1Z5"></label><label class="fld"><span>Website</span><input name="web" value="${esc(i.web||'')}"></label></div>
+ <label class="fld"><span>Bank / UPI payment details</span><textarea name="pay" rows="3" placeholder="Account name, number, IFSC, UPI ID…">${esc(i.pay||'')}</textarea></label><p class="hint">Shown at the bottom of quotations so customers know where to pay.</p>`,
+ f=>{const em=f.email.value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em))return'Enter a valid e-mail address.';const o={};for(const [k] of SHOPF)o[k]=(f[k].value||'').trim();o.gst=o.gst.toUpperCase();writeDoc('meta',{shopInfo:o});toast('Shop details saved')})}
 function quoteSettings(){const m=M();
- formModal('Quotation details',`<label class="fld"><span>Shop address &amp; contact lines</span><textarea name="head" rows="4" placeholder="Shop address&#10;Phone, e-mail&#10;GSTIN">${esc(m.qHead||'')}</textarea></label><p class="hint">Printed under your shop name (and logo) at the top of every quotation PDF.</p>
+ formModal('Quotation details',`<p class="sub" style="margin-top:0">Your address, phone, GSTIN and payment details come from <b>Shop details</b> in Settings.</p>${m.qHead?`<label class="fld"><span>Extra header lines</span><textarea name="head" rows="3">${esc(m.qHead)}</textarea></label>`:''}
  <label class="fld"><span>Quotation number prefix</span><input name="pre" value="${esc(m.qPre||'QT-')}" maxlength="12"></label><p class="hint">The next number is picked automatically, for example ${esc(m.qPre||'QT-')}0001.</p>
  <label class="fld"><span>Default terms &amp; conditions</span><textarea name="terms" rows="4">${esc(m.qTerms??QTERMS)}</textarea></label>`,
- f=>{writeDoc('meta',{qHead:f.head.value.trim(),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim()});toast('Quotation details saved')})}
+ f=>{writeDoc('meta',{qHead:f.head?f.head.value.trim():(m.qHead||''),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim()});toast('Quotation details saved')})}
 async function pdfQuote(q){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=[];let cs=null,y=0;
  const mc=document.createElement('canvas').getContext('2d'),sw=(t,z,b)=>{mc.font=`${b?'bold ':''}${z}px Arial, Helvetica, sans-serif`;return mc.measureText(t).width};
  const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/₹/g,'Rs.').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);
@@ -1473,7 +1485,7 @@ async function pdfQuote(q){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=
  const nm=v=>nf2.format(v),shop=M().shop||'CounterTrack',logo=await pdfLogo();if(logo)imgs.push(logo);
  const np=()=>{cs=[];pages.push(cs)},room=h=>{if(y+h>H-56){np();y=46;text(shop+' · Quotation '+q.no,MX,30,{size:8,color:'#6a6e74'})}};
  np();let tx=MX;if(logo){cs.push(`q 46 0 0 46 ${MX} ${H-34-46} cm /Im1 Do Q`);tx=MX+58}
- text(shop,tx,54,{size:17,bold:true});let ly=70;for(const l of String(M().qHead||'').split('\n').filter(s=>s.trim())){for(const w of wrap(l,300,8.5)){text(w,tx,ly,{size:8.5,color:'#6a6e74'});ly+=11}}
+ text(shop,tx,54,{size:17,bold:true});let ly=70;for(const l of shopLines()){for(const w of wrap(l,300,8.5)){text(w,tx,ly,{size:8.5,color:'#6a6e74'});ly+=11}}
  text('QUOTATION',W-MX,54,{size:20,bold:true,color:'#3B82F6',align:'right'});
  const meta=[['Quotation no.',q.no],['Date',fullD(q.date)],...(q.valid?[['Valid until',fullD(q.valid)]]:[])];let my=70;for(const [k,v] of meta){text(k,W-MX-110,my,{size:8.5,color:'#6a6e74',align:'right'});text(v,W-MX,my,{size:9,bold:true,align:'right'});my+=13}
  y=Math.max(ly,my,100)+8;hl(y,MX,W-MX,'#c9c6bb');y+=20;
@@ -1490,7 +1502,7 @@ async function pdfQuote(q){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=
  room(tl.length*16+46);y+=10;const lx=MX+tw-230;
  for(const [k,v] of tl){text(k,lx,y+4,{size:9,color:'#44484f'});text(v,MX+tw-6,y+4,{size:9,align:'right'});y+=16}
  y+=2;rect(lx-8,y-8,238,24,'#e3f1ef');text('Total (INR)',lx,y+8,{size:10,bold:true});text(nm(c.total),MX+tw-6,y+8,{size:11,bold:true,align:'right'});y+=34;
- for(const [t,body] of [['Notes',q.notes],['Terms & conditions',q.terms]]){if(!String(body||'').trim())continue;const ls=wrap(body,tw,8.5);room(26);text(t,MX,y,{size:9,bold:true});y+=13;for(const l of ls){room(13);text(l,MX,y,{size:8.5,color:'#44484f'});y+=11.5}y+=10}
+ for(const [t,body] of [['Payment details',(M().shopInfo||{}).pay],['Notes',q.notes],['Terms & conditions',q.terms]]){if(!String(body||'').trim())continue;const ls=wrap(body,tw,8.5);room(26);text(t,MX,y,{size:9,bold:true});y+=13;for(const l of ls){room(13);text(l,MX,y,{size:8.5,color:'#44484f'});y+=11.5}y+=10}
  const n=pages.length;pages.forEach((pg,i)=>{cs=pg;text(shop,MX,H-24,{size:8,color:'#6a6e74'});text(`Page ${i+1} of ${n}`,W-MX,H-24,{size:8,color:'#6a6e74',align:'right'})});
  const B=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
  const out=[],offs=[];let pos=0;const push=u=>{out.push(u);pos+=u.length};const ni=imgs.length,N=4+ni+pages.length*2;
@@ -1523,7 +1535,7 @@ const ACT={
  chHide:d=>{const c=chartPrefs();if(!c.hidden.includes(d.id))c.hidden.push(d.id);saveCharts();render()},
  chShow:d=>{const c=chartPrefs();c.hidden=c.hidden.filter(x=>x!==d.id);saveCharts();render()},
  qnew:()=>{if(!S.docs.meta)return;closeSide();openQuote()},
- qedit:d=>openQuote(d.id),qset:()=>quoteSettings(),qpdf:d=>quotePdf(d.id),qdup:d=>quoteDup(d.id),qsavePdf:()=>{if(Q)saveQuote(true)},
+ qedit:d=>openQuote(d.id),qset:()=>quoteSettings(),shopForm:()=>shopForm(),qpdf:d=>quotePdf(d.id),qdup:d=>quoteDup(d.id),qsavePdf:()=>{if(Q)saveQuote(true)},
  qitemAdd:()=>{if(!Q)return;readQuote();Q.e.items.push({name:'',qty:1,price:''});drawQuote();setTimeout(()=>{const r=document.querySelectorAll('#qf [data-qi=name]');r[r.length-1]?.focus()},40)},
  qitemDel:d=>{if(!Q)return;readQuote();Q.e.items.splice(+d.i,1);if(!Q.e.items.length)Q.e.items.push({name:'',qty:1,price:''});drawQuote()},
  qxAdd:()=>{if(!Q)return;readQuote();Q.e.xc.push({label:'',amount:''});drawQuote();setTimeout(()=>{const r=document.querySelectorAll('#qf [data-qx=label]');r[r.length-1]?.focus()},40)},

@@ -1087,7 +1087,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
   <tfoot><tr><td colspan="4">Total</td><td class="n">${money(items.reduce((a,i)=>a+(+i.qty||1)*(+i.price||0),0))}</td><td class="n ${pc}">${profit==null?'—':money(profit)}</td></tr></tfoot></table></div>`:''}
   <div class="kpis" style="margin-top:14px">${k.join('')}</div>
  </div>
- ${t.deleted?'':`<footer><button class="btn pri" data-act="edit" data-id="${esc(id)}">Edit</button></footer>`}</div></div>`;}
+ ${t.deleted?'':`<footer><button class="btn ghost danger icb" data-act="del" data-id="${esc(id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button><button class="btn pri" data-act="edit" data-id="${esc(id)}">Edit</button></footer>`}</div></div>`;}
 function openBill(pid,exclude){const sales=live().filter(t=>t.type==='sale'&&t.party===pid&&t.id!==exclude).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
  for(const s of sales){const amt=+s.amount||0,paid=(s.paid==null?amt:+s.paid)+(+s.adv||0);const got=live().filter(t=>t.type==='receipt'&&t.bill===s.id&&t.id!==exclude).reduce((a,t)=>a+(+t.amount||0),0);if(amt-paid-got>0.004)return{id:s.id,ref:s.ref||'',amount:amt,date:s.date}}return null}
 function f_has_disc(r){return r.disc!==undefined&&(F.e.type==='sale'||F.e.type==='purchase')}
@@ -1389,6 +1389,7 @@ let tT;function toast(msg,undo){const el=$('#toast');el.innerHTML='';const s=doc
  el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),undo?6000:2600);}
 
 /* ---------- actions ---------- */
+function askDelTxn(id){const t=S.txns[id];if(!t)return;confirmModal('Delete entry?',`Move the ${esc(TYPES[t.type]?.label||'')} entry of <b>${money(t.amount)}</b> to the Bin? You can restore it from there.`,'Delete',()=>delTxn(id))}
 function delTxn(id){const t=S.txns[id];if(!t)return;patchTxn(t,{deleted:true,deletedAt:Date.now()});render();toast('Entry moved to Bin',()=>{patchTxn(S.txns[id]||t,{deleted:false});render()})}
 /* ---------- Quotations (kept apart from the ledger: no effect on entries, accounts, parties or reports) ---------- */
 const QST=[['draft','Draft'],['sent','Sent'],['accepted','Accepted'],['declined','Declined']];
@@ -1591,8 +1592,8 @@ const ACT={
  qdelFromModal:()=>{if(!Q||!Q.orig)return;const o=Q.orig;closeModal();ACT.qdel({id:o.id})},
  new:d=>{if(!S.docs.meta)return;closeSide();openEntry(null,{type:d.type,party:d.party,amount:d.amount?r2(+d.amount):''})},
  edit:d=>{const t=S.txns[d.id];if(t)openEntry(t)},
- del:d=>delTxn(d.id),
- delFromModal:()=>{const id=F.orig.id;closeModal();delTxn(id)},
+ del:d=>askDelTxn(d.id),
+ delFromModal:()=>{const id=F.orig.id;closeModal();askDelTxn(id)},
  undel:d=>{patchTxn(S.txns[d.id],{deleted:false,deletedAt:null});toast('Entry restored');render()},
  purge:d=>{const t=S.txns[d.id];if(t)confirmModal('Delete forever?',`This permanently deletes the ${esc(TYPES[t.type]?.label||'')} entry of <b>${money(t.amount)}</b>. It can’t be restored.`,'Delete forever',()=>{writeDoc(t._b,{txns:{[t.id]:null}});toast('Entry deleted permanently')})},
  emptyBin:()=>{const n=binItems().length;if(n)confirmModal('Empty Bin?',`This permanently deletes all <b>${n}</b> entr${n===1?'y':'ies'} in the Bin. This can’t be undone.`,'Empty Bin',emptyBinNow)},
@@ -1601,7 +1602,7 @@ const ACT={
  setAccent:d=>{writeDoc('meta',{accent:d.c});applyTheme();render()},
  accentReset:()=>{writeDoc('meta',{accent:''});applyTheme();render()},
  logoPick:()=>$('#logoIn').click(),
- logoDel:()=>{writeDoc('meta',{logo:''});render()},
+ logoDel:()=>confirmModal('Remove logo?','Remove the shop logo from your quotations?','Remove',()=>{writeDoc('meta',{logo:''});render()}),
  etype:d=>{const was=F.e.type,isSp=k=>k!=='transfer'&&k!=='adjust'&&k!=='olddue';F.e.type=d.k;if(d.k==='transfer'){F.e.acc=accList()[0]?.[0];F.e.toAcc=accList()[1]?.[0]}
  if(isSp(was)&&!isSp(d.k)&&Array.isArray(F.e.splits)){const t0=F.e.splits[0]||{};if(d.k!=='transfer'){F.e.acc=t0.acc||F.e.acc;F.e.mode=t0.mode||F.e.mode}F.e.amount=r2(F.e.splits.reduce((x,y)=>x+(+y.amount||0),0))||'';F.e.splits=null}
  else if(!isSp(was)&&isSp(d.k)&&!Array.isArray(F.e.splits)){F.e.splits=[{acc:F.e.acc,mode:F.e.mode||'Cash',amount:'',date:F.e.date}]}
@@ -1616,7 +1617,7 @@ const ACT={
  openParty:(d,b,e)=>{e.preventDefault();S.ui.party=d.id;if(route()!=='parties')location.hash='parties';else render();scrollTo(0,0)},
  backParties:()=>{S.ui.party=null;render()},
  partyForm:d=>partyForm(d.id),
- partyDel:d=>{const bal=partyBalances()[d.id];if(Math.abs(bal)>0.004){$('#gerr').textContent='Settle the balance before removing this party.';return}writeDoc('meta',{parties:{[d.id]:{deleted:true}}});S.ui.party=null;closeModal();render();toast('Party removed')},
+ partyDel:d=>{const bal=partyBalances()[d.id];if(Math.abs(bal)>0.004){$('#gerr').textContent='Settle the balance before removing this party.';return}const pn=partyName(d.id)||'this party';closeModal();confirmModal('Remove party?',`Remove <b>${esc(pn)}</b> from your parties? Their past entries stay in the Day Book.`,'Remove',()=>{writeDoc('meta',{parties:{[d.id]:{deleted:true}}});S.ui.party=null;render();toast('Party removed')})},
  accForm:d=>accForm(d.id),
  accArch:d=>{writeDoc('meta',{accounts:{[d.id]:{archived:d.v==='1'}}});closeModal();render()},
  accView:d=>{S.ui.acc=d.id;S.ui.bPre='month';location.hash='daybook'},
@@ -1635,7 +1636,7 @@ const ACT={
  restore:()=>$('#fileIn').click(),
  copyTa:async()=>{try{await navigator.clipboard.writeText($('#cpy').value);toast('Copied')}catch(e){$('#cpy').select();toast('Press Ctrl+C to copy')}},
  catAdd:d=>{const el=d.k==='expense'?$('#newCatE'):d.k==='charge'?$('#newCatC'):$('#newCatI');const n=el.value.trim();if(!n)return;findOrMakeCat(n,d.k);render()},
- catDel:d=>{writeDoc('meta',{cats:{[d.id]:{deleted:true}}});render()},
+ catDel:d=>{const cn=catName(d.id)||'this category';confirmModal('Delete category?',`Delete the category <b>${esc(cn)}</b>? Existing entries keep their data.`,'Delete',()=>{writeDoc('meta',{cats:{[d.id]:{deleted:true}}});render()})},
 };
 if(window.Platform)Object.assign(ACT,Platform.acts);
 document.addEventListener('click',e=>{if(S.ui.dd&&!e.target.closest('.dd')){S.ui.dd=null;document.querySelector('.ddm')?.remove()}const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){if(b.tagName==='A'&&b.dataset.act!=='openParty')return;f(b.dataset,b,e)}});

@@ -309,7 +309,7 @@ tfoot td{background:color-mix(in srgb,var(--sunk) 80%,transparent);border-top:1p
 .spl-row select.in-f{padding-right:26px;text-overflow:ellipsis}
 .spl-cols{margin-bottom:4px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute,#858d9b)}.spl-cols .r{text-align:right}
 @media (max-width:600px){.spl-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 34px}.spl-cols{display:none}.spl-row>:nth-child(1){grid-column:1/3;grid-row:1}.spl-row>:nth-child(2){grid-column:3/5;grid-row:1}.spl-row>:nth-child(3){grid-column:1/3;grid-row:2}.spl-row>:nth-child(4){grid-column:3;grid-row:2}.spl-row>:nth-child(5){grid-column:4;grid-row:2}}
-.modal-wrap.ew{align-items:center;padding:3vh 12px}
+.modal-wrap.ew{align-items:center;padding:3vh 12px}.modal-wrap.still,.modal-wrap.still .modal{animation:none}
 #ef.modal,#qf.modal{max-width:760px;display:flex;flex-direction:column;max-height:94vh}
 #ef.modal header,#qf.modal header{flex:none}#ef.modal .body,#qf.modal .body{flex:1 1 auto;overflow:auto;min-height:0;padding:8px 24px 6px}#ef.modal footer,#qf.modal footer{flex:none;border-top:1px solid var(--line);padding:12px 24px 14px}
 @media (max-width:600px){.modal-wrap.ew{padding:0;align-items:stretch}#ef.modal,#qf.modal{max-width:none;max-height:none;height:100dvh;border-radius:0}#ef.modal .body,#qf.modal .body{padding:8px 16px 6px}#ef.modal footer,#qf.modal footer{padding:12px 16px 14px}}
@@ -937,6 +937,7 @@ function openEntry(t,preset={}){
  if(!t&&e.type==='sale'&&!Array.isArray(e.items))e.items=[{name:'',qty:1,cost:'',price:preset.amount||''}];
  if(e.type!=='transfer'&&e.type!=='adjust'&&e.type!=='olddue'&&!Array.isArray(e.splits)){const cr=TYPES[e.type].credit;const pd=!t?(cr?0:(+preset.amount||0)):cr?(e.paid==null?(+t.amount||0):(+e.paid||0)):(+t.amount||0);e.splits=[{acc:e.acc,mode:e.mode||'Cash',amount:pd>0?pd:'',date:e.date}]}
  F={edit:!!t,orig:t||null,e};drawEntry();}
+const stl=()=>document.querySelector('#modal .modal-wrap')?' still':'';
 function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  if(keep){Object.assign(e,readEntry(true))}
  if(e.type==='sale'&&Array.isArray(e.items)&&(!e.items.length||!itemBlank(e.items[e.items.length-1])))e.items.push({name:'',qty:1,cost:'',price:''});
@@ -946,7 +947,8 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  const partyLbl=TYPES[e.type].party?`<label class="fld psw"><span>${e.type==='olddue'?'Name':TYPES[e.type].pk==='customer'?'Customer':'Supplier'}</span><input name="party" autocomplete="off" value="${esc(partyName(e.party)||e.partyName||'')}" placeholder="Type a name — new names are added as parties"><div class="sugg" id="psug"></div></label>`:'';
  const catHdr=!T.party&&!!T.cat,catLbl=T.cat?`<label class="fld"><span>Category</span><input name="cat" list="clist" value="${esc(catName(e.cat))}" placeholder="Choose or type a new one"><datalist id="clist">${catList(T.cat).map(([,c])=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>`:'';
  const accOpts=sel=>accList().map(([id,a])=>`<option value="${esc(id)}" ${sel===id?'selected':''}>${esc(a.name)}</option>`).join('');
- $('#modal').innerHTML=`<div class="modal-wrap ew" data-act="closeModalBg"><form class="modal" id="ef" autocomplete="off">
+ const _ob=keep&&document.querySelector('#ef .body'),_st=_ob?_ob.scrollTop:0;
+ $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><form class="modal" id="ef" autocomplete="off">
  <header><h2>${F.edit?'Edit entry':'New entry'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
   ${e.type==='adjust'?`<p class="sub">Balance adjustment on ${esc(accName(e.acc))}. Use a minus sign to reduce the balance.</p>`:`<div class="seg">${ENTRY_TYPES.map(k=>`<button type="button" class="${e.type===k?'on':''}" data-act="etype" data-k="${k}">${TYPES[k].label}</button>`).join('')}</div>`}
@@ -1076,7 +1078,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
  if(t.type==='sale'){k.push(kpi('Total cost price',cost==null&&!anyItemCost?'—':money(cost!=null?cost:r2(items.reduce((a,i)=>a+(i.cost!=null&&i.cost!==''?(+i.qty||1)*(+i.cost):0),0)))),kpi('Profit',`<span class="${pc}">${profit==null?'—':money(profit)}</span>`))}
  if(adv>0)k.push(kpi('Advance applied',money(adv)));
  if(T.credit)k.push(kpi(t.type==='sale'?'Received · on credit':'Paid · on credit',`${money(paid)} · ${money(due)}`));
- $('#modal').innerHTML=`<div class="modal-wrap" data-act="closeModalBg"><div class="modal" style="max-width:780px"><header><h2>${items.length?'Itemised sale':esc(T.label)+' entry'}</h2><button class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
+ $('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal" style="max-width:780px"><header><h2>${items.length?'Itemised sale':esc(T.label)+' entry'}</h2><button class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
   <div class="dt-g">${cells.join('')}</div>
   ${t.note?`<p class="sub" style="margin:12px 0 0">${esc(t.note)}</p>`:''}
@@ -1154,7 +1156,7 @@ function closeModal(){$('#modal').innerHTML='';F=null;Q=null}
 
 /* ---------- other forms ---------- */
 function formModal(title,inner,onSave,extraBtn='',saveLabel='Save',danger=false){
- $('#modal').innerHTML=`<div class="modal-wrap" data-act="closeModalBg"><form class="modal" id="gf" autocomplete="off"><header><h2>${title}</h2><button type="button" class="btn ghost" data-act="closeModal">✕</button></header>
+ $('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><form class="modal" id="gf" autocomplete="off"><header><h2>${title}</h2><button type="button" class="btn ghost" data-act="closeModal">✕</button></header>
  <div class="body">${inner}<div class="err" id="gerr"></div></div><footer>${extraBtn}<button type="button" class="btn" data-act="closeModal">Cancel</button><button class="btn ${danger?'dng':'pri'}" type="submit">${saveLabel}</button></footer></form></div>`;
  const f=$('#gf');f.addEventListener('submit',ev=>{ev.preventDefault();const m=onSave(f);if(typeof m==='string')$('#gerr').textContent=m;else{closeModal();render()}});
  setTimeout(()=>f.querySelector('input')?.focus(),30);}
@@ -1190,7 +1192,7 @@ async function offerFile(name,data){
  try{const mime={csv:'text/csv;charset=utf-8',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf'}[String(name).split('.').pop().toLowerCase()]||'application/octet-stream';
   const blob=data instanceof Blob?data:new Blob([data],{type:mime});const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=name;el.style.display='none';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('Downloaded: '+name);return}catch(e){}
  if(typeof data!=='string'){toast('Downloads aren’t available in this view.');return}
- $('#modal').innerHTML=`<div class="modal-wrap" data-act="closeModalBg"><div class="modal"><header><h2>${esc(name)}</h2><button class="btn ghost" data-act="closeModal">✕</button></header><div class="body"><p class="sub">Downloads aren’t available here. Copy the text below and save it as <b>${esc(name)}</b>.</p><textarea id="cpy" style="width:100%;height:240px;font:12px ui-monospace,monospace" readonly></textarea></div><footer><button class="btn pri" data-act="copyTa">Copy</button></footer></div></div>`;
+ $('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal"><header><h2>${esc(name)}</h2><button class="btn ghost" data-act="closeModal">✕</button></header><div class="body"><p class="sub">Downloads aren’t available here. Copy the text below and save it as <b>${esc(name)}</b>.</p><textarea id="cpy" style="width:100%;height:240px;font:12px ui-monospace,monospace" readonly></textarea></div><footer><button class="btn pri" data-act="copyTa">Copy</button></footer></div></div>`;
  $('#cpy').value=data;}
 const csvCell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s)&&isNaN(+s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 function toCsv(rows){const head=['Date','Type','Party','Category','Account','To account','Mode','Reference','Particulars','Amount','Received/Paid','Due date','In','Out','Cost','Profit'];
@@ -1214,7 +1216,7 @@ function exportModal(kind,pid){S.exp={kind:kind||'book',pid};let title,sub,hint;
  if(S.exp.kind==='party'){const x=partyInfo(pid);title='Export party ledger';sub=`<b>${esc(x.p.name)}</b> · ${x.L.lines.length} entr${x.L.lines.length===1?'y':'ies'} · complete history<br>${esc(x.status)}: <b>${money(Math.abs(x.L.bal))}</b>`;hint='Includes the shop name, party details, every transaction with its reference, the running balance, and total debit, credit and balance due.'}
  else if(S.exp.kind==='report'){const R=reportSec(pid);title='Export '+R.title.toLowerCase();sub=`<b>${esc(R.title)}</b><br>${esc(R.period)}`;hint=''}
  else{const x=exportInfo();title=S.ui.cat?'Export category ledger':'Export day book';sub=`<b>${x.rows.length}</b> entr${x.rows.length===1?'y':'ies'} · ${esc(x.label)}${x.filt?'<br>'+esc(x.filt):''}`;hint='Includes the shop name, period, account balances, reference numbers, amounts and totals. Whatever filters you have set are applied.'}
- $('#modal').innerHTML=`<div class="modal-wrap" data-act="closeModalBg"><div class="modal"><header><h2>${title}</h2><button class="btn ghost" data-act="closeModal">✕</button></header>
+ $('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal"><header><h2>${title}</h2><button class="btn ghost" data-act="closeModal">✕</button></header>
  <div class="body"><p class="sub" style="margin-top:0">${sub}</p>${hint?`<p class="hint" style="margin-top:0">${hint}</p>`:""}
  <div style="display:grid;gap:8px"><button class="btn pri" data-act="exp" data-k="xlsx">Excel (.xlsx)</button><button class="btn" data-act="exp" data-k="pdf">PDF</button><button class="btn" data-act="exp" data-k="csv">CSV (.csv)</button></div><p class="hint" id="expMsg" style="margin-top:10px"></p></div></div></div>`;}
 function partyCsv(x){const L=x.L,f=v=>v?r2(v):'';
@@ -1432,7 +1434,7 @@ function qRowHtml(i,n,def){return`<div class="q-row"><input class="in-f" data-qi
 function drawQuote(keep){if(keep)readQuote();qEnsureBlank();const e=Q.e,def=String(e.tax||'').trim()||'0';
  const rows=e.items.map((i,n)=>qRowHtml(i,n,def)).join('');
  const xrows=e.xc.map((x,n)=>`<div class="q-xrow"><input class="in-f" data-qx="label" data-i="${n}" list="qxl" placeholder="Charge name" value="${esc(x.label||'')}"><input class="in-f" data-qx="amount" data-i="${n}" inputmode="decimal" placeholder="₹" value="${esc(x.amount??'')}"><button type="button" class="btn sm ghost danger" data-act="qxDel" data-i="${n}" aria-label="Remove charge">✕</button></div>`).join('');
- $('#modal').innerHTML=`<div class="modal-wrap ew" data-act="closeModalBg"><form class="modal" id="qf" autocomplete="off">
+ $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><form class="modal" id="qf" autocomplete="off">
  <header><h2>${Q.edit?'Edit quotation':'New quotation'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
   <div class="g2"><label class="fld"><span>Date</span><input type="date" name="date" value="${esc(e.date)}" required></label><label class="fld psw"><span>Customer</span><input name="cust" autocomplete="off" value="${esc(e.cust)}" placeholder="Type a name or company"><div class="sugg" id="qsug"></div></label></div>
@@ -1504,7 +1506,7 @@ function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const
  if(hasG){for(const x of c.exCh)k.push(kpi(esc(x.label),money(x.ex)));for(const r of c.byRate)k.push(kpi('GST '+r.rate+'%',money(r.gst)));if(c.disc>0)k.push(kpi('Discount','<span class="out">− '+money(c.disc)+'</span>'))}
  else{for(const x of (q.xc||[]))k.push(kpi(esc(x.label),money(+x.amount||0)));if(c.disc>0)k.push(kpi('Discount','<span class="out">− '+money(c.disc)+'</span>'))}
  k.push(kpi('Total',money(c.total),'','hero'));
- $('#modal').innerHTML=`<div class="modal-wrap" data-act="closeModalBg"><div class="modal" style="max-width:780px"><header><h2>Quotation ${esc(q.no)}</h2><button class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
+ $('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal" style="max-width:780px"><header><h2>Quotation ${esc(q.no)}</h2><button class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body"><div class="dt-g">${cells.join('')}</div>
   <div class="tw" style="margin-top:14px"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate${hasG?' (excl. GST)':''}</th>${hasG?'<th class="n">GST %</th><th class="n">GST</th>':''}<th class="n">${hasG?'Total':'Amount'}</th></tr></thead><tbody>${rows}</tbody></table></div>
   ${hasG?`<p class="hint" style="margin:8px 0 0">Rates are before GST${c.incl?'; the prices you entered included GST':''}.</p>`:''}

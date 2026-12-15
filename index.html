@@ -1426,7 +1426,7 @@ function quoteRows(rows,total){if(!rows.length)return`<div class="empty">${total
 let Q=null;
 function openQuote(id){const o=id?quoteList().find(x=>x.id===id):null;let e;
  if(o){e=clone(o);delete e._b;e.items=(o.items||[]).map(i=>({name:i.name,qty:i.qty,price:i.price,gst:i.gst??''}));e.incl=!!o.incl;e.xc=(o.xc||[]).map(x=>({label:x.label,amount:x.amount}));e.disc=o.disc||'';e.tax=o.tax||''}
- else e={no:quoteNo(),date:today(),valid:addDays(today(),15),cust:'',phone:'',addr:'',items:[{name:'',qty:1,price:'',gst:''}],xc:[],disc:'',tax:String(M().qGst??18),incl:M().qIncl??true,status:'draft',notes:M().qNotes||'',terms:M().qTerms??QTERMS};
+ else e={no:quoteNo(),date:today(),valid:addDays(today(),7),cust:'',phone:'',addr:'',items:[{name:'',qty:1,price:'',gst:''}],xc:[],disc:'',tax:String(M().qGst??18),incl:M().qIncl??true,status:'draft',notes:M().qNotes||'',terms:M().qTerms??QTERMS};
  Q={edit:!!o,orig:o,e};drawQuote()}
 function readQuote(){const f=$('#qf');if(!f)return;Object.assign(Q.e,{no:f.no.value,date:f.date.value,valid:f.valid.value,cust:f.cust.value,phone:f.phone.value,addr:f.addr.value,disc:f.disc.value,tax:f.tax.value,incl:f.incl.value==='1',status:f.status.value,notes:f.notes.value,terms:f.terms.value})}
 const qBlank=i=>String(i.name||'').trim()===''&&String(i.price??'').trim()==='';
@@ -1439,7 +1439,7 @@ function drawQuote(keep){if(keep)readQuote();qEnsureBlank();const e=Q.e,def=Stri
  <header><h2>${Q.edit?'Edit quotation':'New quotation'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
   <div class="g2"><label class="fld"><span>Date</span><input type="date" name="date" value="${esc(e.date)}" required></label><label class="fld psw"><span>Customer</span><input name="cust" autocomplete="off" value="${esc(e.cust)}" placeholder="Type a name or company"><div class="sugg" id="qsug"></div></label></div>
-  <div class="q-g3"><label class="fld"><span>Quotation no.</span><input name="no" value="${esc(e.no)}" required></label><label class="fld"><span>Valid until</span><input type="date" name="valid" value="${esc(e.valid||'')}"></label><label class="fld"><span>Phone (optional)</span><input name="phone" inputmode="tel" value="${esc(e.phone||'')}"></label></div>
+  <div class="q-g3"><label class="fld"><span>Quotation no.</span><input name="no" value="${esc(e.no)}" required></label><label class="fld"><span>Valid until (optional)</span><input type="date" name="valid" value="${esc(e.valid||'')}"></label><label class="fld"><span>Phone (optional)</span><input name="phone" inputmode="tel" value="${esc(e.phone||'')}"></label></div>
   <label class="fld"><span>Address (optional)</span><input name="addr" value="${esc(e.addr||'')}" placeholder="Shown under the customer name"></label>
   <div class="q-g3"><label class="fld"><span>Prices you type</span><select name="incl"><option value="1" ${e.incl?'selected':''}>Include GST</option><option value="0" ${e.incl?'':'selected'}>Exclude GST (added on top)</option></select></label><label class="fld"><span>GST % (all items)</span><input name="tax" inputmode="decimal" value="${esc(e.tax??'')}" placeholder="0"></label><label class="fld"><span>Status</span><select name="status">${QST.map(([k,l])=>`<option value="${k}" ${e.status===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
   <div class="itm q-itm"><div class="q-row q-cols"><span>Item</span><span>Qty</span><span>Rate ₹</span><span>GST %</span><span class="r">Amount ₹</span><span></span></div>${rows}<div class="itm-foot"><span></span><span class="sub" id="qTot"></span></div></div>
@@ -1460,7 +1460,7 @@ function qFill(f){const h=qKnown().find(x=>x.name.toLowerCase()===f.cust.value.t
 function qPick(ev){const b=ev.target.closest&&ev.target.closest('.sg');if(!b||!$('#qf'))return;ev.preventDefault();const f=$('#qf');f.cust.value=b.dataset.v;$('#qsug').innerHTML='';qFill(f);qHints()}
 function qInput(ev){const el=ev.target,d=el.dataset;
  if(el.id==='qxPick'){if(ev.type==='change'){const v=el.value;el.value='';if(v)ACT.qxAdd({label:v==='__other'?'':v})}return}
- if(ev.type==='change'){if(el.name==='incl')qHints();return}
+ if(ev.type==='change'){if(el.name==='incl')qHints();if(el.name==='date'&&!Q.edit&&el.value){const f=$('#qf'),old=Q.lastDate||Q.e.date;if(old&&f.valid.value===addDays(old,7))f.valid.value=addDays(el.value,7);Q.lastDate=el.value}return}
  if(d.qi!==undefined){const L=Q.e.items;if(L[+d.i])L[+d.i][d.qi]=el.value;
   if((d.qi==='name'||d.qi==='price')&&+d.i===L.length-1&&el.value.trim()!==''){L.push({name:'',qty:1,price:'',gst:''});const f=$('#qf');f.querySelector('.q-itm .itm-foot').insertAdjacentHTML('beforebegin',qRowHtml(L[L.length-1],L.length-1,f.tax.value.trim()||'0'))}}
  else if(d.qx!==undefined){if(Q.e.xc[+d.i])Q.e.xc[+d.i][d.qx]=el.value}

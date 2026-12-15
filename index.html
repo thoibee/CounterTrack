@@ -951,7 +951,7 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><form class="modal" id="ef" autocomplete="off">
  <header><h2>${F.edit?'Edit entry':'New entry'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
-  ${e.type==='adjust'?`<p class="sub">Balance adjustment on ${esc(accName(e.acc))}. Use a minus sign to reduce the balance.</p>`:`<div class="seg">${ENTRY_TYPES.map(k=>`<button type="button" class="${e.type===k?'on':''}" data-act="etype" data-k="${k}">${TYPES[k].label}</button>`).join('')}</div>`}
+  ${e.type==='adjust'?`<p class="sub">Balance adjustment on ${esc(accName(e.acc))}. Use a minus sign to reduce the balance.</p>`:`<label class="fld"><span>Entry type</span><select aria-label="Entry type" data-act-change="etype">${ENTRY_TYPES.map(k=>`<option value="${k}" ${e.type===k?'selected':''}>${TYPES[k].label}</option>`).join('')}</select></label>`}
   <div class="g2"><label class="fld"><span>${e.type==='receipt'||e.type==='payment'||e.type==='advance'?'Payment date':'Date'}</span><input type="date" name="date" value="${esc(e.date)}" required></label>
   ${T.party?partyLbl:catHdr?catLbl:`<label class="fld"><span>Amount (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(amt)}" placeholder="0" autofocus></label>`}</div>
   ${spl&&!T.credit?`<input type="hidden" name="amount" value="${esc(amt)}">`:''}
@@ -1639,7 +1639,7 @@ const ACT={
 };
 if(window.Platform)Object.assign(ACT,Platform.acts);
 document.addEventListener('click',e=>{if(S.ui.dd&&!e.target.closest('.dd')){S.ui.dd=null;document.querySelector('.ddm')?.remove()}const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){if(b.tagName==='A'&&b.dataset.act!=='openParty')return;f(b.dataset,b,e)}});
-const CHG={qstatus:(v,d)=>{const q=quoteList().find(x=>x.id===d.id);if(q&&QST.some(x=>x[0]===v))writeDoc(q._b,{q:{[q.id]:{status:v}}})},accent:v=>{if(HEX.test(v)){writeDoc('meta',{accent:v});applyTheme()}},shop:v=>v.trim()&&writeDoc('meta',{shop:v.trim()}),theme:v=>{writeDoc('meta',{theme:v});applyTheme()},catRename:(v,d)=>v.trim()&&writeDoc('meta',{cats:{[d.id]:{name:v.trim()}}})};
+const CHG={etype:v=>{if(F&&TYPES[v])ACT.etype({k:v})},qstatus:(v,d)=>{const q=quoteList().find(x=>x.id===d.id);if(q&&QST.some(x=>x[0]===v))writeDoc(q._b,{q:{[q.id]:{status:v}}})},accent:v=>{if(HEX.test(v)){writeDoc('meta',{accent:v});applyTheme()}},shop:v=>v.trim()&&writeDoc('meta',{shop:v.trim()}),theme:v=>{writeDoc('meta',{theme:v});applyTheme()},catRename:(v,d)=>v.trim()&&writeDoc('meta',{cats:{[d.id]:{name:v.trim()}}})};
 let qT;
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.actChange){CHG[el.dataset.actChange]?.(el.value,el.dataset);render();return}
  const k=el.dataset.f;if(k&&k!=='q'&&k!=='pq'&&k!=='qq'){if(!el.value&&k!=='type'&&k!=='qst'&&k!=='acc'&&k!=='cat')return;S.ui[k]=el.value;if(k==='from'&&S.ui.to<S.ui.from)S.ui.to=S.ui.from;if(k==='to'&&S.ui.from>S.ui.to)S.ui.from=S.ui.to;if(k==='rFrom'&&S.ui.rTo<S.ui.rFrom)S.ui.rTo=S.ui.rFrom;if(k==='dFrom'&&S.ui.dTo<S.ui.dFrom)S.ui.dTo=S.ui.dFrom;if(k==='dTo'&&S.ui.dFrom>S.ui.dTo)S.ui.dFrom=S.ui.dTo;render()}});

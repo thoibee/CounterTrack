@@ -277,6 +277,11 @@ tfoot td{background:color-mix(in srgb,var(--sunk) 80%,transparent);border-top:1p
 .tag[class*=" t-"]{background:color-mix(in srgb,var(--tc) 15%,transparent);border:1px solid color-mix(in srgb,var(--tc) 40%,transparent);color:color-mix(in srgb,var(--tc) 82%,#000);font-weight:700;letter-spacing:.01em;padding:0 7px}
 [data-theme=dark] .tag[class*=" t-"]{background:color-mix(in srgb,var(--tc) 20%,transparent);border-color:color-mix(in srgb,var(--tc) 50%,transparent);color:color-mix(in srgb,var(--tc) 62%,#fff)}
 .t-sale{--tc:#16a34a}.t-income{--tc:#65a30d}.t-receipt{--tc:#2563eb}.t-advance{--tc:#9333ea}.t-purchase{--tc:#ea580c}.t-payment{--tc:#db2777}.t-expense{--tc:#dc2626}.t-transfer{--tc:#0891b2}.t-adjust{--tc:#64748b}.t-olddue{--tc:#b45309}
+.q-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 110px 104px 34px;gap:8px;align-items:center;margin:6px 0}.q-cols{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 0 2px}.q-cols .r,.q-amt{text-align:right}.q-row input[data-qi=qty],.q-row input[data-qi=price]{text-align:right}.q-amt{font-size:13.5px}
+.q-xrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 34px;gap:8px;align-items:center;margin:6px 0}.q-xrow input[data-qx=amount]{text-align:right}.q-xc{margin:10px 0}
+.q-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media (max-width:600px){.q-g3{grid-template-columns:1fr 1fr}}
+.qtot{margin:2px 0 12px;font-size:13.5px;color:var(--muted)}.qtot b{color:var(--ink);font-size:15px}
+@media (max-width:600px){.q-row{grid-template-columns:minmax(0,1fr) 52px 86px 34px}.q-row .q-amt,.q-cols span:nth-child(4){display:none}}
 .hint:empty{display:none}.disc-l{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}#discIn{width:110px;text-align:right}
 .advbox{padding:10px 12px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px;background:var(--soft)}.advbox .fld{margin:0}
 .chw .card-h{flex-wrap:nowrap;align-items:center}.chw .card-h h2{min-width:0;margin-right:auto}.chw .chx{flex-wrap:nowrap;flex-shrink:0}
@@ -605,10 +610,11 @@ const IC={
  reports:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  bin:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ quotes:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
  tools:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-const ROUTES=[['home','Dashboard'],['daybook','Day Book'],['dues','Dues'],['parties','Parties'],['accounts','Accounts'],['reports','Reports'],['bin','Bin'],['tools','Settings']];
+const ROUTES=[['home','Dashboard'],['daybook','Day Book'],['dues','Dues'],['parties','Parties'],['quotes','Quotations'],['accounts','Accounts'],['reports','Reports'],['bin','Bin'],['tools','Settings']];
 const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'home'};
 function shell(){const r=route();
  $('#nav').innerHTML=ROUTES.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${svg(k)}${l}${k==='bin'&&binItems().length?`<span class="cnt">${binItems().length}</span>`:''}</a>`).join('');
@@ -630,7 +636,8 @@ function render(){
  const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.f,sel=fk&&ae.selectionStart;
  shell();$('#banner').innerHTML=bannerHtml();status();
  if(!S.docs.meta){$('#view').innerHTML=`<div class="card pad muted">Opening your ledger…</div>`;return}
- const r=route();$('#view').innerHTML=({home:vHome,daybook:vDaybook,parties:vParties,dues:vDues,accounts:vAccounts,reports:vReports,bin:vBin,tools:vTools}[r])();
+ const r=route();$('#view').innerHTML=({home:vHome,daybook:vDaybook,parties:vParties,quotes:vQuotes,dues:vDues,accounts:vAccounts,reports:vReports,bin:vBin,tools:vTools}[r])();
+ {const fb=document.querySelector('.fab'),qp=r==='quotes';if(fb){fb.dataset.act=qp?'qnew':'new';fb.setAttribute('aria-label',qp?'New quotation':'New entry');fb.textContent=qp?'New Quotation':'New Entry'}}
  if(fk){const el=document.querySelector(`[data-f="${fk}"]`);if(el){el.focus();try{el.setSelectionRange(sel,sel)}catch(e){}}}}
 addEventListener('hashchange',()=>{closeSide();if(route()!=='parties')S.ui.party=null;render();scrollTo(0,0)});
 function openSide(){$('#side').classList.add('open');$('#scrim').classList.add('on')}
@@ -1376,6 +1383,129 @@ let tT;function toast(msg,undo){const el=$('#toast');el.innerHTML='';const s=doc
 
 /* ---------- actions ---------- */
 function delTxn(id){const t=S.txns[id];if(!t)return;patchTxn(t,{deleted:true,deletedAt:Date.now()});render();toast('Entry moved to Bin',()=>{patchTxn(S.txns[id]||t,{deleted:false});render()})}
+/* ---------- Quotations (kept apart from the ledger: no effect on entries, accounts, parties or reports) ---------- */
+const QST=[['draft','Draft'],['sent','Sent'],['accepted','Accepted'],['declined','Declined']];
+const QTERMS='1. Prices are valid until the date shown above.\n2. Payment: 100% advance or on delivery.\n3. Warranty as per the manufacturer’s terms.';
+const qBucket=d=>'qt-'+String(d).slice(0,4);
+function quoteList(){const o=[];for(const [id,d] of Object.entries(S.docs)){if(!/^qt-\d{4}$/.test(id)||!d||!d.q)continue;for(const [k,q] of Object.entries(d.q))if(q&&q.date)o.push({...q,id:k,_b:id})}return o.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0))}
+function quoteCalc(q){const items=(q.items||[]).map(i=>({...i,amt:r2((+i.qty||1)*(+i.price||0))})),sub=r2(items.reduce((a,i)=>a+i.amt,0)),xs=xcSum(q.xc),disc=+q.disc>0?+q.disc:0,base=r2(sub+xs-disc),taxPct=+q.tax>0?+q.tax:0,tax=taxPct?r2(base*taxPct/100):0;return{items,sub,xs,disc,base,taxPct,tax,total:r2(base+tax)}}
+function quoteNo(){const pre=M().qPre||'QT-';let m=0;for(const q of quoteList()){const x=String(q.no||'').match(/(\d+)\s*$/);if(x&&String(q.no).startsWith(pre))m=Math.max(m,+x[1])}return pre+String(m+1).padStart(4,'0')}
+const qExpired=q=>(q.status==='draft'||q.status==='sent')&&q.valid&&q.valid<today();
+function vQuotes(){const all=quoteList(),qq=(S.ui.qq||'').trim().toLowerCase(),st=S.ui.qst||'';
+ const rows=all.filter(q=>(!st||(st==='expired'?qExpired(q):q.status===st))&&(!qq||(q.no+' '+q.cust+' '+(q.phone||'')).toLowerCase().includes(qq)));
+ const val=a=>r2(a.reduce((s,q)=>s+quoteCalc(q).total,0)),open=all.filter(q=>(q.status==='draft'||q.status==='sent')&&!qExpired(q)),acc=all.filter(q=>q.status==='accepted');
+ return`<div class="top"><h1>Quotations</h1><button class="btn" data-act="qset">Quotation details</button><button class="btn pri newbtn" data-act="qnew">New quotation</button></div>
+ <div class="kpis">${kpi('Open quotations',money(val(open)),open.length+' waiting for a reply')}${kpi('Accepted',`<span class="in">${money(val(acc))}</span>`,acc.length+' quotation(s)')}${kpi('Quotations made',String(all.length),all.filter(qExpired).length+' expired')}</div>
+ <div class="card"><div class="filters"><input class="in-f" data-f="qq" placeholder="Search number, customer or phone…" value="${esc(S.ui.qq||'')}" style="flex:1;min-width:180px">
+  <select class="in-f" data-f="qst" aria-label="Status"><option value="">All statuses</option>${QST.map(([k,l])=>`<option value="${k}" ${st===k?'selected':''}>${l}</option>`).join('')}<option value="expired" ${st==='expired'?'selected':''}>Expired</option></select></div>
+  <div id="qr">${quoteRows(rows,all.length)}</div></div>`}
+function quoteRows(rows,total){if(!rows.length)return`<div class="empty">${total?'No quotations match.':'No quotations yet. Press “New quotation” to make your first.'}</div>`;
+ return`<div class="tw"><table class="mc"><thead><tr><th>No.</th><th>Date</th><th>Customer</th><th>Valid until</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(q=>{const c=quoteCalc(q),ex=qExpired(q),go=`data-act="qedit" data-id="${esc(q.id)}" style="cursor:pointer"`;
+  return`<tr><td ${go}><b>${esc(q.no)}</b></td><td ${go}>${fmtDate(q.date)}</td><td ${go}><b>${esc(q.cust)}</b>${q.phone?`<div class="sub">${esc(q.phone)}</div>`:''}</td><td ${go}>${q.valid?fmtDate(q.valid):'—'}${ex?' <span class="badge-od">Expired</span>':''}</td><td ${go} class="n"><b>${money(c.total)}</b></td>
+  <td><select class="in-f" data-act-change="qstatus" data-id="${esc(q.id)}" aria-label="Status">${QST.map(([k,l])=>`<option value="${k}" ${q.status===k?'selected':''}>${l}</option>`).join('')}</select></td>
+  <td style="white-space:nowrap;text-align:right"><button class="btn sm" data-act="qpdf" data-id="${esc(q.id)}">PDF</button> <button class="btn sm ghost" data-act="qdup" data-id="${esc(q.id)}">Copy</button> <button class="btn sm ghost danger icb" data-act="qdel" data-id="${esc(q.id)}" aria-label="Delete quotation">${IC_DEL}</button></td></tr>`}).join('')}</tbody></table></div>`}
+let Q=null;
+function openQuote(id){const o=id?quoteList().find(x=>x.id===id):null;let e;
+ if(o){e=clone(o);delete e._b;e.items=(o.items||[]).map(i=>({name:i.name,qty:i.qty,price:i.price}));e.xc=(o.xc||[]).map(x=>({label:x.label,amount:x.amount}));e.disc=o.disc||'';e.tax=o.tax||''}
+ else e={no:quoteNo(),date:today(),valid:addDays(today(),15),cust:'',phone:'',addr:'',items:[{name:'',qty:1,price:''}],xc:[],disc:'',tax:'',status:'draft',notes:'',terms:M().qTerms??QTERMS};
+ Q={edit:!!o,orig:o,e};drawQuote()}
+function readQuote(){const f=$('#qf');if(!f)return;Object.assign(Q.e,{no:f.no.value,date:f.date.value,valid:f.valid.value,cust:f.cust.value,phone:f.phone.value,addr:f.addr.value,disc:f.disc.value,tax:f.tax.value,status:f.status.value,notes:f.notes.value,terms:f.terms.value})}
+function drawQuote(keep){if(keep)readQuote();const e=Q.e;
+ const rows=e.items.map((i,n)=>`<div class="q-row"><input class="in-f" data-qi="name" data-i="${n}" placeholder="Item / description" value="${esc(i.name||'')}"><input class="in-f" data-qi="qty" data-i="${n}" inputmode="numeric" value="${esc(i.qty??1)}" aria-label="Quantity"><input class="in-f" data-qi="price" data-i="${n}" inputmode="decimal" placeholder="Rate" value="${esc(i.price??'')}" aria-label="Rate"><span class="q-amt num" data-qa="${n}"></span><button type="button" class="btn sm ghost danger" data-act="qitemDel" data-i="${n}" aria-label="Remove item">✕</button></div>`).join('');
+ const xrows=e.xc.map((x,n)=>`<div class="q-xrow"><input class="in-f" data-qx="label" data-i="${n}" list="qxl" placeholder="Charge name (delivery, installation…)" value="${esc(x.label||'')}"><input class="in-f" data-qx="amount" data-i="${n}" inputmode="decimal" placeholder="₹" value="${esc(x.amount??'')}"><button type="button" class="btn sm ghost danger" data-act="qxDel" data-i="${n}" aria-label="Remove charge">✕</button></div>`).join('');
+ $('#modal').innerHTML=`<div class="modal-wrap ew" data-act="closeModalBg"><form class="modal" id="qf" autocomplete="off">
+ <header><h2>${Q.edit?'Edit quotation':'New quotation'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
+ <div class="body">
+  <div class="q-g3"><label class="fld"><span>Quotation no.</span><input name="no" value="${esc(e.no)}" required></label><label class="fld"><span>Date</span><input type="date" name="date" value="${esc(e.date)}" required></label><label class="fld"><span>Valid until</span><input type="date" name="valid" value="${esc(e.valid||'')}"></label></div>
+  <div class="g2"><label class="fld"><span>Customer</span><input name="cust" list="qcl" value="${esc(e.cust)}" placeholder="Name or company" autofocus><datalist id="qcl">${partyList().map(([,p])=>`<option value="${esc(p.name)}">`).join('')}</datalist></label><label class="fld"><span>Phone (optional)</span><input name="phone" inputmode="tel" value="${esc(e.phone||'')}"></label></div>
+  <label class="fld"><span>Address (optional)</span><input name="addr" value="${esc(e.addr||'')}" placeholder="Shown under the customer name"></label>
+  <div class="itm q-itm"><div class="q-row q-cols"><span>Item</span><span>Qty</span><span>Rate ₹</span><span class="r">Amount ₹</span><span></span></div>${rows}<div class="itm-foot"><button type="button" class="btn sm" data-act="qitemAdd">Add item</button></div></div>
+  <div class="xc q-xc">${xrows}<datalist id="qxl">${catList('charge').map(([,c])=>`<option value="${esc(c.name)}">`).join('')}</datalist><button type="button" class="btn sm ghost" data-act="qxAdd">+ Add charge</button></div>
+  <div class="q-g3"><label class="fld"><span>Discount (₹)</span><input name="disc" inputmode="decimal" value="${esc(e.disc??'')}" placeholder="0"></label><label class="fld"><span>GST / tax (%)</span><input name="tax" inputmode="decimal" value="${esc(e.tax??'')}" placeholder="0"></label><label class="fld"><span>Status</span><select name="status">${QST.map(([k,l])=>`<option value="${k}" ${e.status===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  <p class="qtot" id="qTot"></p>
+  <label class="fld"><span>Notes (optional)</span><textarea name="notes" rows="2" placeholder="Shown on the quotation, e.g. delivery time, configuration details">${esc(e.notes||'')}</textarea></label>
+  <label class="fld"><span>Terms &amp; conditions</span><textarea name="terms" rows="3">${esc(e.terms||'')}</textarea></label>
+  <div class="err" id="qerr"></div>
+ </div>
+ <footer>${Q.edit?`<button type="button" class="btn ghost danger icb" data-act="qdelFromModal" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:''}<button type="button" class="btn" data-act="closeModal">Cancel</button><button type="button" class="btn" data-act="qsavePdf">Save &amp; download PDF</button><button class="btn pri" type="submit">Save</button></footer>
+ </form></div>`;
+ const f=$('#qf');f.addEventListener('submit',ev=>{ev.preventDefault();saveQuote(false)});f.addEventListener('input',qInput);qHints();
+ setTimeout(()=>{const n=!e.cust?f.cust:null;n&&n.focus()},30)}
+function qInput(ev){const el=ev.target,d=el.dataset;
+ if(d.qi!==undefined){if(Q.e.items[+d.i])Q.e.items[+d.i][d.qi]=el.value}
+ else if(d.qx!==undefined){if(Q.e.xc[+d.i])Q.e.xc[+d.i][d.qx]=el.value}
+ else if(el.name==='cust'){const f=$('#qf'),h=partyList().find(([,p])=>String(p.name).toLowerCase()===el.value.trim().toLowerCase());if(h&&h[1].phone&&!f.phone.value.trim())f.phone.value=h[1].phone}
+ qHints()}
+function qHints(){const f=$('#qf');if(!f)return;const c=quoteCalc({items:Q.e.items,xc:Q.e.xc,disc:discOf(f.disc.value),tax:discOf(f.tax.value)});
+ document.querySelectorAll('#qf [data-qa]').forEach(el=>{const i=Q.e.items[+el.dataset.qa];el.textContent=i&&+i.price>0?money(r2((+i.qty||1)*(+i.price||0))):''});
+ $('#qTot').innerHTML=c.total>0?`Items ${money(c.sub)}${c.xs>0?` + charges ${money(c.xs)}`:''}${c.disc>0?` − discount ${money(c.disc)}`:''}${c.tax>0?` + GST ${money(c.tax)}`:''} = <b>Total ${money(c.total)}</b>`:''}
+function saveQuote(pdf){readQuote();const e=Q.e,err=m=>{$('#qerr').textContent=m;return false};
+ if(!e.no.trim())return err('Enter a quotation number.');
+ if(!e.date)return err('Pick a date.');
+ if(e.valid&&e.valid<e.date)return err('“Valid until” can’t be before the quotation date.');
+ if(!e.cust.trim())return err('Enter the customer name.');
+ const items=[];for(const i of e.items){const nm=String(i.name||'').trim(),pr=String(i.price??'').trim(),qs=String(i.qty??'').trim();if(!nm&&pr==='')continue;const p=pr===''?0:num(pr),q=qs===''?1:num(qs);if(!isFinite(p)||p<0)return err('Item rates must be numbers.');if(!isFinite(q)||q<=0)return err('Quantities must be more than zero.');items.push({name:nm,qty:q,price:r2(p)})}
+ if(!items.length)return err('Add at least one item.');
+ for(const x of e.xc){const v=String(x.amount??'').trim();if(v!==''&&(!isFinite(num(v))||num(v)<0))return err('Charge amounts must be numbers.')}
+ const dv=String(e.disc??'').trim(),dn=dv===''?0:num(dv);if(!isFinite(dn)||dn<0)return err('Discount must be a number.');
+ const tv=String(e.tax??'').trim(),tn=tv===''?0:num(tv);if(!isFinite(tn)||tn<0||tn>100)return err('Tax must be a percentage between 0 and 100.');
+ const xc=xcClean(e.xc),c0=quoteCalc({items,xc});if(dn>0&&dn>=r2(c0.sub+c0.xs))return err('Discount must be less than the total.');
+ const id=Q.orig?.id||'q'+uid(),b=qBucket(e.date),terms=e.terms.trim();
+ const body={no:e.no.trim(),date:e.date,valid:e.valid||'',cust:e.cust.trim(),phone:e.phone.trim(),addr:e.addr.trim(),items,xc,disc:dn>0?r2(dn):null,tax:tn>0?tn:null,status:e.status,notes:e.notes.trim(),terms,ts:Q.orig?.ts||Date.now(),deleted:false};
+ if(Q.orig&&Q.orig._b!==b)writeDoc(Q.orig._b,{q:{[id]:null}});
+ writeDoc(b,{q:{[id]:body}});
+ if(terms!==(M().qTerms??''))writeDoc('meta',{qTerms:terms});
+ closeModal();render();toast(Q.edit?'Quotation updated':'Quotation saved');
+ if(pdf)setTimeout(()=>quotePdf(id),50);return true}
+function quoteSettings(){const m=M();
+ formModal('Quotation details',`<label class="fld"><span>Shop address &amp; contact lines</span><textarea name="head" rows="4" placeholder="Shop address&#10;Phone, e-mail&#10;GSTIN">${esc(m.qHead||'')}</textarea></label><p class="hint">Printed under your shop name (and logo) at the top of every quotation PDF.</p>
+ <label class="fld"><span>Quotation number prefix</span><input name="pre" value="${esc(m.qPre||'QT-')}" maxlength="12"></label><p class="hint">The next number is picked automatically, for example ${esc(m.qPre||'QT-')}0001.</p>
+ <label class="fld"><span>Default terms &amp; conditions</span><textarea name="terms" rows="4">${esc(m.qTerms??QTERMS)}</textarea></label>`,
+ f=>{writeDoc('meta',{qHead:f.head.value.trim(),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim()});toast('Quotation details saved')})}
+async function pdfQuote(q){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=[];let cs=null,y=0;
+ const mc=document.createElement('canvas').getContext('2d'),sw=(t,z,b)=>{mc.font=`${b?'bold ':''}${z}px Arial, Helvetica, sans-serif`;return mc.measureText(t).width};
+ const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/₹/g,'Rs.').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);
+ const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
+ const text=(t,px,py,o={})=>{const z=o.size||9,b=o.bold,w=sw(t,z,b);let xx=px;if(o.align==='right')xx=px-w;cs.push(`BT /${b?'F2':'F1'} ${z} Tf ${rgb(o.color||'#1a1c21')} rg ${xx.toFixed(2)} ${(H-py).toFixed(2)} Td (${enc(t)}) Tj ET`)};
+ const rect=(px,py,w,h,col)=>cs.push(`${rgb(col)} rg ${px.toFixed(2)} ${(H-py-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+ const hl=(py,x1,x2,col='#d9d6cc')=>cs.push(`${rgb(col)} RG 0.5 w ${x1} ${(H-py).toFixed(2)} m ${x2} ${(H-py).toFixed(2)} l S`);
+ const wrap=(t,w,z,b)=>{const out=[];for(const para of String(t||'').split('\n')){let line='';for(const wd of para.split(/\s+/)){if(!wd)continue;const tr=line?line+' '+wd:wd;if(sw(tr,z,b)<=w)line=tr;else{if(line)out.push(line);let r=wd;while(sw(r,z,b)>w&&r.length>1){let k=r.length;while(k>1&&sw(r.slice(0,k),z,b)>w)k--;out.push(r.slice(0,k));r=r.slice(k)}line=r}}out.push(line)}return out.length?out:['']};
+ const nm=v=>nf2.format(v),shop=M().shop||'CounterTrack',logo=await pdfLogo();if(logo)imgs.push(logo);
+ const np=()=>{cs=[];pages.push(cs)},room=h=>{if(y+h>H-56){np();y=46;text(shop+' · Quotation '+q.no,MX,30,{size:8,color:'#6a6e74'})}};
+ np();let tx=MX;if(logo){cs.push(`q 46 0 0 46 ${MX} ${H-34-46} cm /Im1 Do Q`);tx=MX+58}
+ text(shop,tx,54,{size:17,bold:true});let ly=70;for(const l of String(M().qHead||'').split('\n').filter(s=>s.trim())){for(const w of wrap(l,300,8.5)){text(w,tx,ly,{size:8.5,color:'#6a6e74'});ly+=11}}
+ text('QUOTATION',W-MX,54,{size:20,bold:true,color:'#3B82F6',align:'right'});
+ const meta=[['Quotation no.',q.no],['Date',fullD(q.date)],...(q.valid?[['Valid until',fullD(q.valid)]]:[])];let my=70;for(const [k,v] of meta){text(k,W-MX-110,my,{size:8.5,color:'#6a6e74',align:'right'});text(v,W-MX,my,{size:9,bold:true,align:'right'});my+=13}
+ y=Math.max(ly,my,100)+8;hl(y,MX,W-MX,'#c9c6bb');y+=20;
+ text('QUOTATION FOR',MX,y,{size:8,bold:true,color:'#6a6e74'});y+=15;text(q.cust,MX,y,{size:12,bold:true});y+=14;
+ for(const l of [q.phone,...wrap(q.addr||'',320,9)].filter(Boolean)){text(l,MX,y,{size:9,color:'#44484f'});y+=12}
+ y+=14;
+ const cols=[{w:26,h:'#'},{w:259,h:'Description'},{w:50,h:'Qty',al:'r'},{w:90,h:'Rate (INR)',al:'r'},{w:90,h:'Amount (INR)',al:'r'}],tw=515;
+ const head=()=>{rect(MX,y,tw,19,'#e3f1ef');let cx=MX;for(const k of cols){text(k.h,k.al==='r'?cx+k.w-6:cx+6,y+13,{size:8.5,bold:true,align:k.al==='r'?'right':undefined});cx+=k.w}y+=19};
+ room(60);head();
+ c.items.forEach((i,n)=>{const lines=wrap(i.name||'Item',cols[1].w-12,9),h=lines.length*12+8;if(y+h>H-56){room(h+30);head()}
+  let cx=MX;text(String(n+1),cx+6,y+14,{size:9,color:'#6a6e74'});cx+=cols[0].w;lines.forEach((l,k)=>text(l,cx+6,y+14+k*12,{size:9}));cx+=cols[1].w;
+  text(String(i.qty),cx+cols[2].w-6,y+14,{size:9,align:'right'});cx+=cols[2].w;text(nm(+i.price||0),cx+cols[3].w-6,y+14,{size:9,align:'right'});cx+=cols[3].w;text(nm(i.amt),cx+cols[4].w-6,y+14,{size:9,align:'right'});y+=h;hl(y,MX,MX+tw)});
+ const tl=[['Subtotal',nm(c.sub)],...(q.xc||[]).map(x=>[x.label,nm(+x.amount||0)]),...(c.disc>0?[['Discount','- '+nm(c.disc)]]:[]),...(c.tax>0?[['GST / tax ('+c.taxPct+'%)',nm(c.tax)]]:[])];
+ room(tl.length*16+46);y+=10;const lx=MX+tw-230;
+ for(const [k,v] of tl){text(k,lx,y+4,{size:9,color:'#44484f'});text(v,MX+tw-6,y+4,{size:9,align:'right'});y+=16}
+ y+=2;rect(lx-8,y-8,238,24,'#e3f1ef');text('Total (INR)',lx,y+8,{size:10,bold:true});text(nm(c.total),MX+tw-6,y+8,{size:11,bold:true,align:'right'});y+=34;
+ for(const [t,body] of [['Notes',q.notes],['Terms & conditions',q.terms]]){if(!String(body||'').trim())continue;const ls=wrap(body,tw,8.5);room(26);text(t,MX,y,{size:9,bold:true});y+=13;for(const l of ls){room(13);text(l,MX,y,{size:8.5,color:'#44484f'});y+=11.5}y+=10}
+ const n=pages.length;pages.forEach((pg,i)=>{cs=pg;text(shop,MX,H-24,{size:8,color:'#6a6e74'});text(`Page ${i+1} of ${n}`,W-MX,H-24,{size:8,color:'#6a6e74',align:'right'})});
+ const B=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
+ const out=[],offs=[];let pos=0;const push=u=>{out.push(u);pos+=u.length};const ni=imgs.length,N=4+ni+pages.length*2;
+ push(B('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'));const obj=(k,body)=>{offs[k]=pos;push(B(`${k} 0 obj\n${body}\nendobj\n`))};
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_,i)=>`${6+ni+2*i} 0 R`).join(' ')}] >>`);
+ obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+ imgs.forEach((im,i)=>{const k=5+i;offs[k]=pos;push(B(`${k} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`));push(im.bytes);push(B('\nendstream\nendobj\n'))});
+ const res=`<< /Font << /F1 3 0 R /F2 4 0 R >>${ni?` /XObject << ${imgs.map((_,i)=>`/Im${i+1} ${5+i} 0 R`).join(' ')} >>`:''} >>`;
+ pages.forEach((pg,i)=>{const cc=pg.join('\n'),ck=5+ni+2*i,pk=6+ni+2*i;obj(ck,`<< /Length ${cc.length} >>\nstream\n${cc}\nendstream`);obj(pk,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources ${res} /Contents ${ck} 0 R >>`)});
+ const xr=pos;push(B(`xref\n0 ${N+1}\n0000000000 65535 f \n`+Array.from({length:N},(_,i)=>String(offs[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${N+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`));
+ return new Blob(out,{type:'application/pdf'})}
+async function quotePdf(id){const q=quoteList().find(x=>x.id===id);if(!q)return;try{const b=await pdfQuote(q);offerFile(('Quotation-'+q.no+'-'+q.cust).replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,80)+'.pdf',b)}catch(e){toast('Couldn’t make the PDF.')}}
+function quoteDup(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const n='q'+uid(),t=today(),b=qBucket(t),body={...q};delete body._b;delete body.id;
+ Object.assign(body,{no:quoteNo(),date:t,valid:q.valid?addDays(t,Math.max(1,Math.round((new Date(q.valid)-new Date(q.date))/864e5))):'',status:'draft',ts:Date.now(),deleted:false});
+ body.disc=body.disc??null;body.tax=body.tax??null;body.xc=body.xc??null;writeDoc(b,{q:{[n]:body}});toast('Copied as '+body.no);}
 const ACT={
  splitOn:()=>{if(!F)return;const f=$('#ef');const one=f&&f.paid&&F.e.type==='sale'?f.paid.value:(f&&f.amount?f.amount.value:'');F.e.splits=[{acc:(f&&f.acc?f.acc.value:F.e.acc)||accList()[0]?.[0],mode:(f&&f.mode?f.mode.value:F.e.mode)||'Cash',amount:one||''}];drawEntry(true)},
  splitOff:()=>{if(!F||!Array.isArray(F.e.splits))return;F.e.acc=F.e.splits[0]?.acc||F.e.acc;F.e.mode=F.e.splits[0]?.mode||F.e.mode;F.e.splits=null;drawEntry(true)},
@@ -1392,6 +1522,14 @@ const ACT={
  chMove:d=>{const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden.includes(k)),i=vis.indexOf(d.id),j=i+(+d.d);if(i<0||j<0||j>=vis.length)return;[vis[i],vis[j]]=[vis[j],vis[i]];let k=0;c.order=c.order.map(x=>c.hidden.includes(x)?x:vis[k++]);saveCharts();render()},
  chHide:d=>{const c=chartPrefs();if(!c.hidden.includes(d.id))c.hidden.push(d.id);saveCharts();render()},
  chShow:d=>{const c=chartPrefs();c.hidden=c.hidden.filter(x=>x!==d.id);saveCharts();render()},
+ qnew:()=>{if(!S.docs.meta)return;closeSide();openQuote()},
+ qedit:d=>openQuote(d.id),qset:()=>quoteSettings(),qpdf:d=>quotePdf(d.id),qdup:d=>quoteDup(d.id),qsavePdf:()=>{if(Q)saveQuote(true)},
+ qitemAdd:()=>{if(!Q)return;readQuote();Q.e.items.push({name:'',qty:1,price:''});drawQuote();setTimeout(()=>{const r=document.querySelectorAll('#qf [data-qi=name]');r[r.length-1]?.focus()},40)},
+ qitemDel:d=>{if(!Q)return;readQuote();Q.e.items.splice(+d.i,1);if(!Q.e.items.length)Q.e.items.push({name:'',qty:1,price:''});drawQuote()},
+ qxAdd:()=>{if(!Q)return;readQuote();Q.e.xc.push({label:'',amount:''});drawQuote();setTimeout(()=>{const r=document.querySelectorAll('#qf [data-qx=label]');r[r.length-1]?.focus()},40)},
+ qxDel:d=>{if(!Q)return;readQuote();Q.e.xc.splice(+d.i,1);drawQuote()},
+ qdel:d=>{const q=quoteList().find(x=>x.id===d.id);if(!q)return;confirmModal('Delete quotation',`Delete quotation <b>${esc(q.no)}</b> for <b>${esc(q.cust)}</b>? This can’t be undone.`,'Delete',()=>{writeDoc(q._b,{q:{[q.id]:null}});toast('Quotation deleted')})},
+ qdelFromModal:()=>{if(!Q||!Q.orig)return;const o=Q.orig;closeModal();ACT.qdel({id:o.id})},
  new:d=>{if(!S.docs.meta)return;closeSide();openEntry(null,{type:d.type,party:d.party,amount:d.amount?r2(+d.amount):''})},
  edit:d=>{const t=S.txns[d.id];if(t)openEntry(t)},
  del:d=>delTxn(d.id),
@@ -1442,14 +1580,14 @@ const ACT={
 };
 if(window.Platform)Object.assign(ACT,Platform.acts);
 document.addEventListener('click',e=>{if(S.ui.dd&&!e.target.closest('.dd')){S.ui.dd=null;document.querySelector('.ddm')?.remove()}const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){if(b.tagName==='A'&&b.dataset.act!=='openParty')return;f(b.dataset,b,e)}});
-const CHG={accent:v=>{if(HEX.test(v)){writeDoc('meta',{accent:v});applyTheme()}},shop:v=>v.trim()&&writeDoc('meta',{shop:v.trim()}),theme:v=>{writeDoc('meta',{theme:v});applyTheme()},catRename:(v,d)=>v.trim()&&writeDoc('meta',{cats:{[d.id]:{name:v.trim()}}})};
+const CHG={qstatus:(v,d)=>{const q=quoteList().find(x=>x.id===d.id);if(q&&QST.some(x=>x[0]===v))writeDoc(q._b,{q:{[q.id]:{status:v}}})},accent:v=>{if(HEX.test(v)){writeDoc('meta',{accent:v});applyTheme()}},shop:v=>v.trim()&&writeDoc('meta',{shop:v.trim()}),theme:v=>{writeDoc('meta',{theme:v});applyTheme()},catRename:(v,d)=>v.trim()&&writeDoc('meta',{cats:{[d.id]:{name:v.trim()}}})};
 let qT;
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.actChange){CHG[el.dataset.actChange]?.(el.value,el.dataset);render();return}
- const k=el.dataset.f;if(k&&k!=='q'&&k!=='pq'){if(!el.value&&k!=='type'&&k!=='acc'&&k!=='cat')return;S.ui[k]=el.value;if(k==='from'&&S.ui.to<S.ui.from)S.ui.to=S.ui.from;if(k==='to'&&S.ui.from>S.ui.to)S.ui.from=S.ui.to;if(k==='rFrom'&&S.ui.rTo<S.ui.rFrom)S.ui.rTo=S.ui.rFrom;if(k==='dFrom'&&S.ui.dTo<S.ui.dFrom)S.ui.dTo=S.ui.dFrom;if(k==='dTo'&&S.ui.dFrom>S.ui.dTo)S.ui.dFrom=S.ui.dTo;render()}});
+ const k=el.dataset.f;if(k&&k!=='q'&&k!=='pq'&&k!=='qq'){if(!el.value&&k!=='type'&&k!=='qst'&&k!=='acc'&&k!=='cat')return;S.ui[k]=el.value;if(k==='from'&&S.ui.to<S.ui.from)S.ui.to=S.ui.from;if(k==='to'&&S.ui.from>S.ui.to)S.ui.from=S.ui.to;if(k==='rFrom'&&S.ui.rTo<S.ui.rFrom)S.ui.rTo=S.ui.rFrom;if(k==='dFrom'&&S.ui.dTo<S.ui.dFrom)S.ui.dTo=S.ui.dFrom;if(k==='dTo'&&S.ui.dFrom>S.ui.dTo)S.ui.dFrom=S.ui.dTo;render()}});
 document.addEventListener('input',e=>{const w=e.target.type==='color'&&e.target.closest('.sw[data-mode=form]');if(w){w.querySelector('input[type=hidden]').value=e.target.value;w.querySelectorAll('.swb').forEach(x=>x.classList.remove('on'))}
- const k=e.target.dataset.f;if(k==='q'||k==='pq'){S.ui[k]=e.target.value;clearTimeout(qT);qT=setTimeout(()=>{if(k==='q'&&$('#dbr')){$('#dbr').innerHTML=dbResults();$('#dbs').innerHTML=dbSummary()}if(k==='pq'&&$('#pr'))$('#pr').innerHTML=partyResults()},120)}});
+ const k=e.target.dataset.f;if(k==='q'||k==='pq'||k==='qq'){S.ui[k]=e.target.value;clearTimeout(qT);qT=setTimeout(()=>{if(k==='qq'&&$('#qr')){const a=quoteList(),w=(S.ui.qq||'').trim().toLowerCase(),st=S.ui.qst||'';$('#qr').innerHTML=quoteRows(a.filter(q=>(!st||(st==='expired'?qExpired(q):q.status===st))&&(!w||(q.no+' '+q.cust+' '+(q.phone||'')).toLowerCase().includes(w))),a.length)}if(k==='q'&&$('#dbr')){$('#dbr').innerHTML=dbResults();$('#dbs').innerHTML=dbSummary()}if(k==='pq'&&$('#pr'))$('#pr').innerHTML=partyResults()},120)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ui.dd){S.ui.dd=null;document.querySelector('.ddm')?.remove()}if(e.key==='Escape'&&$('#modal').innerHTML)closeModal();
- const tag=(e.target.tagName||'').toLowerCase();if(e.key==='n'&&!e.ctrlKey&&!e.metaKey&&!['input','select','textarea'].includes(tag)&&!$('#modal').innerHTML&&S.docs.meta){e.preventDefault();openEntry(null)}});
+ const tag=(e.target.tagName||'').toLowerCase();if(e.key==='n'&&!e.ctrlKey&&!e.metaKey&&!['input','select','textarea'].includes(tag)&&!$('#modal').innerHTML&&S.docs.meta){e.preventDefault();route()==='quotes'?openQuote():openEntry(null)}});
 $('#logoIn').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
  const url=URL.createObjectURL(file),im=new Image();
  im.onload=()=>{const sq=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=128;c.getContext('2d').drawImage(im,(im.width-sq)/2,(im.height-sq)/2,sq,sq,0,0,128,128);URL.revokeObjectURL(url);writeDoc('meta',{logo:c.toDataURL('image/png')});toast('Logo updated');render()};
@@ -1459,9 +1597,9 @@ $('#fileIn').addEventListener('change',async e=>{const file=e.target.files[0];e.
  restoreFlow(j)});
 function restoreFlow(j){
  if(!j||j.app!=='pc-ledger'||!isObj(j.docs)){toast('That file isn’t a ledger backup.');return}
- const ids=Object.keys(j.docs).filter(k=>/^(meta|tx-\d{4}-\d{2}-[ab])$/.test(k)&&isObj(j.docs[k]));
- const n=ids.filter(k=>k!=='meta').reduce((s,k)=>s+Object.keys(j.docs[k].txns||{}).length,0);
- formModal('Restore Data',`<p>This backup from <b>${esc(String(j.exported||'').slice(0,10))}</b> has <b>${n}</b> entries plus accounts, parties, categories and settings.</p>
+ const ids=Object.keys(j.docs).filter(k=>/^(meta|tx-\d{4}-\d{2}-[ab]|qt-\d{4})$/.test(k)&&isObj(j.docs[k]));
+ const nq=ids.filter(k=>k.startsWith('qt-')).reduce((s,k)=>s+Object.keys(j.docs[k].q||{}).length,0),n=ids.filter(k=>k!=='meta'&&!k.startsWith('qt-')).reduce((s,k)=>s+Object.keys(j.docs[k].txns||{}).length,0);
+ formModal('Restore Data',`<p>This backup from <b>${esc(String(j.exported||'').slice(0,10))}</b> has <b>${n}</b> entries plus accounts, parties, categories and settings${nq?` and <b>${nq}</b> quotation(s)`:''}.</p>
   <label class="fld" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="replace" checked style="width:auto;margin-top:4px"><span style="margin:0;color:var(--ink)"><b>Replace all current data with this backup</b><br><span class="sub">Recommended. Anything not in the backup is removed. Untick to merge instead: entries with the same ID are replaced and nothing else is erased.</span></span></label>`,
   f=>{const rp=f.replace.checked;(async()=>{try{toast('Restoring…');if(rp)await wipeAll(false);for(const k of ids)writeDoc(k,j.docs[k]);if(!S.docs.meta)writeDoc('meta',clone(DEFAULT_META));derive();location.hash='home';render();toast('Data restored')}catch(e){toast('Couldn’t restore. Please try again.')}})()},'','Restore',false);}
 async function wipeAll(reseed){

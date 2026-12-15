@@ -1399,14 +1399,14 @@ function quoteList(){const o=[];for(const [id,d] of Object.entries(S.docs)){if(!
 function quoteCalc(q){const dr=+q.tax>0?+q.tax:0,incl=!!q.incl;
  const items=(q.items||[]).map(i=>{const gs=i.gst===''||i.gst==null?NaN:+i.gst,rate=isFinite(gs)&&gs>=0?gs:dr,amt=r2((+i.qty||1)*(+i.price||0)),k=1+(incl?rate/100:0),exRaw=amt/k,ex=r2(exRaw),gst0=r2(incl?amt-exRaw:amt*rate/100);
   return{...i,rate,amt,ex,gst0,rateEx:r2((+i.price||0)/k),tot:incl?amt:r2(ex+gst0)}});
- const sub=r2(items.reduce((a,i)=>a+i.amt,0)),xs=xcSum(q.xc),disc=+q.disc>0?+q.disc:0,gross=r2(sub+xs);
+ const sub=r2(items.reduce((a,i)=>a+i.amt,0)),xs=xcSum(q.xc),disc=+q.disc>0?+q.disc:0,gross=sub;
  const xcl=(Array.isArray(q.xc)?q.xc:[]).filter(x=>+x.amount>0);
- const lines=[...items.map(i=>({amt:i.amt,rate:i.rate})),...xcl.map(x=>({amt:+x.amount,rate:dr}))];
+ const lines=items.map(i=>({amt:i.amt,rate:i.rate}));
  const by={};
  for(const l of lines){const g=incl?l.amt-l.amt/(1+l.rate/100):l.amt*l.rate/100;if(l.rate>0)by[l.rate]=(by[l.rate]||0)+g}
  const byRate=Object.entries(by).map(([r,g])=>({rate:+r,gst:r2(g)})).sort((a,b)=>a.rate-b.rate),gst=r2(byRate.reduce((a,x)=>a+x.gst,0));
- const pre=incl?gross:r2(gross+gst),total=r2(pre-disc),taxable=incl?r2(gross-gst):gross;
- const exCh=xcl.map(x=>({label:x.label,ex:r2(incl?(+x.amount)/(1+dr/100):+x.amount)})),exSub=r2(items.reduce((a,i)=>a+i.ex,0));
+ const pre=r2((incl?gross:gross+gst)+xs),total=r2(pre-disc),taxable=incl?r2(gross-gst):gross;
+ const exCh=xcl.map(x=>({label:x.label,ex:r2(+x.amount)})),exSub=r2(items.reduce((a,i)=>a+i.ex,0));
  return{items,sub,xs,disc,incl,base:r2(pre-disc),taxPct:dr,tax:gst,gst,taxable,byRate,pre,total,exSub,exCh,exDisc:0}}
 function quoteNo(){const pre=M().qPre||'QT-';let m=0;for(const q of quoteList()){const x=String(q.no||'').match(/(\d+)\s*$/);if(x&&String(q.no).startsWith(pre))m=Math.max(m,+x[1])}return pre+String(m+1).padStart(4,'0')}
 const qExpired=q=>(q.status==='draft'||q.status==='sent')&&q.valid&&q.valid<today();
@@ -1504,7 +1504,7 @@ function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const
  const cells=[g('Date',`<b>${fmtDate(q.date)}</b>`),g('Valid until',q.valid?`<b>${fmtDate(q.valid)}</b>${ex?' <span class="badge-od">Expired</span>':''}`:dash),g('Customer',`<b>${esc(q.cust)}</b>${q.phone?`<div class="sub">${esc(q.phone)}</div>`:''}${q.addr?`<div class="sub">${esc(q.addr)}</div>`:''}`),g('Status',`<span class="tag">${esc(st)}</span>`)];
  const rows=c.items.map(i=>`<tr><td>${esc(i.name||'Item')}</td><td class="n">${+i.qty||1}</td><td class="n">${money(hasG?i.rateEx:+i.price||0)}</td>${hasG?`<td class="n">${i.rate>0?i.rate+'%':'—'}</td><td class="n">${i.rate>0?money(i.gst0):'—'}</td>`:''}<td class="n">${money(hasG?i.tot:i.amt)}</td></tr>`).join('');
  const k=hasG?[kpi('Subtotal (excl. GST)',money(c.exSub))]:[kpi('Items',money(c.sub))];
- if(hasG){for(const x of c.exCh)k.push(kpi(esc(x.label),money(x.ex)));for(const r of c.byRate)k.push(kpi('GST '+r.rate+'%',money(r.gst)));if(c.disc>0)k.push(kpi('Discount','<span class="out">− '+money(c.disc)+'</span>'))}
+ if(hasG){for(const r of c.byRate)k.push(kpi('GST '+r.rate+'%',money(r.gst)));for(const x of c.exCh)k.push(kpi(esc(x.label),money(x.ex)));if(c.disc>0)k.push(kpi('Discount','<span class="out">− '+money(c.disc)+'</span>'))}
  else{for(const x of (q.xc||[]))k.push(kpi(esc(x.label),money(+x.amount||0)));if(c.disc>0)k.push(kpi('Discount','<span class="out">− '+money(c.disc)+'</span>'))}
  k.push(kpi('Total',money(c.total),'','hero'));
  $('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal" style="max-width:780px"><header><h2>Quotation ${esc(q.no)}</h2><button class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
@@ -1545,7 +1545,7 @@ async function pdfQuote(q){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=
  c.items.forEach((i,n)=>{const lines=wrap(i.name||'Item',cols[1].w-12,9),h=lines.length*12+8;if(y+h>H-56){room(h+30);head()}
   const vals=hasG?[String(n+1),null,String(i.qty),nm(i.rateEx),i.rate>0?i.rate+'%':'-',i.rate>0?nm(i.gst0):'-',nm(i.tot)]:[String(n+1),null,String(i.qty),nm(+i.price||0),nm(i.amt)];
   let cx=MX;vals.forEach((v,k)=>{const col=cols[k];if(k===1)lines.forEach((l,j)=>text(l,cx+6,y+14+j*12,{size:9}));else if(k===0)text(v,cx+6,y+14,{size:9,color:'#6a6e74'});else text(v,cx+col.w-6,y+14,{size:9,align:'right'});cx+=col.w});y+=h;hl(y,MX,MX+tw)});
- const tl=hasG?[['Subtotal (excl. GST)',nm(c.exSub)],...c.exCh.map(x=>[x.label,nm(x.ex)]),...c.byRate.map(g=>['GST '+g.rate+'%',nm(g.gst)]),...(c.disc>0?[['Discount','- '+nm(c.disc)]]:[])]:[['Subtotal',nm(c.sub)],...(q.xc||[]).map(x=>[x.label,nm(+x.amount||0)]),...(c.disc>0?[['Discount','- '+nm(c.disc)]]:[])];
+ const tl=hasG?[['Subtotal (excl. GST)',nm(c.exSub)],...c.byRate.map(g=>['GST '+g.rate+'%',nm(g.gst)]),...c.exCh.map(x=>[x.label,nm(x.ex)]),...(c.disc>0?[['Discount','- '+nm(c.disc)]]:[])]:[['Subtotal',nm(c.sub)],...(q.xc||[]).map(x=>[x.label,nm(+x.amount||0)]),...(c.disc>0?[['Discount','- '+nm(c.disc)]]:[])];
  const memo=[];
  room(tl.length*16+memo.length*13+60);y+=10;const lx=MX+tw-230;
  if(hasG)text('Rates are before GST.',MX,y+4,{size:8,color:'#6a6e74'});

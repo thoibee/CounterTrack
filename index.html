@@ -1426,7 +1426,7 @@ function quoteRows(rows,total){if(!rows.length)return`<div class="empty">${total
 let Q=null;
 function openQuote(id){const o=id?quoteList().find(x=>x.id===id):null;let e;
  if(o){e=clone(o);delete e._b;e.items=(o.items||[]).map(i=>({name:i.name,qty:i.qty,price:i.price,gst:i.gst??''}));e.incl=!!o.incl;e.xc=(o.xc||[]).map(x=>({label:x.label,amount:x.amount}));e.disc=o.disc||'';e.tax=o.tax||''}
- else e={no:quoteNo(),date:today(),valid:addDays(today(),15),cust:'',phone:'',addr:'',items:[{name:'',qty:1,price:'',gst:''}],xc:[],disc:'',tax:String(M().qGst??18),incl:M().qIncl??true,status:'draft',notes:'',terms:M().qTerms??QTERMS};
+ else e={no:quoteNo(),date:today(),valid:addDays(today(),15),cust:'',phone:'',addr:'',items:[{name:'',qty:1,price:'',gst:''}],xc:[],disc:'',tax:String(M().qGst??18),incl:M().qIncl??true,status:'draft',notes:M().qNotes||'',terms:M().qTerms??QTERMS};
  Q={edit:!!o,orig:o,e};drawQuote()}
 function readQuote(){const f=$('#qf');if(!f)return;Object.assign(Q.e,{no:f.no.value,date:f.date.value,valid:f.valid.value,cust:f.cust.value,phone:f.phone.value,addr:f.addr.value,disc:f.disc.value,tax:f.tax.value,incl:f.incl.value==='1',status:f.status.value,notes:f.notes.value,terms:f.terms.value})}
 const qBlank=i=>String(i.name||'').trim()===''&&String(i.price??'').trim()==='';
@@ -1518,8 +1518,9 @@ function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const
 function quoteSettings(){const m=M();
  formModal('Quotation details',`<p class="sub" style="margin-top:0">Your address, phone, GSTIN and payment details come from <b>Shop details</b> in Settings.</p><div class="g2"><label class="fld"><span>Default GST %</span><input name="gst" inputmode="decimal" value="${esc(m.qGst??18)}"></label><label class="fld"><span>Prices usually typed</span><select name="incl"><option value="1" ${(m.qIncl??true)?'selected':''}>Including GST</option><option value="0" ${(m.qIncl??true)?'':'selected'}>Excluding GST</option></select></label></div>${m.qHead?`<label class="fld"><span>Extra header lines</span><textarea name="head" rows="3">${esc(m.qHead)}</textarea></label>`:''}
  <label class="fld"><span>Quotation number prefix</span><input name="pre" value="${esc(m.qPre||'QT-')}" maxlength="12"></label><p class="hint">The next number is picked automatically, for example ${esc(m.qPre||'QT-')}0001.</p>
- <label class="fld"><span>Default terms &amp; conditions</span><textarea name="terms" rows="4">${esc(m.qTerms??QTERMS)}</textarea></label>`,
- f=>{const gg=f.gst.value.trim()===''?18:num(f.gst.value);if(!isFinite(gg)||gg<0||gg>100)return'GST must be a percentage between 0 and 100.';writeDoc('meta',{qGst:gg,qIncl:f.incl.value==='1',qHead:f.head?f.head.value.trim():(m.qHead||''),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim()});toast('Quotation details saved')})}
+ <label class="fld"><span>Default note</span><textarea name="note" rows="3" placeholder="Pre-filled in the Notes box of every new quotation, e.g. delivery time or warranty">${esc(m.qNotes||'')}</textarea></label>
+<label class="fld"><span>Default terms &amp; conditions</span><textarea name="terms" rows="4">${esc(m.qTerms??QTERMS)}</textarea></label>`,
+ f=>{const gg=f.gst.value.trim()===''?18:num(f.gst.value);if(!isFinite(gg)||gg<0||gg>100)return'GST must be a percentage between 0 and 100.';writeDoc('meta',{qGst:gg,qIncl:f.incl.value==='1',qHead:f.head?f.head.value.trim():(m.qHead||''),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim(),qNotes:f.note.value.trim()});toast('Quotation details saved')})}
 async function pdfQuote(q){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=[];let cs=null,y=0;
  const mc=document.createElement('canvas').getContext('2d'),sw=(t,z,b)=>{mc.font=`${b?'bold ':''}${z}px Arial, Helvetica, sans-serif`;return mc.measureText(t).width};
  const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/₹/g,'Rs.').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);

@@ -1146,7 +1146,7 @@ function saveEntry(next){const e=F.e,T=TYPES[e.type],r=readEntry(),err=m=>{$('#f
  toast(extras.length?`${F.edit?'Entry updated':TYPES[t.type].label+' saved'} · ${extras.length} payment${extras.length>1?'s':''} recorded on ${extras.map(x=>fmtDate(x.date)).join(', ')}`:F.edit?'Entry updated':payRec?`${TYPES[t.type].label} saved · ${payRec.type==='advance'?'advance':'payment'} of ${money(payRec.amount)} dated ${fmtDate(payRec.date)}`:`${TYPES[t.type].label} of ${money(t.amount)} saved`);
  if(next){const keep={type:e.type,date:t.date};openEntry(null,keep);F.e.date=keep.date;drawEntry()}else closeModal();
  render();}
-function closeModal(){$('#modal').innerHTML='';F=null}
+function closeModal(){$('#modal').innerHTML='';F=null;Q=null}
 
 /* ---------- other forms ---------- */
 function formModal(title,inner,onSave,extraBtn='',saveLabel='Save',danger=false){
@@ -1456,7 +1456,7 @@ function saveQuote(pdf){readQuote();const e=Q.e,err=m=>{$('#qerr').textContent=m
  if(Q.orig&&Q.orig._b!==b)writeDoc(Q.orig._b,{q:{[id]:null}});
  writeDoc(b,{q:{[id]:body}});
  if(terms!==(M().qTerms??''))writeDoc('meta',{qTerms:terms});
- closeModal();render();toast(Q.edit?'Quotation updated':'Quotation saved');
+ const was=Q.edit;closeModal();render();toast(was?'Quotation updated':'Quotation saved');
  if(pdf)setTimeout(()=>quotePdf(id),50);return true}
 const SHOPF=[['addr','Address'],['phone','Phone'],['email','E-mail'],['gst','GSTIN'],['web','Website'],['pay','Bank / UPI payment details']];
 function shopLines(){const i=M().shopInfo||{},out=[];for(const l of String(i.addr||'').split('\n'))if(l.trim())out.push(l.trim());
@@ -1561,7 +1561,7 @@ const ACT={
  if(d.k==='sale'&&!F.edit&&!Array.isArray(F.e.items))F.e.items=[{name:'',qty:1,cost:'',price:''}];
  drawEntry(true)},
  saveNext:()=>saveEntry(true),
- closeModal, closeModalBg:(d,b,e)=>{if(e.target===b&&!F)closeModal()},
+ closeModal, closeModalBg:(d,b,e)=>{if(e.target===b&&!F&&!Q)closeModal()},
  openSide, closeSide,
  range:d=>{S.ui.from=d.a;S.ui.to=d.b;render()},
  rrange:d=>{S.ui.rFrom=d.a;S.ui.rTo=d.b;render()},

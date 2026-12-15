@@ -614,7 +614,7 @@ const IC={
  tools:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-const ROUTES=[['home','Dashboard'],['daybook','Day Book'],['dues','Dues'],['parties','Parties'],['quotes','Quotations'],['accounts','Accounts'],['reports','Reports'],['bin','Bin'],['tools','Settings']];
+const ROUTES=[['home','Dashboard'],['daybook','Day Book'],['quotes','Quotations'],['dues','Dues'],['parties','Parties'],['accounts','Accounts'],['reports','Reports'],['bin','Bin'],['tools','Settings']];
 const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'home'};
 function shell(){const r=route();
  $('#nav').innerHTML=ROUTES.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${svg(k)}${l}${k==='bin'&&binItems().length?`<span class="cnt">${binItems().length}</span>`:''}</a>`).join('');
@@ -1085,7 +1085,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
   <tfoot><tr><td colspan="4">Total</td><td class="n">${money(items.reduce((a,i)=>a+(+i.qty||1)*(+i.price||0),0))}</td><td class="n ${pc}">${profit==null?'—':money(profit)}</td></tr></tfoot></table></div>`:''}
   <div class="kpis" style="margin-top:14px">${k.join('')}</div>
  </div>
- <footer><button class="btn" data-act="closeModal">Close</button>${t.deleted?'':`<button class="btn pri" data-act="edit" data-id="${esc(id)}">${IC_EDIT}<span style="margin-left:6px">Edit entry</span></button>`}</footer></div></div>`;}
+ ${t.deleted?'':`<footer><button class="btn pri" data-act="edit" data-id="${esc(id)}">${IC_EDIT}<span style="margin-left:6px">Edit entry</span></button></footer>`}</div></div>`;}
 function openBill(pid,exclude){const sales=live().filter(t=>t.type==='sale'&&t.party===pid&&t.id!==exclude).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
  for(const s of sales){const amt=+s.amount||0,paid=(s.paid==null?amt:+s.paid)+(+s.adv||0);const got=live().filter(t=>t.type==='receipt'&&t.bill===s.id&&t.id!==exclude).reduce((a,t)=>a+(+t.amount||0),0);if(amt-paid-got>0.004)return{id:s.id,ref:s.ref||'',amount:amt,date:s.date}}return null}
 function f_has_disc(r){return r.disc!==undefined&&(F.e.type==='sale'||F.e.type==='purchase')}
@@ -1419,7 +1419,7 @@ function quoteRows(rows,total){if(!rows.length)return`<div class="empty">${total
  return`<div class="tw"><table class="mc"><thead><tr><th>No.</th><th>Date</th><th>Customer</th><th>Valid until</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(q=>{const c=quoteCalc(q),ex=qExpired(q),go=`data-act="qview" data-id="${esc(q.id)}" style="cursor:pointer"`;
   return`<tr><td ${go}><b>${esc(q.no)}</b></td><td ${go}>${fmtDate(q.date)}</td><td ${go}><b>${esc(q.cust)}</b>${q.phone?`<div class="sub">${esc(q.phone)}</div>`:''}</td><td ${go}>${q.valid?fmtDate(q.valid):'—'}${ex?' <span class="badge-od">Expired</span>':''}</td><td ${go} class="n"><b>${money(c.total)}</b></td>
   <td><select class="in-f" data-act-change="qstatus" data-id="${esc(q.id)}" aria-label="Status">${QST.map(([k,l])=>`<option value="${k}" ${q.status===k?'selected':''}>${l}</option>`).join('')}</select></td>
-  <td style="white-space:nowrap;text-align:right"><button class="btn sm" data-act="qpdf" data-id="${esc(q.id)}">PDF</button> <button class="btn sm ghost" data-act="qdup" data-id="${esc(q.id)}">Copy</button> <button class="btn sm ghost" data-act="qedit" data-id="${esc(q.id)}">Edit</button> <button class="btn sm ghost danger icb" data-act="qdel" data-id="${esc(q.id)}" aria-label="Delete quotation">${IC_DEL}</button></td></tr>`}).join('')}</tbody></table></div>`}
+  <td style="white-space:nowrap;text-align:right"><button class="btn sm" data-act="qpdf" data-id="${esc(q.id)}">PDF</button> <button class="btn sm ghost" data-act="qedit" data-id="${esc(q.id)}">Edit</button> <button class="btn sm ghost danger icb" data-act="qdel" data-id="${esc(q.id)}" aria-label="Delete quotation">${IC_DEL}</button></td></tr>`}).join('')}</tbody></table></div>`}
 let Q=null;
 function openQuote(id){const o=id?quoteList().find(x=>x.id===id):null;let e;
  if(o){e=clone(o);delete e._b;e.items=(o.items||[]).map(i=>({name:i.name,qty:i.qty,price:i.price,gst:i.gst??''}));e.incl=!!o.incl;e.xc=(o.xc||[]).map(x=>({label:x.label,amount:x.amount}));e.disc=o.disc||'';e.tax=o.tax||''}
@@ -1486,8 +1486,8 @@ function saveQuote(pdf,next){readQuote();const e=Q.e,err=m=>{$('#qerr').textCont
  const was=Q.edit;closeModal();render();toast(was?'Quotation updated':'Quotation saved');
  if(pdf)setTimeout(()=>quotePdf(id),50);if(next)setTimeout(()=>openQuote(),60);return true}
 const SHOPF=[['addr','Address'],['phone','Phone'],['email','E-mail'],['gst','GSTIN'],['web','Website'],['pay','Bank / UPI payment details']];
-function shopLines(){const i=M().shopInfo||{},out=[];for(const l of String(i.addr||'').split('\n'))if(l.trim())out.push(l.trim());
- const pe=[i.phone?'Phone: '+i.phone:'',i.email?'Email: '+i.email:''].filter(Boolean).join('   ');if(pe)out.push(pe);if(i.web)out.push(i.web);if(i.gst)out.push('GSTIN: '+i.gst);
+function shopLines(){const i=M().shopInfo||{},out=[];if(i.gst)out.push('GSTIN: '+i.gst);for(const l of String(i.addr||'').split('\n'))if(l.trim())out.push(l.trim());
+ const pe=[i.phone?'Phone: '+i.phone:'',i.email?'Email: '+i.email:''].filter(Boolean).join('   ');if(pe)out.push(pe);if(i.web)out.push(i.web);
  for(const l of String(M().qHead||'').split('\n'))if(l.trim())out.push(l.trim());return out}
 function shopForm(){const i=M().shopInfo||{};
  formModal('Shop details',`<p class="sub" style="margin-top:0">Printed at the top of your quotations. Leave out anything you don’t want shown.</p>
@@ -1511,7 +1511,7 @@ function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const
   <div class="kpis" style="margin-top:14px">${k.join('')}</div>
   ${q.notes?`<p class="sub" style="margin:12px 0 0"><b>Notes</b><br>${esc(q.notes).replace(/\n/g,'<br>')}</p>`:''}
   ${q.terms?`<p class="sub" style="margin:12px 0 0"><b>Terms &amp; conditions</b><br>${esc(q.terms).replace(/\n/g,'<br>')}</p>`:''}</div>
- <footer><button class="btn ghost danger icb" data-act="qdel" data-id="${esc(q.id)}" aria-label="Delete" title="Delete">${IC_DEL}</button><button class="btn pri" data-act="qedit" data-id="${esc(q.id)}">${IC_EDIT}<span style="margin-left:6px">Edit</span></button><span style="flex:1"></span><button class="btn" data-act="qpdf" data-id="${esc(q.id)}">Download PDF</button><button class="btn" data-act="closeModal">Close</button></footer></div></div>`}
+ <footer><button class="btn ghost danger icb" data-act="qdel" data-id="${esc(q.id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button><button class="btn" data-act="qpdf" data-id="${esc(q.id)}">Download PDF</button><button class="btn pri" data-act="qedit" data-id="${esc(q.id)}">${IC_EDIT}<span style="margin-left:6px">Edit</span></button></footer></div></div>`}
 function quoteSettings(){const m=M();
  formModal('Quotation details',`<p class="sub" style="margin-top:0">Your address, phone, GSTIN and payment details come from <b>Shop details</b> in Settings.</p><div class="g2"><label class="fld"><span>Default GST %</span><input name="gst" inputmode="decimal" value="${esc(m.qGst??18)}"></label><label class="fld"><span>Prices usually typed</span><select name="incl"><option value="1" ${(m.qIncl??true)?'selected':''}>Including GST</option><option value="0" ${(m.qIncl??true)?'':'selected'}>Excluding GST</option></select></label></div>${m.qHead?`<label class="fld"><span>Extra header lines</span><textarea name="head" rows="3">${esc(m.qHead)}</textarea></label>`:''}
  <label class="fld"><span>Quotation number prefix</span><input name="pre" value="${esc(m.qPre||'QT-')}" maxlength="12"></label><p class="hint">The next number is picked automatically, for example ${esc(m.qPre||'QT-')}0001.</p>

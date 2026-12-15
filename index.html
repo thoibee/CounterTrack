@@ -1531,7 +1531,7 @@ async function pdfQuote(q){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=
  const wrap=(t,w,z,b)=>{const out=[];for(const para of String(t||'').split('\n')){let line='';for(const wd of para.split(/\s+/)){if(!wd)continue;const tr=line?line+' '+wd:wd;if(sw(tr,z,b)<=w)line=tr;else{if(line)out.push(line);let r=wd;while(sw(r,z,b)>w&&r.length>1){let k=r.length;while(k>1&&sw(r.slice(0,k),z,b)>w)k--;out.push(r.slice(0,k));r=r.slice(k)}line=r}}out.push(line)}return out.length?out:['']};
  const nm=v=>nf2.format(v),shop=M().shop||'CounterTrack',logo=await pdfLogo();if(logo)imgs.push(logo);
  const np=()=>{cs=[];pages.push(cs)},room=h=>{if(y+h>H-56){np();y=46;text(shop+' · Quotation '+q.no,MX,30,{size:8,color:'#6a6e74'})}};
- np();let tx=MX;if(logo){cs.push(`q 46 0 0 46 ${MX} ${H-34-46} cm /Im1 Do Q`);tx=MX+58}
+ np();let tx=MX;if(logo){cs.push(`q 54 0 0 54 ${MX} ${H-42-54} cm /Im1 Do Q`);tx=MX+68}
  text(shop,tx,54,{size:17,bold:true});let ly=70;for(const l of shopLines()){for(const w of wrap(l,300,8.5)){text(w,tx,ly,{size:8.5,color:'#6a6e74'});ly+=11}}
  text('QUOTATION',W-MX,54,{size:20,bold:true,color:'#3B82F6',align:'right'});
  const meta=[['Quotation no.',q.no],['Date',fullD(q.date)],...(q.valid?[['Valid until',fullD(q.valid)]]:[])];let my=70;for(const [k,v] of meta){text(k,W-MX-110,my,{size:8.5,color:'#6a6e74',align:'right'});text(v,W-MX,my,{size:9,bold:true,align:'right'});my+=13}
@@ -1539,7 +1539,7 @@ async function pdfQuote(q){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=
  text('QUOTATION FOR',MX,y,{size:8,bold:true,color:'#6a6e74'});y+=15;text(q.cust,MX,y,{size:12,bold:true});y+=14;
  for(const l of [q.phone,...wrap(q.addr||'',320,9)].filter(Boolean)){text(l,MX,y,{size:9,color:'#44484f'});y+=12}
  y+=14;
- const hasG=c.byRate.length>0,tw=515,cols=hasG?[{w:22,h:'#'},{w:207,h:'Description'},{w:36,h:'Qty',al:'r'},{w:76,h:'Rate',al:'r'},{w:40,h:'GST %',al:'r'},{w:62,h:'GST',al:'r'},{w:72,h:'Total',al:'r'}]:[{w:26,h:'#'},{w:259,h:'Description'},{w:50,h:'Qty',al:'r'},{w:90,h:'Rate',al:'r'},{w:90,h:'Amount',al:'r'}];
+ const hasG=c.byRate.length>0,tw=515,cols=hasG?[{w:22,h:'#'},{w:207,h:'Particular'},{w:36,h:'Qty',al:'r'},{w:76,h:'Rate',al:'r'},{w:40,h:'GST %',al:'r'},{w:62,h:'GST',al:'r'},{w:72,h:'Total',al:'r'}]:[{w:26,h:'#'},{w:259,h:'Particular'},{w:50,h:'Qty',al:'r'},{w:90,h:'Rate',al:'r'},{w:90,h:'Amount',al:'r'}];
  const head=()=>{rect(MX,y,tw,19,'#e3f1ef');let cx=MX;for(const k of cols){text(k.h,k.al==='r'?cx+k.w-6:cx+6,y+13,{size:8.5,bold:true,align:k.al==='r'?'right':undefined});cx+=k.w}y+=19};
  room(60);head();
  c.items.forEach((i,n)=>{const lines=wrap(i.name||'Item',cols[1].w-12,9),h=lines.length*12+8;if(y+h>H-56){room(h+30);head()}

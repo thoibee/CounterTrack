@@ -1394,13 +1394,17 @@ const QTERMS='1. Prices are valid until the date shown above.\n2. Payment: 100% 
 const qBucket=d=>'qt-'+String(d).slice(0,4);
 function quoteList(){const o=[];for(const [id,d] of Object.entries(S.docs)){if(!/^qt-\d{4}$/.test(id)||!d||!d.q)continue;for(const [k,q] of Object.entries(d.q))if(q&&q.date)o.push({...q,id:k,_b:id})}return o.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0))}
 function quoteCalc(q){const dr=+q.tax>0?+q.tax:0,incl=!!q.incl;
- const items=(q.items||[]).map(i=>{const gs=i.gst===''||i.gst==null?NaN:+i.gst,rate=isFinite(gs)&&gs>=0?gs:dr,amt=r2((+i.qty||1)*(+i.price||0));return{...i,rate,amt,gst0:r2(incl?amt-amt/(1+rate/100):amt*rate/100)}});
+ const items=(q.items||[]).map(i=>{const gs=i.gst===''||i.gst==null?NaN:+i.gst,rate=isFinite(gs)&&gs>=0?gs:dr,amt=r2((+i.qty||1)*(+i.price||0)),k=1+(incl?rate/100:0),exRaw=amt/k,ex=r2(exRaw),gst0=r2(incl?amt-exRaw:amt*rate/100);
+  return{...i,rate,amt,ex,gst0,rateEx:r2((+i.price||0)/k),tot:incl?amt:r2(ex+gst0)}});
  const sub=r2(items.reduce((a,i)=>a+i.amt,0)),xs=xcSum(q.xc),disc=+q.disc>0?+q.disc:0,gross=sub+xs;
- const lines=[...items.map(i=>({amt:i.amt,rate:i.rate})),...(Array.isArray(q.xc)?q.xc:[]).filter(x=>+x.amount>0).map(x=>({amt:+x.amount,rate:dr}))];
- let net=0,gst=0;const by={};
- for(const l of lines){const n=l.amt-(gross>0?disc*l.amt/gross:0),g=incl?n-n/(1+l.rate/100):n*l.rate/100;net+=n;gst+=g;if(l.rate>0)by[l.rate]=(by[l.rate]||0)+g}
- net=r2(net);gst=r2(gst);const byRate=Object.entries(by).map(([r,g])=>({rate:+r,gst:r2(g)})).sort((a,b)=>a.rate-b.rate);
- return{items,sub,xs,disc,incl,base:net,taxPct:dr,tax:gst,gst,taxable:incl?r2(net-gst):net,byRate,total:incl?net:r2(net+gst)}}
+ const xcl=(Array.isArray(q.xc)?q.xc:[]).filter(x=>+x.amount>0);
+ const lines=[...items.map(i=>({amt:i.amt,rate:i.rate})),...xcl.map(x=>({amt:+x.amount,rate:dr}))];
+ let net=0;const by={};
+ for(const l of lines){const n=l.amt-(gross>0?disc*l.amt/gross:0),g=incl?n-n/(1+l.rate/100):n*l.rate/100;net+=n;if(l.rate>0)by[l.rate]=(by[l.rate]||0)+g}
+ net=r2(net);const byRate=Object.entries(by).map(([r,g])=>({rate:+r,gst:r2(g)})).sort((a,b)=>a.rate-b.rate),gst=r2(byRate.reduce((a,x)=>a+x.gst,0));
+ const total=incl?net:r2(net+gst),taxable=incl?r2(net-gst):net;
+ const exCh=xcl.map(x=>({label:x.label,ex:r2(incl?(+x.amount)/(1+dr/100):+x.amount)})),exSub=r2(items.reduce((a,i)=>a+i.ex,0)),exDisc=Math.max(0,r2(exSub+exCh.reduce((a,x)=>a+x.ex,0)-taxable));
+ return{items,sub,xs,disc,incl,base:net,taxPct:dr,tax:gst,gst,taxable,byRate,total,exSub,exCh,exDisc}}
 function quoteNo(){const pre=M().qPre||'QT-';let m=0;for(const q of quoteList()){const x=String(q.no||'').match(/(\d+)\s*$/);if(x&&String(q.no).startsWith(pre))m=Math.max(m,+x[1])}return pre+String(m+1).padStart(4,'0')}
 const qExpired=q=>(q.status==='draft'||q.status==='sent')&&q.valid&&q.valid<today();
 function vQuotes(){const all=quoteList(),qq=(S.ui.qq||'').trim().toLowerCase(),st=S.ui.qst||'';
@@ -1495,15 +1499,15 @@ function shopForm(){const i=M().shopInfo||{};
 function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const c=quoteCalc(q),hasG=c.byRate.length>0,st=(QST.find(x=>x[0]===q.status)||['',q.status])[1],ex=qExpired(q);
  const g=(l,v)=>`<div><span class="sub">${l}</span><br>${v}</div>`,dash='<span class="muted">—</span>';
  const cells=[g('Date',`<b>${fmtDate(q.date)}</b>`),g('Valid until',q.valid?`<b>${fmtDate(q.valid)}</b>${ex?' <span class="badge-od">Expired</span>':''}`:dash),g('Customer',`<b>${esc(q.cust)}</b>${q.phone?`<div class="sub">${esc(q.phone)}</div>`:''}${q.addr?`<div class="sub">${esc(q.addr)}</div>`:''}`),g('Status',`<span class="tag">${esc(st)}</span>`)];
- const rows=c.items.map(i=>`<tr><td>${esc(i.name||'Item')}</td><td class="n">${+i.qty||1}</td><td class="n">${money(+i.price||0)}</td>${hasG?`<td class="n">${i.rate>0?i.rate+'%':'—'}</td><td class="n">${i.rate>0?money(i.gst0):'—'}</td>`:''}<td class="n">${money(i.amt)}</td></tr>`).join('');
- const k=[kpi(c.incl&&hasG?'Items (incl. GST)':'Items',money(c.sub))];for(const x of (q.xc||[]))k.push(kpi(esc(x.label),money(+x.amount||0)));
- if(c.disc>0)k.push(kpi('Discount','<span class="out">− '+money(c.disc)+'</span>'));
- if(hasG&&!c.incl)for(const r of c.byRate)k.push(kpi('GST '+r.rate+'%',money(r.gst)));
- k.push(kpi('Total',money(c.total),c.incl&&hasG?'includes GST '+money(c.gst):'','hero'));
+ const rows=c.items.map(i=>`<tr><td>${esc(i.name||'Item')}</td><td class="n">${+i.qty||1}</td><td class="n">${money(hasG?i.rateEx:+i.price||0)}</td>${hasG?`<td class="n">${i.rate>0?i.rate+'%':'—'}</td><td class="n">${i.rate>0?money(i.gst0):'—'}</td>`:''}<td class="n">${money(hasG?i.tot:i.amt)}</td></tr>`).join('');
+ const k=hasG?[kpi('Subtotal (excl. GST)',money(c.exSub))]:[kpi('Items',money(c.sub))];
+ if(hasG){for(const x of c.exCh)k.push(kpi(esc(x.label),money(x.ex)));if(c.exDisc>0)k.push(kpi('Discount','<span class="out">− '+money(c.exDisc)+'</span>'));for(const r of c.byRate)k.push(kpi('GST '+r.rate+'%',money(r.gst)))}
+ else{for(const x of (q.xc||[]))k.push(kpi(esc(x.label),money(+x.amount||0)));if(c.disc>0)k.push(kpi('Discount','<span class="out">− '+money(c.disc)+'</span>'))}
+ k.push(kpi('Total',money(c.total),'','hero'));
  $('#modal').innerHTML=`<div class="modal-wrap" data-act="closeModalBg"><div class="modal" style="max-width:780px"><header><h2>Quotation ${esc(q.no)}</h2><button class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body"><div class="dt-g">${cells.join('')}</div>
-  <div class="tw" style="margin-top:14px"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate</th>${hasG?'<th class="n">GST %</th><th class="n">GST</th>':''}<th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
-  ${hasG?`<p class="hint" style="margin:8px 0 0">${c.incl?'Prices include GST.':'GST is added on top of the prices.'}</p>`:''}
+  <div class="tw" style="margin-top:14px"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate${hasG?' (excl. GST)':''}</th>${hasG?'<th class="n">GST %</th><th class="n">GST</th>':''}<th class="n">${hasG?'Total':'Amount'}</th></tr></thead><tbody>${rows}</tbody></table></div>
+  ${hasG?`<p class="hint" style="margin:8px 0 0">Rates are before GST${c.incl?'; the prices you entered included GST':''}.</p>`:''}
   <div class="kpis" style="margin-top:14px">${k.join('')}</div>
   ${q.notes?`<p class="sub" style="margin:12px 0 0"><b>Notes</b><br>${esc(q.notes).replace(/\n/g,'<br>')}</p>`:''}
   ${q.terms?`<p class="sub" style="margin:12px 0 0"><b>Terms &amp; conditions</b><br>${esc(q.terms).replace(/\n/g,'<br>')}</p>`:''}</div>
@@ -1531,16 +1535,16 @@ async function pdfQuote(q){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=
  text('QUOTATION FOR',MX,y,{size:8,bold:true,color:'#6a6e74'});y+=15;text(q.cust,MX,y,{size:12,bold:true});y+=14;
  for(const l of [q.phone,...wrap(q.addr||'',320,9)].filter(Boolean)){text(l,MX,y,{size:9,color:'#44484f'});y+=12}
  y+=14;
- const hasG=c.byRate.length>0,tw=515,cols=hasG?[{w:22,h:'#'},{w:207,h:'Description'},{w:36,h:'Qty',al:'r'},{w:76,h:'Rate (INR)',al:'r'},{w:40,h:'GST %',al:'r'},{w:62,h:'GST (INR)',al:'r'},{w:72,h:'Amount (INR)',al:'r'}]:[{w:26,h:'#'},{w:259,h:'Description'},{w:50,h:'Qty',al:'r'},{w:90,h:'Rate (INR)',al:'r'},{w:90,h:'Amount (INR)',al:'r'}];
+ const hasG=c.byRate.length>0,tw=515,cols=hasG?[{w:22,h:'#'},{w:207,h:'Description'},{w:36,h:'Qty',al:'r'},{w:76,h:'Rate (INR)',al:'r'},{w:40,h:'GST %',al:'r'},{w:62,h:'GST (INR)',al:'r'},{w:72,h:'Total (INR)',al:'r'}]:[{w:26,h:'#'},{w:259,h:'Description'},{w:50,h:'Qty',al:'r'},{w:90,h:'Rate (INR)',al:'r'},{w:90,h:'Amount (INR)',al:'r'}];
  const head=()=>{rect(MX,y,tw,19,'#e3f1ef');let cx=MX;for(const k of cols){text(k.h,k.al==='r'?cx+k.w-6:cx+6,y+13,{size:8.5,bold:true,align:k.al==='r'?'right':undefined});cx+=k.w}y+=19};
  room(60);head();
  c.items.forEach((i,n)=>{const lines=wrap(i.name||'Item',cols[1].w-12,9),h=lines.length*12+8;if(y+h>H-56){room(h+30);head()}
-  const vals=hasG?[String(n+1),null,String(i.qty),nm(+i.price||0),i.rate>0?i.rate+'%':'-',i.rate>0?nm(i.gst0):'-',nm(i.amt)]:[String(n+1),null,String(i.qty),nm(+i.price||0),nm(i.amt)];
+  const vals=hasG?[String(n+1),null,String(i.qty),nm(i.rateEx),i.rate>0?i.rate+'%':'-',i.rate>0?nm(i.gst0):'-',nm(i.tot)]:[String(n+1),null,String(i.qty),nm(+i.price||0),nm(i.amt)];
   let cx=MX;vals.forEach((v,k)=>{const col=cols[k];if(k===1)lines.forEach((l,j)=>text(l,cx+6,y+14+j*12,{size:9}));else if(k===0)text(v,cx+6,y+14,{size:9,color:'#6a6e74'});else text(v,cx+col.w-6,y+14,{size:9,align:'right'});cx+=col.w});y+=h;hl(y,MX,MX+tw)});
- const tl=[['Subtotal'+(c.incl&&hasG?' (incl. GST)':''),nm(c.sub)],...(q.xc||[]).map(x=>[x.label,nm(+x.amount||0)]),...(c.disc>0?[['Discount','- '+nm(c.disc)]]:[]),...(!c.incl?c.byRate.map(g=>['GST '+g.rate+'%',nm(g.gst)]):[])];
- const memo=c.incl&&hasG?[['Taxable value',nm(c.taxable)],...c.byRate.map(g=>['GST '+g.rate+'% (included)',nm(g.gst)])]:[];
+ const tl=hasG?[['Subtotal (excl. GST)',nm(c.exSub)],...c.exCh.map(x=>[x.label,nm(x.ex)]),...(c.exDisc>0?[['Discount','- '+nm(c.exDisc)]]:[]),...c.byRate.map(g=>['GST '+g.rate+'%',nm(g.gst)])]:[['Subtotal',nm(c.sub)],...(q.xc||[]).map(x=>[x.label,nm(+x.amount||0)]),...(c.disc>0?[['Discount','- '+nm(c.disc)]]:[])];
+ const memo=[];
  room(tl.length*16+memo.length*13+60);y+=10;const lx=MX+tw-230;
- if(hasG)text(c.incl?'All prices include GST.':'GST is added on top of the prices shown.',MX,y+4,{size:8,color:'#6a6e74'});
+ if(hasG)text('Rates are before GST.',MX,y+4,{size:8,color:'#6a6e74'});
  for(const [k,v] of tl){text(k,lx,y+4,{size:9,color:'#44484f'});text(v,MX+tw-6,y+4,{size:9,align:'right'});y+=16}
  y+=2;rect(lx-8,y-8,238,24,'#e3f1ef');text('Total (INR)',lx,y+8,{size:10,bold:true});text(nm(c.total),MX+tw-6,y+8,{size:11,bold:true,align:'right'});y+=30;
  for(const [k,v] of memo){text(k,lx,y+4,{size:8.5,color:'#6a6e74'});text(v,MX+tw-6,y+4,{size:8.5,color:'#6a6e74',align:'right'});y+=13}

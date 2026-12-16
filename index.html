@@ -492,6 +492,7 @@ const atag=id=>`<span class="atag" style="--c:${accColor(id)}">${esc(accName(id)
 function splitBreak(t){const sp=Array.isArray(t.splits)?t.splits.filter(x=>+x.amount):[];if(sp.length<2)return null;
  return sp.map(x=>x.mode==='Set-Off'?`<div class="splb"><span class="tag">Set-Off</span><b class="num">${money(+x.amount)}</b></div>`:`<div class="splb">${atag(x.acc)}<b class="num">${money(+x.amount)}</b>${x.mode&&x.mode!=='Cash'&&M().accounts?.[x.acc]?.kind!=='cash'?`<span class="sub">${esc(x.mode)}</span>`:''}</div>`).join('')}
 const apill=(id,v)=>`<span class="atag apill" style="--c:${accColor(id)}">${esc(accName(id))}<b class="num ${v<0?'out':''}">${f2.format(v)}</b></span>`;
+const binQuotes=()=>quoteList(true).filter(q=>q.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
 const binItems=()=>Object.values(S.txns).filter(t=>t.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)||sortTx(a,b));
 const partyList=()=>Object.entries(M().parties||{}).filter(([,p])=>p&&!p.deleted).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name)));
 const partyName=id=>M().parties?.[id]?.name||'';
@@ -618,7 +619,7 @@ const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const ROUTES=[['home','Dashboard'],['daybook','Day Book'],['quotes','Quotations'],['dues','Dues'],['parties','Parties'],['accounts','Accounts'],['reports','Reports'],['bin','Bin'],['tools','Settings']];
 const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'home'};
 function shell(){const r=route();
- $('#nav').innerHTML=ROUTES.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${svg(k)}${l}${k==='bin'&&binItems().length?`<span class="cnt">${binItems().length}</span>`:''}</a>`).join('');
+ $('#nav').innerHTML=ROUTES.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${svg(k)}${l}${k==='bin'&&binItems().length+binQuotes().length?`<span class="cnt">${binItems().length+binQuotes().length}</span>`:''}</a>`).join('');
  $('#bnav').innerHTML=[['home','Home'],['daybook','Day Book'],['dues','Dues'],['parties','Parties']].map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${svg(k)}${l}</a>`).join('')+`<button data-act="openSide">${svg('menu')}More</button>`;
  $('#shopName').textContent=M().shop||'CounterTrack';
  const lg=M().logo,el=$('#logo');
@@ -888,12 +889,12 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
  <div class="card"><div class="card-h"><h2>Monthly · ${yr}</h2><button class="btn sm" data-act="exportReport" data-sec="mon">Export</button></div><div class="tw"><table><thead><tr><th>Month</th><th class="n">Sales</th><th class="n">Gross profit</th><th class="n">Other income</th><th class="n">Expenses</th><th class="n">Net profit</th></tr></thead><tbody>${mrows}</tbody></table></div></div>`;}
 
 /* ---------- Bin ---------- */
-function vBin(){const items=binItems();
- return`<div class="top"><h1>Bin</h1>${items.length?`<button class="btn dng big2" data-act="emptyBin">Empty Bin (${items.length})</button>`:''}</div>
+function vBin(){const items=binItems(),bq=binQuotes(),tot=items.length+bq.length;
+ return`<div class="top"><h1>Bin</h1>${tot?`<button class="btn dng big2" data-act="emptyBin">Empty Bin (${tot})</button>`:''}</div>
  <div class="card"><div class="card-h"><h2>Deleted entries</h2><span class="sub">Not counted in balances, dues or reports</span></div>
- ${items.length?`<div class="tw"><table class="mc mac"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">Amount</th><th></th></tr></thead><tbody>${items.map(t=>`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}${t.deletedAt?`<div>deleted ${fmtDate(iso(new Date(t.deletedAt)))}</div>`:''}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'?'':(splitBreak(t)||atag(t.acc))}</td><td class="n">${money(t.amount)}</td><td class="acts"><button class="btn sm" data-act="undel" data-id="${esc(t.id)}">Restore</button><button class="btn sm ghost danger" data-act="purge" data-id="${esc(t.id)}">Delete forever</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">The Bin is empty. Deleted entries wait here until you restore them or empty the Bin.</div>`}
- </div>`;}
-function emptyBinNow(){const by={};for(const t of binItems()){(by[t._b]=by[t._b]||{})[t.id]=null}for(const [b,pt] of Object.entries(by))writeDoc(b,{txns:pt});toast('Bin emptied')}
+ ${items.length?`<div class="tw"><table class="mc mac"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">Amount</th><th></th></tr></thead><tbody>${items.map(t=>`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}${t.deletedAt?`<div>deleted ${fmtDate(iso(new Date(t.deletedAt)))}</div>`:''}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'?'':(splitBreak(t)||atag(t.acc))}</td><td class="n">${money(t.amount)}</td><td class="acts"><button class="btn sm" data-act="undel" data-id="${esc(t.id)}">Restore</button><button class="btn sm ghost danger" data-act="purge" data-id="${esc(t.id)}">Delete forever</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${bq.length?'No deleted entries.':'The Bin is empty. Deleted entries and quotations wait here until you restore them or empty the Bin.'}</div>`}
+ </div>${bq.length?`<div class="card"><div class="card-h"><h2>Deleted quotations</h2></div><div class="tw"><table class="mc mac"><thead><tr><th>Date</th><th>No.</th><th>Customer</th><th></th></tr></thead><tbody>${bq.map(q=>`<tr><td class="sub" style="white-space:nowrap">${fmtDate(q.date)}${q.deletedAt?`<div>deleted ${fmtDate(iso(new Date(q.deletedAt)))}</div>`:''}</td><td>${esc(q.no)}</td><td>${esc(q.cust)}</td><td class="acts"><button class="btn sm" data-act="qundel" data-id="${esc(q.id)}">Restore</button><button class="btn sm ghost danger" data-act="qpurge" data-id="${esc(q.id)}">Delete forever</button></td></tr>`).join('')}</tbody></table></div></div>`:''}`;}
+function emptyBinNow(){const by={};for(const t of binItems()){(by[t._b]=by[t._b]||{})[t.id]=null}for(const [b,pt] of Object.entries(by))writeDoc(b,{txns:pt});const qb={};for(const q of binQuotes()){(qb[q._b]=qb[q._b]||{})[q.id]=null}for(const [b,pt] of Object.entries(qb))writeDoc(b,{q:pt});toast('Bin emptied')}
 function swatches(name,cur,mode){const sel=PAL.includes(cur)?cur:'';
  return`<div class="sw" data-mode="${mode}">${(mode==='app'?ACCENTS.map(x=>x[1]):PAL).map(c=>`<button type="button" class="swb ${c.toLowerCase()===String(cur).toLowerCase()?'on':''}" style="--c:${c}" data-act="${mode==='app'?'setAccent':'swpick'}" data-c="${c}" title="${mode==='app'?(ACCENTS.find(x=>x[1]===c)||[c])[0]:c}" aria-label="Colour ${c}"></button>`).join('')}
  ${mode==='form'?`<input type="hidden" name="${name}" value="${cur}">`:''}</div>`}
@@ -1396,7 +1397,7 @@ function delTxn(id){const t=S.txns[id];if(!t)return;patchTxn(t,{deleted:true,del
 const QST=[['draft','Draft'],['sent','Sent'],['accepted','Accepted'],['declined','Declined']];
 const QTERMS='1. Prices are valid until the date shown above.\n2. Payment: 100% advance or on delivery.\n3. Warranty as per the manufacturer’s terms.';
 const qBucket=d=>'qt-'+String(d).slice(0,4);
-function quoteList(){const o=[];for(const [id,d] of Object.entries(S.docs)){if(!/^qt-\d{4}$/.test(id)||!d||!d.q)continue;for(const [k,q] of Object.entries(d.q))if(q&&q.date)o.push({...q,id:k,_b:id})}return o.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0))}
+function quoteList(all){const o=[];for(const [id,d] of Object.entries(S.docs)){if(!/^qt-\d{4}$/.test(id)||!d||!d.q)continue;for(const [k,q] of Object.entries(d.q))if(q&&q.date&&(all||!q.deleted))o.push({...q,id:k,_b:id})}return o.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0))}
 function quoteCalc(q){const dr=+q.tax>0?+q.tax:0,incl=!!q.incl;
  const items=(q.items||[]).map(i=>{const gs=i.gst===''||i.gst==null?NaN:+i.gst,rate=isFinite(gs)&&gs>=0?gs:dr,amt=r2((+i.qty||1)*(+i.price||0)),k=1+(incl?rate/100:0),exRaw=amt/k,ex=r2(exRaw),gst0=r2(incl?amt-exRaw:amt*rate/100);
   return{...i,rate,amt,ex,gst0,rateEx:r2((+i.price||0)/k),tot:incl?amt:r2(ex+gst0)}});
@@ -1409,7 +1410,7 @@ function quoteCalc(q){const dr=+q.tax>0?+q.tax:0,incl=!!q.incl;
  const pre=r2((incl?gross:gross+gst)+xs),total=r2(pre-disc),taxable=incl?r2(gross-gst):gross;
  const exCh=xcl.map(x=>({label:x.label,ex:r2(+x.amount)})),exSub=r2(items.reduce((a,i)=>a+i.ex,0));
  return{items,sub,xs,disc,incl,base:r2(pre-disc),taxPct:dr,tax:gst,gst,taxable,byRate,pre,total,exSub,exCh,exDisc:0}}
-function quoteNo(){const pre=M().qPre||'QT-';let m=0;for(const q of quoteList()){const x=String(q.no||'').match(/(\d+)\s*$/);if(x&&String(q.no).startsWith(pre))m=Math.max(m,+x[1])}return pre+String(m+1).padStart(4,'0')}
+function quoteNo(){const pre=M().qPre||'QT-';let m=0;for(const q of quoteList(true)){const x=String(q.no||'').match(/(\d+)\s*$/);if(x&&String(q.no).startsWith(pre))m=Math.max(m,+x[1])}return pre+String(m+1).padStart(4,'0')}
 const qExpired=q=>(q.status==='draft'||q.status==='sent')&&q.valid&&q.valid<today();
 function vQuotes(){const all=quoteList(),qq=(S.ui.qq||'').trim().toLowerCase(),st=S.ui.qst||'';
  const rows=all.filter(q=>(!st||(st==='expired'?qExpired(q):q.status===st))&&(!qq||(q.no+' '+q.cust+' '+(q.phone||'')).toLowerCase().includes(qq)));
@@ -1590,7 +1591,9 @@ const ACT={
  qitemDel:d=>{if(!Q)return;readQuote();Q.e.items.splice(+d.i,1);drawQuote()},
  qxAdd:d=>{if(!Q)return;readQuote();Q.e.xc.push({label:(d&&d.label)||'',amount:''});drawQuote();setTimeout(()=>{const r=document.querySelectorAll('#qf [data-qx=amount]');r[r.length-1]?.focus()},40)},
  qxDel:d=>{if(!Q)return;readQuote();Q.e.xc.splice(+d.i,1);drawQuote()},
- qdel:d=>{const q=quoteList().find(x=>x.id===d.id);if(!q)return;confirmModal('Delete quotation',`Delete quotation <b>${esc(q.no)}</b> for <b>${esc(q.cust)}</b>? This can’t be undone.`,'Delete',()=>{writeDoc(q._b,{q:{[q.id]:null}});toast('Quotation deleted')})},
+ qdel:d=>{const q=quoteList().find(x=>x.id===d.id);if(!q)return;confirmModal('Delete quotation',`Delete quotation <b>${esc(q.no)}</b> for <b>${esc(q.cust)}</b>? It moves to the Bin, where you can restore it.`,'Delete',()=>{writeDoc(q._b,{q:{[q.id]:{deleted:true,deletedAt:Date.now()}}});closeModal();render();toast('Quotation moved to Bin',()=>{writeDoc(q._b,{q:{[q.id]:{deleted:null,deletedAt:null}}});render()})})},
+ qundel:d=>{const q=binQuotes().find(x=>x.id===d.id);if(!q)return;writeDoc(q._b,{q:{[q.id]:{deleted:null,deletedAt:null}}});toast('Quotation restored');render()},
+ qpurge:d=>{const q=binQuotes().find(x=>x.id===d.id);if(q)confirmModal('Delete forever?',`This permanently deletes quotation <b>${esc(q.no)}</b>. It can’t be restored.`,'Delete forever',()=>{writeDoc(q._b,{q:{[q.id]:null}});toast('Quotation deleted permanently')})},
  qdelFromModal:()=>{if(!Q||!Q.orig)return;const o=Q.orig;closeModal();ACT.qdel({id:o.id})},
  new:d=>{if(!S.docs.meta)return;closeSide();openEntry(null,{type:d.type,party:d.party,amount:d.amount?r2(+d.amount):''})},
  edit:d=>{const t=S.txns[d.id];if(t)openEntry(t)},
@@ -1598,7 +1601,7 @@ const ACT={
  delFromModal:()=>{const id=F.orig.id;closeModal();askDelTxn(id)},
  undel:d=>{patchTxn(S.txns[d.id],{deleted:false,deletedAt:null});toast('Entry restored');render()},
  purge:d=>{const t=S.txns[d.id];if(t)confirmModal('Delete forever?',`This permanently deletes the ${esc(TYPES[t.type]?.label||'')} entry of <b>${money(t.amount)}</b>. It can’t be restored.`,'Delete forever',()=>{writeDoc(t._b,{txns:{[t.id]:null}});toast('Entry deleted permanently')})},
- emptyBin:()=>{const n=binItems().length;if(n)confirmModal('Empty Bin?',`This permanently deletes all <b>${n}</b> entr${n===1?'y':'ies'} in the Bin. This can’t be undone.`,'Empty Bin',emptyBinNow)},
+ emptyBin:()=>{const e=binItems().length,qn=binQuotes().length,n=e+qn;if(n)confirmModal('Empty Bin?',`This permanently deletes all <b>${n}</b> item${n===1?'':'s'} in the Bin. This can’t be undone.`,'Empty Bin',emptyBinNow)},
  dpre:d=>{if(d.p==='custom')S.ui.dCustom=true;else{S.ui.dFrom=d.a;S.ui.dTo=d.b;S.ui.dCustom=false}render()},
  swpick:(d,b)=>{const w=b.closest('.sw');w.querySelector('input[type=hidden]').value=d.c;const cp=w.querySelector('input[type=color]');if(cp)cp.value=d.c;w.querySelectorAll('.swb').forEach(x=>x.classList.toggle('on',x===b))},
  setAccent:d=>{writeDoc('meta',{accent:d.c});applyTheme();render()},

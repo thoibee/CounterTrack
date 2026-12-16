@@ -1317,8 +1317,8 @@ function partySheets(x){const L=x.L,dc=b=>b>0.004?'Dr':b<-0.004?'Cr':'';
 const nf2=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 /* --- pdf --- */
 async function pdfLogo(){const lg=M().logo;if(!lg||!/^data:image\//.test(lg))return null;
- try{const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=lg});const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.drawImage(im,0,0,128,128);
-  const b=atob(c.toDataURL('image/jpeg',.9).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return{bytes:u,w:128,h:128}}catch(e){return null}}
+ try{const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=lg});const n=Math.max(64,Math.min(512,im.naturalWidth||128)),c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(im,0,0,n,n);
+  const b=atob(c.toDataURL('image/jpeg',.95).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return{bytes:u,w:n,h:n}}catch(e){return null}}
 async function pdfMake(x,build){const W=842,H=595,MX=36,pages=[];let cs=null;const imgs=[];
  const mc=document.createElement('canvas').getContext('2d');const sw=(t,z,b)=>{mc.font=`${b?'bold ':''}${z}px Arial, Helvetica, sans-serif`;return mc.measureText(t).width};
  const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);
@@ -1651,7 +1651,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ui.dd){S.ui.dd=nu
  const tag=(e.target.tagName||'').toLowerCase();if(e.key==='n'&&!e.ctrlKey&&!e.metaKey&&!['input','select','textarea'].includes(tag)&&!$('#modal').innerHTML&&S.docs.meta){e.preventDefault();route()==='quotes'?openQuote():openEntry(null)}});
 $('#logoIn').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
  const url=URL.createObjectURL(file),im=new Image();
- im.onload=()=>{const sq=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=128;c.getContext('2d').drawImage(im,(im.width-sq)/2,(im.height-sq)/2,sq,sq,0,0,128,128);URL.revokeObjectURL(url);writeDoc('meta',{logo:c.toDataURL('image/png')});toast('Logo updated');render()};
+ im.onload=()=>{const sq=Math.min(im.width,im.height),mk=n=>{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,(im.width-sq)/2,(im.height-sq)/2,sq,sq,0,0,n,n);return c.toDataURL('image/png')};let n=Math.min(512,sq),d=mk(n);while(d.length>350000&&n>128){n=Math.round(n*.75);d=mk(n)}URL.revokeObjectURL(url);writeDoc('meta',{logo:d});toast('Logo updated');render()};
  im.onerror=()=>{URL.revokeObjectURL(url);toast('Couldn’t read that image.')};im.src=url});
 $('#fileIn').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
  let j;try{j=JSON.parse(await file.text())}catch(x){toast('That file isn’t a valid backup.');return}

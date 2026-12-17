@@ -1723,7 +1723,7 @@ function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const
   <div class="kpis" style="margin-top:14px">${k.join('')}</div>
   ${q.notes?`<p class="sub" style="margin:12px 0 0"><b>Notes</b><br>${esc(q.notes).replace(/\n/g,'<br>')}</p>`:''}
   ${q.terms?`<p class="sub" style="margin:12px 0 0"><b>Terms &amp; conditions</b><br>${esc(q.terms).replace(/\n/g,'<br>')}</p>`:''}</div>
- <footer><button class="btn ghost danger icb" data-act="qdel" data-id="${esc(q.id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button><button class="btn" data-act="qpdf" data-id="${esc(q.id)}">Download PDF</button><button class="btn pri" data-act="qedit" data-id="${esc(q.id)}">Edit</button></footer></div></div>`}
+ <footer><button class="btn ghost danger icb" data-act="qdel" data-id="${esc(q.id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button><button class="btn" data-act="qshare" data-id="${esc(q.id)}">Bill PDF</button><button class="btn pri" data-act="qedit" data-id="${esc(q.id)}">Edit</button></footer></div></div>`}
 function quoteSettings(){const m=M();
  formModal('Quotation details',`<div class="g2"><label class="fld"><span>Prices usually typed</span><select name="incl"><option value="1" ${(m.qIncl??true)?'selected':''}>Including GST</option><option value="0" ${(m.qIncl??true)?'':'selected'}>Excluding GST</option></select></label><label class="fld"><span>Default GST %</span><input name="gst" inputmode="decimal" value="${esc(m.qGst??18)}"></label></div>${m.qHead?`<label class="fld"><span>Extra header lines</span><textarea name="head" rows="3">${esc(m.qHead)}</textarea></label>`:''}
  <label class="fld"><span>Quotation number prefix</span><input name="pre" value="${esc(m.qPre||'QT-')}" maxlength="12"></label><p class="hint">The next number is picked automatically, for example ${esc(m.qPre||'QT-')}0001.</p>
@@ -1777,9 +1777,10 @@ async function pdfQuote(q,K={title:'QUOTATION',no:'Quotation no.',to:'QUOTATION 
 function billData(t){const p=M().parties?.[t.party],xs=xcSum(t.xc),disc=+t.disc>0?+t.disc:0,amt=+t.amount||0,paid=(t.paid==null?amt:+t.paid)+(+t.adv||0),due=Math.max(0,r2(amt-paid));
  const items=(t.items||[]).length?t.items.map(i=>({name:i.name||'Item',qty:+i.qty||1,price:+i.price||0})):[{name:t.note||'Sale',qty:1,price:r2(amt-xs+disc)}];
  return{no:t.ref||'B-'+t.date.replace(/-/g,'').slice(2)+'-'+String(t.id).slice(-4).toUpperCase(),date:t.date,cust:p?.name||'Walk-in customer',phone:p?.phone||'',items,xc:t.xc||[],disc,notes:'Received: '+money(r2(amt-due))+(due?'. Balance due: '+money(due):'. Paid in full.'),amt,due}}
+async function sharePdf(name,b){const file=new File([b],name,{type:'application/pdf'});if(!S.dl&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}offerFile(name,b)}
 async function billPdf(id){const t=S.txns[id];if(!t)return;try{const d=billData(t),b=await pdfQuote(d,{title:'BILL',no:'Bill no.',to:'BILL TO',word:'Bill'}),name=('Bill-'+d.no+'-'+d.cust).replace(/[^A-Za-z0-9._-]+/g,'-').slice(0,80)+'.pdf';
-  const file=new File([b],name,{type:'application/pdf'});if(!S.dl&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}offerFile(name,b)}catch(e){toast('Couldn’t make the bill.')}}
-async function quotePdf(id){const q=quoteList().find(x=>x.id===id);if(!q)return;try{const b=await pdfQuote(q);offerFile(('Quotation-'+q.no+'-'+q.cust).replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,80)+'.pdf',b)}catch(e){toast('Couldn’t make the PDF.')}}
+  await sharePdf(name,b)}catch(e){toast('Couldn’t make the bill.')}}
+async function quotePdf(id,share){const q=quoteList().find(x=>x.id===id);if(!q)return;try{const b=await pdfQuote(q);(share?sharePdf:offerFile)(('Quotation-'+q.no+'-'+q.cust).replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,80)+'.pdf',b)}catch(e){toast('Couldn’t make the PDF.')}}
 function quoteDup(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const n='q'+uid(),t=today(),b=qBucket(t),body={...q};delete body._b;delete body.id;
  Object.assign(body,{no:quoteNo(),date:t,valid:q.valid?addDays(t,Math.max(1,Math.round((new Date(q.valid)-new Date(q.date))/864e5))):'',status:'draft',ts:Date.now(),deleted:false});
  body.disc=body.disc??null;body.tax=body.tax??null;body.xc=body.xc??null;writeDoc(b,{q:{[n]:body}});toast('Copied as '+body.no);}
@@ -1793,6 +1794,7 @@ const ACT={
   itemDel:d=>{if(!F||!Array.isArray(F.e.items))return;F.e.items.splice(+d.i,1);drawEntry(true)},
  detail:d=>{itemDetailModal(d.id)},
  billPdf:d=>billPdf(d.id),
+ qshare:d=>quotePdf(d.id,true),
  pg:d=>{S.ui.pg=(S.ui.pg||1)+ +d.d;render()},
  catOpen:d=>{if(!d.id)return;S.ui.cat=d.id;S.ui.bPre='custom';S.ui.from=S.ui.rFrom;S.ui.to=S.ui.rTo;location.hash='daybook'},
  chSize:d=>{const c=chartPrefs();c.size[d.id]=c.size[d.id]==='full'?'half':'full';saveCharts();render()},

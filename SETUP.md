@@ -161,6 +161,17 @@ If you don't need it, leave it off: email + Google cover most shops.
 - **Live sync** uses the `ledger_docs` table in your Supabase project (already created; the SQL is in `supabase-schema.sql` if you ever need to recreate it). Each entry is saved to your account as you enter it and shows up on your other signed-in devices within seconds. Changes made offline are queued and sent when you are back online.
 - **Automatic Google Drive backup** needs the Google Client ID (Step 3). Press **Back up now** once in Settings to allow it; after that your ledger is saved to Drive about a minute after each change.
 
+## Staying connected to Google Drive (no repeat pop-ups)
+
+The `drive-token` Edge Function (`supabase/functions/drive-token`) keeps the Drive permission with your account. To switch it on:
+
+1. **Google Cloud Console → APIs & Services → Credentials** → open the Web OAuth client → add a **client secret** (or copy the existing one).
+2. **Supabase → Edge Functions → Secrets** → add `GOOGLE_CLIENT_SECRET`. Never put it in `config.js` or this repository.
+3. On the Google **OAuth consent screen**, the publishing status should be **In production** (in *Testing* the permission ends after 7 days).
+4. In the app: **Settings → Back up now** once (twice if it asks).
+
+Until the secret is added, the app works the old way.
+
 ## Keeping the free database awake
 
 `.github/workflows/keep-supabase-awake.yml` pings the database every Monday and Thursday so Supabase's free plan never pauses it for inactivity. Check the Actions tab on GitHub now and then to confirm it is running.

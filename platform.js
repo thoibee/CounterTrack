@@ -257,8 +257,53 @@
   /* ---------- Settings: Google Drive backup ---------- */
   let tok = null, tokExp = 0, busy = false;
   const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
-  function token(silent) {
-    if (tok && Date.now() < tokExp - 60000) return Promise.resolve(tok);
+  /* The "drive-token" Edge Function keeps a long-lasting Google permission for the signed-in account.
+     server: 'yes' connected · 'no' needs connecting once · 'off' not set up (use the browser-only way) */
+  let server = '';
+  const keep = r => { tok = r.access_token; tokExp = Date.now() + (+r.expires_in || 3600) * 1000; return tok; };
+  async function ask(body) {
+    const { data, error } = await sb.functions.invoke('drive-token', { body });
+    if (error) { let m = ''; try { m = (await error.context.json()).error; } catch (e) { } throw new Error(m || 'couldn’t reach your account. Check your connection.'); }
+    server = data.configured === false ? 'off' : data.connected ? 'yes' : 'no';
+    return data;
+  }
+  async function checkDrive() {
+    if (!sb || !driveOn) return;
+    try { await ask({ action: 'status' }); if (!uiBusy() && location.hash === '#tools') render(); } catch (e) { }
+  }
+  function connect() { // must open the Google window straight from the tap, so nothing is awaited before it
+    return new Promise((res, rej) => {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) return rej(new Error('Google services didn’t load. Check your connection and try again.'));
+      google.accounts.oauth2.initCodeClient({
+        client_id: C.GOOGLE_CLIENT_ID, scope: SCOPE, ux_mode: 'popup',
+        ...(user && user.email ? { login_hint: user.email } : {}),
+        callback: async r => {
+          try {
+            if (r.error) throw new Error(r.error_description || r.error);
+            const d = await ask({ action: 'connect', code: r.code });
+            if (d.retry) throw new Error('almost done. Tap “Back up now” once more to finish connecting.');
+            res(keep(d));
+          } catch (e) { rej(e); }
+        },
+        error_callback: e => rej(Object.assign(new Error('cancelled'), { cancelled: true, type: e && e.type }))
+      }).requestCode();
+    });
+  }
+  async function token(silent) {
+    if (tok && Date.now() < tokExp - 60000) return tok;
+    if (sb && user) {
+      if (server === 'no' && !silent) return connect();
+      if (server !== 'off') {
+        try {
+          const d = await ask({ action: 'token' });
+          if (d.access_token) return keep(d);
+          if (server === 'no') { if (silent) throw new Error('needs-reconnect'); throw new Error('tap “Back up now” again to connect Google.'); }
+        } catch (e) { if (silent || server) throw e; }
+      }
+    }
+    return browserToken(silent);
+  }
+  function browserToken(silent) {
     return new Promise((res, rej) => {
       if (!window.google || !google.accounts || !google.accounts.oauth2) return rej(new Error('Google services didn’t load. Check your connection and try again.'));
       const to = silent ? setTimeout(() => rej(new Error('needs-reconnect')), 12000) : 0;
@@ -418,6 +463,7 @@
     catch (e) { setSync('off'); }
   }
   function startLive() {
+    checkDrive();
     loadQ(); setSync(SYNC.q.length ? 'busy' : 'on'); flush();
     try {
       SYNC.ch = sb.channel('ct-' + user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'ledger_docs', filter: 'user_id=eq.' + user.id }, p => {
@@ -459,7 +505,7 @@
     if (driveOn) {
       let last = ''; try { last = localStorage.getItem('pcledger.driveLast') || ''; } catch (e) { }
       h += `<div class="card pad" style="margin-bottom:16px"><h2 style="margin-bottom:6px">Google Drive backup</h2>
-        <p class="sub" style="margin-top:0">${last ? 'Last backup: <b>' + E(fmtWhen(last)) + '</b>' : 'No backup made yet.'} · Automatic backup: <b>${autoOn() ? 'On' : 'Off'}</b>${autoOn() && lsGet('pcledger.driveErr') === '1' ? ' <span style="color:var(--bad,#c0392b)">— needs reconnecting, tap “Back up now”</span>' : ''}</p>
+        <p class="sub" style="margin-top:0">${last ? 'Last backup: <b>' + E(fmtWhen(last)) + '</b>' : 'No backup made yet.'} · Automatic backup: <b>${autoOn() ? 'On' : 'Off'}</b>${server === 'no' ? ' · Tap “Back up now” once to stay connected' : ''}${autoOn() && lsGet('pcledger.driveErr') === '1' ? ' <span style="color:var(--bad,#c0392b)">— needs reconnecting, tap “Back up now”</span>' : ''}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="driveBackupNow">Back up now</button><button class="btn" data-act="driveAuto">${autoOn() ? 'Turn off automatic backup' : 'Turn on automatic backup'}</button><button class="btn" data-act="driveRestore">Restore from Drive</button></div>
         <p class="hint" style="margin:8px 0 0">With automatic backup on, your ledger is saved to Google Drive about a minute after each change. Backups live in a private folder only this app can see. One file per day; the last ${Math.max(1, +C.DRIVE_KEEP_BACKUPS || 30)} days are kept.</p></div>`;
     }

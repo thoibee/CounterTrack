@@ -1212,7 +1212,7 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  <header><h2>${F.edit?'Edit entry':'New entry'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
   ${e.type==='adjust'?`<p class="sub">Balance adjustment on ${esc(accName(e.acc))}. Use a minus sign to reduce the balance.</p>`:`<label class="fld"><span>Entry type</span><select aria-label="Entry type" data-act-change="etype">${ENTRY_TYPES.map(k=>`<option value="${k}" ${e.type===k?'selected':''}>${TYPES[k].label}</option>`).join('')}${F.edit?'':'<option value="quote">Quotation</option>'}</select></label>`}
-  <div class="g2"><label class="fld"><span>${e.type==='receipt'||e.type==='payment'||e.type==='advance'?'Payment date':'Date'}</span><input type="date" name="date" value="${esc(e.date)}" required></label>
+  <div class="g2"><label class="fld"><span>${e.type==='receipt'||e.type==='payment'||e.type==='advance'?'Payment date':e.type==='olddue'?'Date (optional, leave empty if not known)':'Date'}</span><input type="date" name="date" value="${esc(e.date)}" ${e.type==='olddue'?'':'required'}></label>
   ${T.party?partyLbl:catHdr?catLbl:`<label class="fld"><span>Amount (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(amt)}" placeholder="0" autofocus></label>`}</div>
   ${spl&&!T.credit?`<input type="hidden" name="amount" value="${esc(amt)}">`:''}
   ${e.type==='sale'?itemBlock(e)+xcBlock(e):''}
@@ -1354,7 +1354,7 @@ function f_has_disc(r){return r.disc!==undefined&&(F.e.type==='sale'||F.e.type==
 function saveEntry(next){const e=F.e,T=TYPES[e.type],r=readEntry(),err=m=>{$('#ferr').textContent=m;return false};
  if(T.credit&&Array.isArray(e.splits)&&!splitsClean(e.splits)&&e.splits.every(x=>!(+x.amount)))e.splits=null;
  if(Array.isArray(e.splits)&&!splitsClean(e.splits))return err(e.splits.length>1?'Enter an amount for each payment row.':'Enter an amount.');
- if(!r.date)return err('Pick a date.');
+ if(!r.date){if(e.type==='olddue')r.date=today();else return err('Pick a date.')}
  if(!isFinite(r.amount)||(e.type!=='adjust'&&r.amount<=0)||r.amount===0)return err('Enter an amount.');
  let xcl=null;if(e.type==='sale'&&Array.isArray(e.xc)){for(const x of e.xc){const v=String(x.amount??'').trim();if(v!==''&&(!isFinite(num(v))||num(v)<0))return err('Charge amounts must be numbers.')}xcl=xcClean(e.xc)}
  if(xcl)r.amount=r2(r.amount+xcSum(xcl));

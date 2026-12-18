@@ -283,7 +283,7 @@ tfoot td{background:color-mix(in srgb,var(--sunk) 80%,transparent);border-top:1p
 .q-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media (max-width:600px){.q-g3{grid-template-columns:1fr 1fr}}
 .qtot{margin:2px 0 12px;font-size:13.5px;color:var(--muted)}.qtot b{color:var(--ink);font-size:15px}
 @media (max-width:600px){.q-row{grid-template-columns:minmax(0,1fr) 44px 74px 46px 34px}.q-row .q-amt,.q-cols span:nth-child(5){display:none}}
-.hint:empty{display:none}.disc-l{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}#discIn{width:110px;text-align:right}
+.hint:empty{display:none} .rp-c{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0 12px}.rp-c label{display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}#rpT{width:100%;resize:vertical;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.disc-l{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}#discIn{width:110px;text-align:right}
 .advbox{padding:10px 12px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px;background:var(--soft)}.advbox .fld{margin:0}
 .chw .card-h{flex-wrap:nowrap;align-items:center}.chw .card-h h2{min-width:0;margin-right:auto}.chw .chx{flex-wrap:nowrap;flex-shrink:0}
 @media (max-width:1100px){.chw .card-h{flex-wrap:wrap}}
@@ -971,13 +971,57 @@ function accSummary(from,to){const open=accBalances(from),io={};for(const [id] o
  for(const t of live()){if(t.date<from||t.date>to)continue;for(const [ac,d] of eff(t).a)if(io[ac])d>0?io[ac][0]+=d:io[ac][1]-=d;if(t.type!=='transfer'){const f=flowIO(t);f>0?ti+=f:tot-=f}}
  const rows=accList().map(([id,a])=>({id,name:a.name,kind:a.kind,open:open[id],in:io[id][0],out:io[id][1],close:open[id]+io[id][0]-io[id][1]}));
  return{rows,ti,to:tot};}
+/* ---------- Daily report for the boss ---------- */
+const RP_SECS=[['in','Income by account'],['sales','Sales'],['profit','Profit'],['exp','Expenses'],['pur','Purchases'],['dues','Dues'],['bal','Closing balances'],['det','Sale-wise list']];
+const RP_DEF={in:1,sales:1,profit:1,exp:1,pur:1,dues:1,bal:1,det:0};
+function rpOn(){try{return Object.assign({},RP_DEF,JSON.parse(devGet('rpSecs')||'{}'))}catch(e){return{...RP_DEF}}}
+function dailyReport(d,on){
+ const rows=live().filter(t=>t.date===d),L=[],OF=ownerFundsId(),ln=(a,b)=>L.push(a+' - '+b),sec=t=>L.push('','*'+t+'*');
+ L.push('*'+new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}).toUpperCase()+'*');
+ if(!rows.length){L.push('','No entries on this day.')}
+ const sales=rows.filter(t=>t.type==='sale'),purs=rows.filter(t=>t.type==='purchase'),amt=t=>+t.amount||0,paidOf=t=>t.paid==null?amt(t):+t.paid;
+ if(on.in){sec('Income');const inc={};let tot=0;
+  for(const t of rows){if(t.type==='transfer'||t.type==='adjust'||(t.type==='income'&&t.cat&&t.cat===OF))continue;for(const [a,dl] of eff(t).a)if(dl>0){inc[a]=(inc[a]||0)+dl;tot+=dl}}
+  const ids=Object.keys(inc);if(!ids.length)L.push('Nothing received');else{accList(true).filter(([id])=>inc[id]).forEach(([id])=>ln(accName(id),money(inc[id])));ln('Total',money(tot))}}
+ if(on.sales){sec('Sales');if(!sales.length)L.push('No sales');else{const tot=sales.reduce((a,t)=>a+amt(t),0),got=sales.reduce((a,t)=>a+paidOf(t),0),adv=sales.reduce((a,t)=>a+(+t.adv||0),0),cr=r2(tot-got-adv);
+  ln('Bills',sales.length);ln('Sales value',money(tot));if(cr>0.004)ln('Given on credit',money(cr));if(adv>0)ln('Settled from advance',money(adv))}}
+ if(on.profit){sec('Profit');const r=pl(d,d);ln('Gross profit',money(r.gp));if(r.gpSales>0)ln('Margin',(Math.round(r.gp/r.gpSales*1000)/10)+'%');ln('Net profit (after expenses)',money(r.net));if(r.noCostN)L.push('_Cost not entered for '+r.noCostN+' bill'+(r.noCostN>1?'s':'')+', so profit is partial_')}
+ if(on.exp){sec('Expenses');const r=pl(d,d),ks=Object.entries(r.byCat);if(!ks.length)L.push('No expenses');else{ks.sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>ln(k==='_'?'Other':(catName(k)||'Other'),money(v)));ln('Total',money(r.expense))}}
+ if(on.pur){sec('Purchases and vendor payments');const pay=rows.filter(t=>t.type==='payment');if(!purs.length&&!pay.length)L.push('None');else{
+  if(purs.length){const tot=purs.reduce((a,t)=>a+amt(t),0),cr=r2(purs.reduce((a,t)=>a+amt(t)-paidOf(t)-(+t.adv||0),0));ln('Purchases ('+purs.length+')',money(tot));if(cr>0.004)ln('Bought on credit',money(cr))}
+  if(pay.length)ln('Paid to vendors',money(pay.reduce((a,t)=>a+amt(t),0)))}}
+ if(on.dues){sec('Dues');const rc=rows.filter(t=>t.type==='receipt'||t.type==='advance'),cr=sales.filter(t=>amt(t)-paidOf(t)-(+t.adv||0)>0.004);
+  const by=(a,f)=>{const m={};a.forEach(t=>{const n=partyName(t.party)||'Walk-in';m[n]=(m[n]||0)+f(t)});return Object.entries(m)};
+  if(rc.length){by(rc,amt).forEach(([n,v])=>ln('Received from '+n,money(v)))}else L.push('No dues received');
+  if(cr.length)by(cr,t=>r2(amt(t)-paidOf(t)-(+t.adv||0))).forEach(([n,v])=>ln('New credit to '+n,money(v)));
+  const pb={};for(const [id,p] of partyList())pb[id]=+p.opening||0;for(const t of live()){if(t.date>d)continue;for(const [pid,dl] of eff(t).p)if(pid in pb)pb[pid]+=dl}
+  let rec=0,pay=0;for(const [id,b] of Object.entries(pb)){const st=partyStatus(id,b);if(st.k==='receive')rec+=st.amt;else if(st.k==='pay')pay+=st.amt}
+  ln('Total to receive',money(rec));ln('Total to pay',money(pay));
+  if(d===today()){const od=duesBuckets().receive.filter(x=>x.due&&x.due<d).reduce((a,x)=>a+x.v,0);if(od>0.004)ln('Overdue to receive',money(od))}}
+ if(on.bal){sec('Closing balance');const sm=accSummary(d,d);sm.rows.forEach(r=>ln(r.name,money(r.close)));ln('Total',money(sm.rows.reduce((a,r)=>a+r.close,0)))}
+ if(on.det&&sales.length){sec('Sales list');sales.sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(t=>{const w=itemsText(t)||t.note||'Sale',p=partyName(t.party);L.push('• '+w+(p?' ('+p+')':'')+' - '+money(amt(t)))})}
+ return L.join('\n')}
+function reportModal(){const d0=S.ui.from===S.ui.to?S.ui.from:today(),on=rpOn();
+ $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><div class="modal" id="rpm"><header><h2>Send daily report</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
+ <div class="body"><div class="g2"><label class="fld"><span>Date</span><input type="date" id="rpD" value="${esc(d0)}"></label><label class="fld"><span>Boss’s WhatsApp number (optional)</span><input id="rpP" inputmode="tel" placeholder="10-digit number" value="${esc(M().bossPhone||'')}"></label></div>
+  <div class="rp-c">${RP_SECS.map(([k,l])=>`<label><input type="checkbox" data-rp="${k}" ${on[k]?'checked':''}>${l}</label>`).join('')}</div>
+  <label class="fld"><span>Message (you can edit it before sending)</span><textarea id="rpT" rows="14" spellcheck="false"></textarea></label>
+  <p class="hint">Ticking or unticking a section writes the message again. Leave the number empty to choose the chat yourself in WhatsApp.</p></div>
+ <footer><button type="button" class="btn" data-act="closeModal">Close</button><button type="button" class="btn" data-act="rpCopy">Copy</button><button type="button" class="btn pri" data-act="rpSend">Send on WhatsApp</button></footer></div></div>`;
+ const m=$('#rpm'),gen=()=>{const o={};m.querySelectorAll('[data-rp]').forEach(c=>o[c.dataset.rp]=c.checked);devSet('rpSecs',JSON.stringify(o));$('#rpT').value=dailyReport($('#rpD').value||d0,o)};
+ m.addEventListener('change',ev=>{const el=ev.target;if(el.id==='rpD'||el.dataset.rp!==undefined)gen();else if(el.id==='rpP'){const v=el.value.replace(/\D/g,'');if(v!==(M().bossPhone||''))writeDoc('meta',{bossPhone:v})}});
+ gen()}
+function rpCopy(){const t=$('#rpT').value;const done=()=>toast('Report copied');
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{$('#rpT').select();try{document.execCommand('copy')&&done()}catch(e){}});else{$('#rpT').select();try{document.execCommand('copy');done()}catch(e){toast('Select the text and copy it')}}}
+function rpSend(){const t=$('#rpT').value;let n=$('#rpP').value.replace(/\D/g,'');if(n!==(M().bossPhone||''))writeDoc('meta',{bossPhone:n});if(n.length===10)n='91'+n;
+ window.open('https://wa.me/'+(n.length>=10?n:'')+'?text='+encodeURIComponent(t),'_blank','noopener')}
 function vDaybook(){syncRange('book');const u=S.ui;const sm=accSummary(u.from,u.to);
  const ot=sm.rows.reduce((a,r)=>a+r.open,0),ct=sm.rows.reduce((a,r)=>a+r.close,0);
  const tot=dbTotals(dbRows());
  const tiles=sm.rows.map(r=>`<div class="card atile" style="--c:${accColor(r.id)}"><span><i></i>${esc(r.name)}</span><b class="num">${money(r.close)}</b><dl><div><dt>Opening</dt><dd>${money(r.open)}</dd></div><div><dt>In</dt><dd class="in">${money(r.in)}</dd></div><div><dt>Out</dt><dd class="out">${money(r.out)}</dd></div></dl></div>`).join('');
  const st=(l,v,sub,cls='')=>`<div class="card st"><span>${l}</span><b class="num ${cls}">${money(v)}</b><small>${sub}</small></div>`;
  const single=u.from===u.to,when=single?fmtDate(u.from):fmtDate(u.from)+' – '+fmtDate(u.to);
- return`<div class="dbk"><div class="crumb">${svg('daybook')}Day Book</div><div class="top"><h1>${u.bPre==='month'?new Date(u.to+'T00:00:00').toLocaleDateString('en-IN',{month:'long'})+` <em>${u.to.slice(0,4)}</em>`:when}</h1><button class="btn" data-act="export">Export</button><button class="btn pri newbtn" data-act="new">New entry</button></div>
+ return`<div class="dbk"><div class="crumb">${svg('daybook')}Day Book</div><div class="top"><h1>${u.bPre==='month'?new Date(u.to+'T00:00:00').toLocaleDateString('en-IN',{month:'long'})+` <em>${u.to.slice(0,4)}</em>`:when}</h1><button class="btn" data-act="rptSend">Send</button><button class="btn" data-act="export">Export</button><button class="btn pri newbtn" data-act="new">New entry</button></div>
  <div class="row4">${st('Money in',sm.ti,when,'in')}${st('Money out',sm.to,when,'out')}${st('Gross profit',tot.tp,when)}${st('Closing balance',ct,'Opened at '+money(ot))}</div>
  <div class="tiles">${tiles}</div>
  <div class="card">
@@ -1851,6 +1895,7 @@ const ACT={
  accView:d=>{S.ui.acc=d.id;S.ui.bPre='month';location.hash='daybook'},
  setBal:d=>setBal(d.id),
  export:()=>exportModal('book'),
+ rptSend:()=>reportModal(),rpCopy,rpSend,
  exportReport:d=>exportModal('report',d.sec),
  exportParty:d=>exportModal('party',d.id),
  accMove:d=>{const vis=accList().map(x=>x[0]),i=vis.indexOf(d.id),j=i+(+d.d);if(i<0||j<0||j>=vis.length)return;const all=accList(true).map(x=>x[0]);const a=all.indexOf(vis[i]),b=all.indexOf(vis[j]);[all[a],all[b]]=[all[b],all[a]];const pt={};all.forEach((id,n)=>pt[id]={order:n});writeDoc('meta',{accounts:pt});render()},

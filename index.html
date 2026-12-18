@@ -1021,7 +1021,7 @@ function vDaybook(){syncRange('book');const u=S.ui;const sm=accSummary(u.from,u.
  const tiles=sm.rows.map(r=>`<div class="card atile" style="--c:${accColor(r.id)}"><span><i></i>${esc(r.name)}</span><b class="num">${money(r.close)}</b><dl><div><dt>Opening</dt><dd>${money(r.open)}</dd></div><div><dt>In</dt><dd class="in">${money(r.in)}</dd></div><div><dt>Out</dt><dd class="out">${money(r.out)}</dd></div></dl></div>`).join('');
  const st=(l,v,sub,cls='')=>`<div class="card st"><span>${l}</span><b class="num ${cls}">${money(v)}</b><small>${sub}</small></div>`;
  const single=u.from===u.to,when=single?fmtDate(u.from):fmtDate(u.from)+' – '+fmtDate(u.to);
- return`<div class="dbk"><div class="crumb">${svg('daybook')}Day Book</div><div class="top"><h1>${u.bPre==='month'?new Date(u.to+'T00:00:00').toLocaleDateString('en-IN',{month:'long'})+` <em>${u.to.slice(0,4)}</em>`:when}</h1><button class="btn" data-act="rptSend">Send</button><button class="btn" data-act="export">Export</button><button class="btn pri newbtn" data-act="new">New entry</button></div>
+ return`<div class="dbk"><div class="crumb">${svg('daybook')}Day Book</div><div class="top"><h1>${u.bPre==='month'?new Date(u.to+'T00:00:00').toLocaleDateString('en-IN',{month:'long'})+` <em>${u.to.slice(0,4)}</em>`:when}</h1><button class="btn" data-act="rptSend">Send</button><button class="btn" data-act="export">Export</button><button class="btn pri newbtn" data-act="new" data-type="sale">New entry</button></div>
  <div class="row4">${st('Money in',sm.ti,when,'in')}${st('Money out',sm.to,when,'out')}${st('Gross profit',tot.tp,when)}${st('Closing balance',ct,'Opened at '+money(ot))}</div>
  <div class="tiles">${tiles}</div>
  <div class="card">
@@ -1066,7 +1066,7 @@ function vDues(){const t0=today(),B=duesBuckets();const sum=a=>a.reduce((x,y)=>x
   ${kind==='receive'?waLink(d.id,d.v):''}${adv?'':`<button class="btn sm" data-act="new" data-type="${kind==='receive'?'receipt':'payment'}" data-party="${esc(d.id)}" data-amount="${d.v}">${kind==='receive'?'Receive':'Pay'}</button>`}
   <b class="num ${stCls(kind)}" style="min-width:96px;text-align:right">${money(d.v)}</b></div>`}).join(''):`<div class="empty">Nothing here.</div>`;
  const sub=(t,arr,kind)=>arr.length?`<div class="subhead">${t}</div>${list(arr,kind)}`:'';
- return`<div class="top"><h1>Dues</h1><button class="btn pri newbtn" data-act="new">New entry</button></div>
+ return`<div class="top"><h1>Dues</h1><button class="btn pri newbtn" data-act="new" data-type="olddue">New entry</button></div>
  <div class="kpis">${kpi('To receive',`<span class="in">${money(sum(B.receive))}</span>`,B.receive.length+' customer'+(B.receive.length===1?'':'s')+'')}${kpi('Overdue',`<span class="out">${money(sum(od))}</span>`,od.length+' customer'+(od.length===1?'':'s')+' past due date')}${kpi('To pay',`<span class="out">${money(sum(B.pay))}</span>`,B.pay.length+' vendor'+(B.pay.length===1?'':'s')+'')}${kpi('Net position',money(sum(B.receive)-sum(B.pay)),'receivable − payable')}</div>
  <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><div class="card-h"><h2>Receivables · customers owe you</h2></div>${list(B.receive,'receive')}${sub('Advances paid to vendors · not receivable',B.advpaid,'advpaid')}</div>
  <div class="card"><div class="card-h"><h2>Payables · you owe vendors</h2></div>${list(B.pay,'pay')}${sub('Customer advances held · not payable',B.advheld,'advheld')}</div></div>
@@ -1190,6 +1190,7 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
 let F=null;
 function openEntry(t,preset={}){
  const e=t?clone(t):{type:preset.type||'sale',date:today(),acc:accList().find(([,a])=>a.kind==='cash')?.[0]||accList()[0]?.[0],mode:'Cash',party:preset.party||'',amount:preset.amount||''};
+ if(!t&&e.type==='olddue')e.due=today();
  if(!t&&e.type==='transfer'){e.acc=accList()[0]?.[0];e.toAcc=accList()[1]?.[0];e.mode='Bank transfer'}
  if(t&&t.type==='sale'&&Array.isArray(t.xc)&&t.xc.length){e.xc=t.xc.map(x=>({label:x.label,amount:x.amount}));e.amount=r2((+t.amount||0)-xcSum(t.xc));if(e.paid==null)e.paid=t.amount}
  if(t&&(t.type==='sale'||t.type==='purchase')&&+t.disc>0){e.disc=t.disc;e.amount=r2((+e.amount||0)+(+t.disc))}
@@ -1216,7 +1217,7 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
   ${spl&&!T.credit?`<input type="hidden" name="amount" value="${esc(amt)}">`:''}
   ${e.type==='sale'?itemBlock(e)+xcBlock(e):''}
   ${T.party?`<p class="hint" id="partyHint"></p>`:''}
-  ${e.type==='olddue'?`<div class="g2"><label class="fld"><span>Amount still due (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(e.amount??'')}" placeholder="0"></label><label class="fld"><span>Due by (optional, leave empty if not known)</span><input type="date" name="due" value="${esc(e.due||'')}"></label></div><p class="hint">For an old bill that isn't paid yet. It adds to their dues from this date, and doesn't count as a sale, profit or cash.</p>`:''}
+  ${e.type==='olddue'?`<div class="g2"><label class="fld"><span>Amount still due (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(e.amount??'')}" placeholder="0"></label><label class="fld"><span>Due by (optional)</span><span style="display:flex;gap:6px"><input type="date" name="due" class="grow" value="${esc(e.due||'')}"><button type="button" class="btn sm" data-act="clearDue">Clear date</button></span></label></div><p class="hint">For an old bill that isn't paid yet. It adds to their dues from this date, and doesn't count as a sale, profit or cash.</p>`:''}
   ${e.type==='sale'||e.type==='purchase'?`<div class="advbox hide" id="advBox"><label class="fld"><span>${e.type==='sale'?'Advance available':'Advance paid to supplier'} <b id="advAvail"></b> · apply to this ${e.type==='sale'?'bill':'purchase'} (₹)</span><input name="adv" inputmode="decimal" value="${esc(e.adv||'')}" placeholder="0"></label></div>`:''}
   ${T.credit?`<div class="g3">${itm?`<input type="hidden" name="amount" value="${esc(amt)}">`:`<label class="fld"><span>${e.type==='sale'?(xs>0||(e.xc&&e.xc.length)||+e.disc>0?'Items amount':'Bill amount'):'Bill amount'} (₹)</span><input name="amount" inputmode="decimal" value="${esc(amt)}" placeholder="0"></label>`}${e.type==='purchase'?`<label class="fld"><span>Discount (₹)</span><input name="disc" inputmode="decimal" value="${esc(e.disc??'')}" placeholder="0"></label>`:''}<input type="hidden" name="paid" value="${esc(paid)}">
    ${F.edit||spl?'':`<label class="fld hide" id="payDateWrap"><span>Payment date</span><input type="date" name="payDate" value="${esc(e.payDate||e.date)}"></label>`}
@@ -1862,6 +1863,7 @@ const ACT={
  qundel:d=>{const q=binQuotes().find(x=>x.id===d.id);if(!q)return;writeDoc(q._b,{q:{[q.id]:{deleted:null,deletedAt:null}}});toast('Quotation restored');render()},
  qpurge:d=>{const q=binQuotes().find(x=>x.id===d.id);if(q)confirmModal('Delete forever?',`This permanently deletes quotation <b>${esc(q.no)}</b>. It can’t be restored.`,'Delete forever',()=>{writeDoc(q._b,{q:{[q.id]:null}});toast('Quotation deleted permanently')})},
  qdelFromModal:()=>{if(!Q||!Q.orig)return;const o=Q.orig;closeModal();ACT.qdel({id:o.id})},
+ clearDue:()=>{const i=document.querySelector('#ef [name=due]');if(i){i.value='';if(F)F.e.due=''}},
  new:d=>{if(!S.docs.meta)return;closeSide();openEntry(null,{type:d.type,party:d.party,amount:d.amount?r2(+d.amount):''})},
  edit:d=>{const t=S.txns[d.id];if(t)openEntry(t)},
  del:d=>askDelTxn(d.id),

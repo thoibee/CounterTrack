@@ -1429,7 +1429,18 @@ function partyForm(id){const p=id?M().parties[id]:{name:'',kind:'customer',phone
  f=>{const name=f.name.value.trim();if(!name)return'Enter a name.';const dup=partyList().find(([pid,x])=>pid!==id&&String(x.name).toLowerCase()===name.toLowerCase());if(dup)return'A party with this name already exists.';
   const op=f.opening.value.trim()===''?0:num(f.opening.value);if(!isFinite(op))return'Opening balance must be a number.';
   const pid=id||'p'+uid();writeDoc('meta',{parties:{[pid]:{name,kind:f.kind.value,phone:f.phone.value.trim(),opening:r2(op),note:f.note.value.trim(),deleted:false}}});toast(id?'Party updated':'Party added');},
- id?`<button type="button" class="btn ghost danger icb" data-act="partyDel" data-id="${esc(id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:'');}
+ id?`<button type="button" class="btn ghost danger icb" data-act="partyDel" data-id="${esc(id)}" aria-label="Delete" title="Delete">${IC_DEL}</button><button type="button" class="btn" data-act="partyMerge" data-id="${esc(id)}" style="margin-right:auto">Merge into another party</button>`:'');}
+function partyMerge(from){const p=M().parties[from],others=partyList().filter(([id])=>id!==from);if(!p)return;
+ if(!others.length){$('#gerr').textContent='There is no other party to merge into.';return}
+ const n=Object.values(S.txns).filter(t=>t.party===from).length;
+ closeModal();formModal('Merge party',`<p><b>${esc(p.name)}</b> has <b>${n}</b> entr${n===1?'y':'ies'}. Choose the party to keep. All of these entries, and the opening balance, move to it, and <b>${esc(p.name)}</b> is removed.</p>
+ <label class="fld"><span>Keep this party</span><select name="to">${others.map(([id,x])=>`<option value="${esc(id)}">${esc(x.name)}</option>`).join('')}</select></label>
+ <p class="hint">Check the name first. This can't be split apart again.</p>`,
+ f=>{const to=f.to.value,q=M().parties[to];if(!q)return'Choose a party.';
+  Object.values(S.txns).filter(t=>t.party===from).forEach(t=>patchTxn(t,{party:to}));
+  const kind=q.kind===p.kind?q.kind:'both';
+  writeDoc('meta',{parties:{[to]:{kind,opening:r2((+q.opening||0)+(+p.opening||0)),phone:q.phone||p.phone||''},[from]:{deleted:true,opening:0}}});
+  S.ui.party=null;toast('Parties merged');},'','Merge',true)}
 function accForm(id){const used=Object.values(M().accounts||{}).map(x=>(x.color||'').toLowerCase());const a=id?M().accounts[id]:{name:'',kind:'bank',opening:0,color:PAL.find(c=>!used.includes(c))||PAL[0]};const colr=id?accColor(id):a.color;
  formModal(id?'Edit account':'Add account',`<label class="fld"><span>Name</span><input name="name" value="${esc(a.name)}" placeholder="e.g. HDFC current a/c" required></label>
  <div class="g2"><label class="fld"><span>Kind</span><select name="kind">${[['cash','Cash'],['bank','Bank'],['wallet','UPI wallet']].map(([k,l])=>`<option value="${k}" ${a.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -1890,6 +1901,7 @@ const ACT={
  openParty:(d,b,e)=>{e.preventDefault();S.ui.party=d.id;if(route()!=='parties')location.hash='parties';else render();scrollTo(0,0)},
  backParties:()=>{S.ui.party=null;render()},
  partyForm:d=>partyForm(d.id),
+ partyMerge:d=>partyMerge(d.id),
  partyDel:d=>{const bal=partyBalances()[d.id];if(Math.abs(bal)>0.004){$('#gerr').textContent='Settle the balance before removing this party.';return}const pn=partyName(d.id)||'this party';closeModal();confirmModal('Remove party?',`Remove <b>${esc(pn)}</b> from your parties? Their past entries stay in the Day Book.`,'Remove',()=>{writeDoc('meta',{parties:{[d.id]:{deleted:true}}});S.ui.party=null;render();toast('Party removed')})},
  accForm:d=>accForm(d.id),
  accArch:d=>{writeDoc('meta',{accounts:{[d.id]:{archived:d.v==='1'}}});closeModal();render()},

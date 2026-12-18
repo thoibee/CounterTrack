@@ -1045,7 +1045,7 @@ function partyResults(){const pb=partyBalances();const q=S.ui.pq.trim().toLowerC
 function vStatement(pid){const p=M().parties[pid];const rows=live().filter(t=>t.party===pid).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
  let bal=+p.opening||0,dr=0,cr=0;const lines=rows.map(t=>{const amt=+t.amount||0,paid=t.paid==null?amt:+t.paid;let d=0,c=0;
   if(t.type==='sale'){d=amt;c=paid}else if(t.type==='purchase'){c=amt;d=paid}else if(t.type==='receipt'||t.type==='advance')c=amt;else if(t.type==='payment')d=amt;else if(t.type==='olddue'){if(t.owe==='me')c=amt;else d=amt}
-  bal+=d-c;dr+=d;cr+=c;return`<tr class="itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}</td><td>${typeTag(t)}</td><td>${t.ref?`<span class="refc">${esc(t.ref)}</span> `:''}${t.note?esc(t.note):'<span class="muted">—</span>'}${t.due&&paid<amt?`<div class="sub">due ${fmtDate(t.due)}</div>`:''}</td><td class="n">${d?money(d):''}</td><td class="n">${c?money(c):''}</td><td class="n"><b>${drcr(bal)}</b></td><td class="acts">${icBtn('edit',esc(t.id))}</td></tr>`}).reverse().join('');
+  bal+=d-c;dr+=d;cr+=c;return`<tr class="itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}</td><td>${typeTag(t)}</td><td>${t.ref?`<span class="refc">${esc(t.ref)}</span> `:''}${t.note?esc(t.note):'<span class="muted">—</span>'}${t.due&&paid<amt?`<div class="sub">due ${fmtDate(t.due)}</div>`:''}</td><td class="n">${d?money(d):''}</td><td class="n">${c?money(c):''}</td><td class="n"><b>${drcr(bal)}</b></td><td class="acts">${icBtn('edit',esc(t.id))}</td></tr>`}).join('');
  const {due}=partyDue(pid);const st=partyStatus(pid,bal),open=st.k==='receive'||st.k==='pay',od=due&&due<today()&&open,rl=partyRole(pid),isPay=rl==='supplier'||(rl==='both'&&bal<0);
  return`<div class="top"><button class="btn ghost" data-act="backParties">← Parties</button><h1>${esc(p.name)}</h1>${rl==='both'?'<span class="tag">Customer &amp; vendor</span>':''}
   ${st.k==='receive'?waLink(pid,bal):''}<button class="btn" data-act="exportParty" data-id="${esc(pid)}">Export ledger</button><button class="btn" data-act="partyForm" data-id="${esc(pid)}">Edit</button>
@@ -1055,7 +1055,8 @@ function vStatement(pid){const p=M().parties[pid];const rows=live().filter(t=>t.
   ${kpi('Phone',esc(p.phone||'—'),esc(p.note||''))}</div>
  <div class="card"><div class="card-h"><h2>Statement</h2></div>
  <div class="tw"><table class="mc mst"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th><th></th></tr></thead><tbody>
-${lines} <tr><td class="sub">—</td><td><span class="tag">Opening</span></td><td class="muted">Opening balance</td><td class="n">${+p.opening>0?money(p.opening):''}</td><td class="n">${+p.opening<0?money(-p.opening):''}</td><td class="n"><b>${drcr(+p.opening||0)}</b></td><td></td></tr></tbody>
+<tr><td class="sub">—</td><td><span class="tag">Opening</span></td><td class="muted">Opening balance</td><td class="n">${+p.opening>0?money(p.opening):''}</td><td class="n">${+p.opening<0?money(-p.opening):''}</td><td class="n"><b>${drcr(+p.opening||0)}</b></td><td></td></tr>
+${lines}</tbody>
  <tfoot><tr><td colspan="3">Closing balance</td><td class="n">${money(dr+(+p.opening>0?+p.opening:0))}</td><td class="n">${money(cr+(+p.opening<0?-p.opening:0))}</td><td class="n">${drcr(bal)}</td><td></td></tr></tfoot></table></div></div>`;}
 
 /* ---------- Dues ---------- */

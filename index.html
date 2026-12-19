@@ -972,8 +972,8 @@ function accSummary(from,to){const open=accBalances(from),io={};for(const [id] o
  const rows=accList().map(([id,a])=>({id,name:a.name,kind:a.kind,open:open[id],in:io[id][0],out:io[id][1],close:open[id]+io[id][0]-io[id][1]}));
  return{rows,ti,to:tot};}
 /* ---------- Daily report for the boss ---------- */
-const RP_SECS=[['in','Income by account'],['sales','Sales'],['profit','Profit'],['exp','Expenses'],['pur','Purchases'],['dues','Dues'],['bal','Closing balances'],['det','Sale-wise list'],['tot','Summary']];
-const RP_DEF={in:1,sales:1,profit:1,exp:1,pur:1,dues:1,bal:1,det:0,tot:1};
+const RP_SECS=[['in','Income by account'],['sales','Sales'],['profit','Gross profit'],['net','Net profit'],['exp','Expenses'],['pur','Purchases'],['dues','Dues'],['bal','Closing balances'],['det','Sale-wise list'],['tot','Summary']];
+const RP_DEF={in:1,sales:1,profit:1,net:0,exp:1,pur:1,dues:1,bal:1,det:0,tot:1};
 function rpOn(){try{return Object.assign({},RP_DEF,JSON.parse(devGet('rpSecs')||'{}'))}catch(e){return{...RP_DEF}}}
 function dailyReport(d,on){
  const rows=live().filter(t=>t.date===d),L=[],OF=ownerFundsId(),ln=(a,b)=>L.push(a+' - '+b),sec=t=>L.push('','*'+t+'*');
@@ -985,7 +985,7 @@ function dailyReport(d,on){
  if(on.in){sec('Income');accList().forEach(([id])=>ln(accName(id),money(inc[id]||0)));}
  if(on.sales&&sales.length){sec('Sales');{const tot=sales.reduce((a,t)=>a+amt(t),0),got=sales.reduce((a,t)=>a+paidOf(t),0),adv=sales.reduce((a,t)=>a+(+t.adv||0),0),cr=r2(tot-got-adv);
   ln('Bills',sales.length);ln('Sales value',money(tot));if(cr>0.004)ln('Given on credit',money(cr));if(adv>0)ln('Settled from advance',money(adv))}}
- if(on.profit&&sales.length){sec('Profit');const r=pl(d,d);ln('Gross profit',money(r.gp));if(r.gpSales>0)ln('Margin',(Math.round(r.gp/r.gpSales*1000)/10)+'%');if(r.noCostN)L.push('_Cost not entered for '+r.noCostN+' bill'+(r.noCostN>1?'s':'')+', so profit is partial_')}
+ const showG=on.profit&&sales.length,showN=on.net&&rows.length;if(showG||showN){sec('Profit');const r=pl(d,d);if(showG){ln('Gross profit',money(r.gp));if(r.gpSales>0)ln('Margin',(Math.round(r.gp/r.gpSales*1000)/10)+'%')}if(showN)ln('Net profit (after expenses)',money(r.net));if(r.noCostN)L.push('_Cost not entered for '+r.noCostN+' bill'+(r.noCostN>1?'s':'')+', so profit is partial_')}
  if(on.exp&&Object.keys(pl(d,d).byCat).length){sec('Expenses');const r=pl(d,d),ks=Object.entries(r.byCat);{ks.sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>ln(k==='_'?'Other':(catName(k)||'Other'),money(v)));ln('Total',money(r.expense))}}
  if(on.pur&&(purs.length||rows.some(t=>t.type==='payment'))){sec('Purchases and vendor payments');const pay=rows.filter(t=>t.type==='payment');{
   if(purs.length){const tot=purs.reduce((a,t)=>a+amt(t),0),cr=r2(purs.reduce((a,t)=>a+amt(t)-paidOf(t)-(+t.adv||0),0));ln('Purchases ('+purs.length+')',money(tot));if(cr>0.004)ln('Bought on credit',money(cr))}

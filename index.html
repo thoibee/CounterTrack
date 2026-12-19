@@ -972,7 +972,7 @@ function accSummary(from,to){const open=accBalances(from),io={};for(const [id] o
  const rows=accList().map(([id,a])=>({id,name:a.name,kind:a.kind,open:open[id],in:io[id][0],out:io[id][1],close:open[id]+io[id][0]-io[id][1]}));
  return{rows,ti,to:tot};}
 /* ---------- Daily report for the boss ---------- */
-const RP_GROUPS=[['Money in',[['in','Money in by account']]],['Sales',[['sVal','Sales value'],['sBills','Number of bills'],['sCred','Given on credit'],['sAdv','Settled from advance']]],['Profit',[['profit','Gross profit'],['margin','Margin'],['net','Net profit']]],['Expenses',[['exp','Each expense category'],['expTot','Total expenses']]],['Purchases',[['pPaid','Paid on purchases'],['vPay','Paid to vendors'],['pVal','Total purchase value'],['pCred','Bought on credit']]],['Dues',[['dRec','Dues received'],['dNew','New credit given'],['dOver','Overdue to receive']]],['More',[['bal','Closing balances'],['det','Sale-wise list'],['tot','Summary']]]];
+const RP_GROUPS=[['Money in',[['in','Money in by account']]],['Sales',[['sBills','Number of bills'],['sVal','Sales value'],['sCred','Given on credit'],['sAdv','Settled from advance']]],['Profit',[['profit','Gross profit'],['margin','Margin'],['net','Net profit']]],['Expenses',[['exp','Each expense category'],['expTot','Total expenses']]],['Purchases',[['pPaid','Paid on purchases'],['vPay','Paid to vendors'],['pVal','Total purchase value'],['pCred','Bought on credit']]],['Dues',[['dRec','Dues received'],['dNew','New credit given'],['dOver','Overdue to receive']]],['More',[['bal','Closing balances'],['det','Sale-wise list'],['tot','Summary']]]];
 const RP_DEF={in:1,sVal:1,sBills:0,sCred:0,sAdv:0,profit:1,margin:1,net:0,exp:1,expTot:1,pPaid:1,vPay:1,pVal:0,pCred:0,dRec:1,dNew:1,dOver:0,bal:0,det:0,tot:1};
 function rpOn(){try{return Object.assign({},RP_DEF,JSON.parse(devGet('rpSecs')||'{}'))}catch(e){return{...RP_DEF}}}
 function dailyReport(d,on){
@@ -983,7 +983,7 @@ function dailyReport(d,on){
  const inc={};let tot=0,out=0;
  for(const t of rows){if(t.type==='transfer'||t.type==='adjust'||((t.type==='income'||t.type==='expense')&&t.cat&&t.cat===OF))continue;for(const [a,dl] of eff(t).a){if(dl>0){inc[a]=(inc[a]||0)+dl;tot+=dl}else out-=dl}}
  if(on.in)blk('Income',accList().map(([id])=>ln(accName(id),money(inc[id]||0))));
- if(sales.length){const a=[];if(on.sVal)a.push(ln('Sales value',money(sum(sales,amt))));if(on.sBills)a.push(ln('Bills',sales.length));
+ if(sales.length){const a=[];if(on.sBills)a.push(ln('Bills',sales.length));if(on.sVal)a.push(ln('Sales value',money(sum(sales,amt))));
   const cr=sum(sales,credOf),adv=sum(sales,t=>+t.adv||0);if(on.sCred&&cr>0.004)a.push(ln('Given on credit',money(cr)));if(on.sAdv&&adv>0.004)a.push(ln('Settled from advance',money(adv)));blk('Sales',a)}
  {const r=pl(d,d),a=[],g=on.profit&&sales.length,m=on.margin&&sales.length&&r.gpSales>0,n=on.net&&rows.length;
   if(g)a.push(ln('Gross profit',money(r.gp)));if(m)a.push(ln('Margin',(Math.round(r.gp/r.gpSales*1000)/10)+'%'));if(n)a.push(ln('Net profit (after expenses)',money(r.net)));

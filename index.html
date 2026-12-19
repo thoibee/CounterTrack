@@ -943,7 +943,7 @@ const exp=r.cogs+r.expense;
    <ul>${accs.map(([id,a])=>`<li style="--c:${accColor(id)}"><i></i>${esc(a.name)}<b class="num">${money(bal[id])}</b></li>`).join('')}</ul></div><div class="stack" aria-hidden="true">${stack}</div></div>
   <div class="stats">${stat('Income',inc,inc,pv?.inc)}${stat('Expenses',exp,exp,pv?.exp)}${stat('Gross profit',r.gp,r.gp,pv?.gp,r.gp<0?'out':'')}</div></div>
  <div class="card main-chart"><div class="mh"><h2 style="font-size:15px">Money in and out</h2><div class="chl">${accList().slice(0,5).map(([id,a])=>`<span><i style="background:${accColor(id)}"></i>${esc(a.name)}</span>`).join('')}<span><i style="background:var(--out)"></i>Money out</span></div></div>
-  <div class="chb">${flowChart(u.dTo)}<p class="sub">Last 6 months. Money out is the dashed line.</p></div></div>
+  <div class="chb">${flowChart(u.dTo)}</div></div>
  ${chartsSection(u.dFrom,u.dTo)}</div>`;}
 
 /* ---------- Day book ---------- */

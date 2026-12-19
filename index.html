@@ -980,9 +980,9 @@ function dailyReport(d,on){
  L.push('*'+new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}).toUpperCase()+'*');
  if(!rows.length){L.push('','No entries on this day.')}
  const sales=rows.filter(t=>t.type==='sale'),purs=rows.filter(t=>t.type==='purchase'),amt=t=>+t.amount||0,paidOf=t=>t.paid==null?amt(t):+t.paid;
- const inc={};let tot=0,out=0;
- for(const t of rows){if(t.type==='transfer'||t.type==='adjust'||(t.type==='income'&&t.cat&&t.cat===OF)||(t.type==='expense'&&t.cat&&t.cat===OF))continue;for(const [a,dl] of eff(t).a){if(dl>0){inc[a]=(inc[a]||0)+dl;tot+=dl}else out-=dl}}
- if(on.in){sec('Income');accList().forEach(([id])=>ln(accName(id),money(inc[id]||0)));ln('Total',money(tot))}
+ const inc={},src={sale:0,rec:0,adv:0,oth:0};let tot=0,out=0;
+ for(const t of rows){if(t.type==='transfer'||t.type==='adjust'||(t.type==='income'&&t.cat&&t.cat===OF)||(t.type==='expense'&&t.cat&&t.cat===OF))continue;for(const [a,dl] of eff(t).a){if(dl>0){inc[a]=(inc[a]||0)+dl;tot+=dl;src[t.type==='sale'?'sale':t.type==='receipt'?'rec':t.type==='advance'?'adv':'oth']+=dl}else out-=dl}}
+ if(on.in){sec('Income');accList().forEach(([id])=>ln(accName(id),money(inc[id]||0)));L.push('');ln('Sales',money(src.sale));ln('Dues received',money(src.rec));if(src.adv>0.004)ln('Advances received',money(src.adv));if(src.oth>0.004)ln('Other receipts',money(src.oth));ln('Total',money(tot))}
  if(on.sales){sec('Sales');if(!sales.length)L.push('No sales');else{const tot=sales.reduce((a,t)=>a+amt(t),0),got=sales.reduce((a,t)=>a+paidOf(t),0),adv=sales.reduce((a,t)=>a+(+t.adv||0),0),cr=r2(tot-got-adv);
   ln('Bills',sales.length);ln('Sales value',money(tot));if(cr>0.004)ln('Given on credit',money(cr));if(adv>0)ln('Settled from advance',money(adv))}}
  if(on.profit){sec('Profit');const r=pl(d,d);ln('Gross profit',money(r.gp));if(r.gpSales>0)ln('Margin',(Math.round(r.gp/r.gpSales*1000)/10)+'%');if(r.noCostN)L.push('_Cost not entered for '+r.noCostN+' bill'+(r.noCostN>1?'s':'')+', so profit is partial_')}

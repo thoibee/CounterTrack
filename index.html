@@ -1971,21 +1971,5 @@ function resetModal(){formModal('Delete entire data',`<p>This permanently delete
 loadFilters();
 if(window.Platform)Platform.start(boot);else boot();
 </script>
-<style id="topnav">
-@media (min-width:861px){
-.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-aside{position:sticky;top:0;z-index:20;height:56px;flex-direction:row;align-items:center;gap:8px;padding:0 24px;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
-aside .brand{padding:0 12px 0 0;flex:none;order:0}
-aside .nav{order:1;flex-direction:row;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
-aside .nav::-webkit-scrollbar{display:none}
-aside .nav p,aside .nav a.acc{display:none}
-aside .nav a{padding:7px 11px;font-size:13.5px;white-space:nowrap;flex:none}
-aside .nav a.on::before{display:none}
-aside .sbtn{order:2;width:auto;margin:0;padding:6px 10px;gap:8px;flex:none}
-aside .sync{order:3;margin:0;padding:0 0 0 6px;flex:none}
-}
-@media (min-width:861px) and (max-width:1500px){#syncText,aside .sbtn kbd{display:none}aside{padding:0 14px}aside .nav a{padding:7px 8px;gap:7px;font-size:13px}aside .brand b{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
-@media (min-width:861px) and (max-width:1180px){aside .nav a{font-size:0;gap:0;padding:8px 10px}aside .nav a.on{font-size:13px;gap:7px}aside .sbtn{font-size:0;gap:0;padding:7px 9px}aside .brand b{display:none}}
-</style>
 </body>
 </html>

@@ -972,7 +972,7 @@ function accSummary(from,to){const open=accBalances(from),io={};for(const [id] o
  const rows=accList().map(([id,a])=>({id,name:a.name,kind:a.kind,open:open[id],in:io[id][0],out:io[id][1],close:open[id]+io[id][0]-io[id][1]}));
  return{rows,ti,to:tot};}
 /* ---------- Daily report for the boss ---------- */
-const RP_SECS=[['in','Income by account'],['sales','Sales'],['profit','Profit'],['exp','Expenses'],['pur','Purchases'],['dues','Dues'],['bal','Closing balances'],['det','Sale-wise list'],['tot','Total money in and out']];
+const RP_SECS=[['in','Income by account'],['sales','Sales'],['profit','Profit'],['exp','Expenses'],['pur','Purchases'],['dues','Dues'],['bal','Closing balances'],['det','Sale-wise list'],['tot','Summary']];
 const RP_DEF={in:1,sales:1,profit:1,exp:1,pur:1,dues:1,bal:1,det:0,tot:1};
 function rpOn(){try{return Object.assign({},RP_DEF,JSON.parse(devGet('rpSecs')||'{}'))}catch(e){return{...RP_DEF}}}
 function dailyReport(d,on){
@@ -982,7 +982,7 @@ function dailyReport(d,on){
  const sales=rows.filter(t=>t.type==='sale'),purs=rows.filter(t=>t.type==='purchase'),amt=t=>+t.amount||0,paidOf=t=>t.paid==null?amt(t):+t.paid;
  const inc={},src={sale:0,rec:0,adv:0,oth:0};let tot=0,out=0;
  for(const t of rows){if(t.type==='transfer'||t.type==='adjust'||(t.type==='income'&&t.cat&&t.cat===OF)||(t.type==='expense'&&t.cat&&t.cat===OF))continue;for(const [a,dl] of eff(t).a){if(dl>0){inc[a]=(inc[a]||0)+dl;tot+=dl;src[t.type==='sale'?'sale':t.type==='receipt'?'rec':t.type==='advance'?'adv':'oth']+=dl}else out-=dl}}
- if(on.in){sec('Income');accList().forEach(([id])=>ln(accName(id),money(inc[id]||0)));L.push('');ln('Sales',money(src.sale));ln('Dues received',money(src.rec));if(src.adv>0.004)ln('Advances received',money(src.adv));if(src.oth>0.004)ln('Other receipts',money(src.oth));ln('Total',money(tot))}
+ if(on.in){sec('Income');accList().forEach(([id])=>ln(accName(id),money(inc[id]||0)));}
  if(on.sales){sec('Sales');if(!sales.length)L.push('No sales');else{const tot=sales.reduce((a,t)=>a+amt(t),0),got=sales.reduce((a,t)=>a+paidOf(t),0),adv=sales.reduce((a,t)=>a+(+t.adv||0),0),cr=r2(tot-got-adv);
   ln('Bills',sales.length);ln('Sales value',money(tot));if(cr>0.004)ln('Given on credit',money(cr));if(adv>0)ln('Settled from advance',money(adv))}}
  if(on.profit){sec('Profit');const r=pl(d,d);ln('Gross profit',money(r.gp));if(r.gpSales>0)ln('Margin',(Math.round(r.gp/r.gpSales*1000)/10)+'%');if(r.noCostN)L.push('_Cost not entered for '+r.noCostN+' bill'+(r.noCostN>1?'s':'')+', so profit is partial_')}
@@ -997,7 +997,7 @@ function dailyReport(d,on){
   if(d===today()){const od=duesBuckets().receive.filter(x=>x.due&&x.due<d).reduce((a,x)=>a+x.v,0);if(od>0.004)ln('Overdue to receive',money(od))}}
  if(on.bal){sec('Closing balance');const sm=accSummary(d,d);sm.rows.forEach(r=>ln(r.name,money(r.close)));ln('Total',money(sm.rows.reduce((a,r)=>a+r.close,0)))}
  if(on.det&&sales.length){sec('Sales list');sales.sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(t=>{const w=itemsText(t)||t.note||'Sale',p=partyName(t.party);L.push('• '+w+(p?' ('+p+')':'')+' - '+money(amt(t)))})}
- if(on.tot){sec('Money in and out');ln('Total money in',money(tot));ln('Total money out',money(out))}
+ if(on.tot){sec('Summary');ln('Total receipts',money(tot));ln('Total payments',money(out))}
  return L.join('\n')}
 function reportModal(){const d0=S.ui.from===S.ui.to?S.ui.from:today(),on=rpOn();
  $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><div class="modal" id="rpm"><header><h2>Send daily report</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>

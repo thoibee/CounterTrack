@@ -283,7 +283,7 @@ tfoot td{background:color-mix(in srgb,var(--sunk) 80%,transparent);border-top:1p
 .q-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media (max-width:600px){.q-g3{grid-template-columns:1fr 1fr}}
 .qtot{margin:2px 0 12px;font-size:13.5px;color:var(--muted)}.qtot b{color:var(--ink);font-size:15px}
 @media (max-width:600px){.q-row{grid-template-columns:minmax(0,1fr) 44px 74px 46px 34px}.q-row .q-amt,.q-cols span:nth-child(5){display:none}}
-.hint:empty{display:none} .rp-c{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0 12px}.rp-c label{display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}#rpT{width:100%;resize:vertical;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.disc-l{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}#discIn{width:110px;text-align:right}
+.hint:empty{display:none} .rp-g{margin:8px 0 4px}.rp-g>b{font-size:12.5px;font-weight:500;color:var(--muted)}.rp-c{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 6px}.rp-c label{display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}#rpT{width:100%;resize:vertical;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.disc-l{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}#discIn{width:110px;text-align:right}
 .advbox{padding:10px 12px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px;background:var(--soft)}.advbox .fld{margin:0}
 .chw .card-h{flex-wrap:nowrap;align-items:center}.chw .card-h h2{min-width:0;margin-right:auto}.chw .chx{flex-wrap:nowrap;flex-shrink:0}
 @media (max-width:1100px){.chw .card-h{flex-wrap:wrap}}
@@ -972,38 +972,39 @@ function accSummary(from,to){const open=accBalances(from),io={};for(const [id] o
  const rows=accList().map(([id,a])=>({id,name:a.name,kind:a.kind,open:open[id],in:io[id][0],out:io[id][1],close:open[id]+io[id][0]-io[id][1]}));
  return{rows,ti,to:tot};}
 /* ---------- Daily report for the boss ---------- */
-const RP_SECS=[['in','Income by account'],['sales','Sales'],['profit','Gross profit'],['net','Net profit'],['exp','Expenses'],['pur','Purchases'],['dues','Dues'],['bal','Closing balances'],['det','Sale-wise list'],['tot','Summary']];
-const RP_DEF={in:1,sales:1,profit:1,net:0,exp:1,pur:1,dues:1,bal:1,det:0,tot:1};
+const RP_GROUPS=[['Money in',[['in','Money in by account']]],['Sales',[['sVal','Sales value'],['sBills','Number of bills'],['sCred','Given on credit'],['sAdv','Settled from advance']]],['Profit',[['profit','Gross profit'],['margin','Margin'],['net','Net profit']]],['Expenses',[['exp','Each expense category'],['expTot','Total expenses']]],['Purchases',[['pPaid','Paid on purchases'],['vPay','Paid to vendors'],['pVal','Total purchase value'],['pCred','Bought on credit']]],['Dues',[['dRec','Dues received'],['dNew','New credit given'],['dOver','Overdue to receive']]],['More',[['bal','Closing balances'],['det','Sale-wise list'],['tot','Summary']]]];
+const RP_DEF={in:1,sVal:1,sBills:0,sCred:0,sAdv:0,profit:1,margin:1,net:0,exp:1,expTot:1,pPaid:1,vPay:1,pVal:0,pCred:0,dRec:1,dNew:1,dOver:0,bal:0,det:0,tot:1};
 function rpOn(){try{return Object.assign({},RP_DEF,JSON.parse(devGet('rpSecs')||'{}'))}catch(e){return{...RP_DEF}}}
 function dailyReport(d,on){
- const rows=live().filter(t=>t.date===d),L=[],OF=ownerFundsId(),ln=(a,b)=>L.push(a+' - '+b),sec=t=>L.push('','*'+t+'*');
+ const rows=live().filter(t=>t.date===d),L=[],OF=ownerFundsId(),ln=(a,b)=>a+' - '+b,blk=(t,a)=>{if(a.length)L.push('','*'+t+'*',...a)};
  L.push('*'+new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}).toUpperCase()+'*');
- if(!rows.length){L.push('','No entries on this day.')}
- const sales=rows.filter(t=>t.type==='sale'),purs=rows.filter(t=>t.type==='purchase'),amt=t=>+t.amount||0,paidOf=t=>t.paid==null?amt(t):+t.paid;
- const inc={},src={sale:0,rec:0,adv:0,oth:0};let tot=0,out=0;
- for(const t of rows){if(t.type==='transfer'||t.type==='adjust'||(t.type==='income'&&t.cat&&t.cat===OF)||(t.type==='expense'&&t.cat&&t.cat===OF))continue;for(const [a,dl] of eff(t).a){if(dl>0){inc[a]=(inc[a]||0)+dl;tot+=dl;src[t.type==='sale'?'sale':t.type==='receipt'?'rec':t.type==='advance'?'adv':'oth']+=dl}else out-=dl}}
- if(on.in){sec('Income');accList().forEach(([id])=>ln(accName(id),money(inc[id]||0)));}
- if(on.sales&&sales.length){sec('Sales');{const tot=sales.reduce((a,t)=>a+amt(t),0),got=sales.reduce((a,t)=>a+paidOf(t),0),adv=sales.reduce((a,t)=>a+(+t.adv||0),0),cr=r2(tot-got-adv);
-  ln('Bills',sales.length);ln('Sales value',money(tot));if(cr>0.004)ln('Given on credit',money(cr));if(adv>0)ln('Settled from advance',money(adv))}}
- const showG=on.profit&&sales.length,showN=on.net&&rows.length;if(showG||showN){sec('Profit');const r=pl(d,d);if(showG){ln('Gross profit',money(r.gp));if(r.gpSales>0)ln('Margin',(Math.round(r.gp/r.gpSales*1000)/10)+'%')}if(showN)ln('Net profit (after expenses)',money(r.net));if(r.noCostN)L.push('_Cost not entered for '+r.noCostN+' bill'+(r.noCostN>1?'s':'')+', so profit is partial_')}
- if(on.exp&&Object.keys(pl(d,d).byCat).length){sec('Expenses');const r=pl(d,d),ks=Object.entries(r.byCat);{ks.sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>ln(k==='_'?'Other':(catName(k)||'Other'),money(v)));ln('Total',money(r.expense))}}
- if(on.pur&&(purs.length||rows.some(t=>t.type==='payment'))){sec('Purchases and vendor payments');const pay=rows.filter(t=>t.type==='payment');{
-  if(purs.length){const tot=purs.reduce((a,t)=>a+amt(t),0),cr=r2(purs.reduce((a,t)=>a+amt(t)-paidOf(t)-(+t.adv||0),0));ln('Purchases ('+purs.length+')',money(tot));if(cr>0.004)ln('Bought on credit',money(cr))}
-  if(pay.length)ln('Paid to vendors',money(pay.reduce((a,t)=>a+amt(t),0)))}}
- const rc=rows.filter(t=>t.type==='receipt'||t.type==='advance'),cr=sales.filter(t=>amt(t)-paidOf(t)-(+t.adv||0)>0.004);
- if(on.dues&&(rc.length||cr.length)){sec('Dues');
-  const by=(a,f)=>{const m={};a.forEach(t=>{const n=partyName(t.party)||'Walk-in';m[n]=(m[n]||0)+f(t)});return Object.entries(m)};
-  if(rc.length)by(rc,amt).forEach(([n,v])=>ln('Received from '+n,money(v)));
-  if(cr.length)by(cr,t=>r2(amt(t)-paidOf(t)-(+t.adv||0))).forEach(([n,v])=>ln('New credit to '+n,money(v)));
-  if(d===today()){const od=duesBuckets().receive.filter(x=>x.due&&x.due<d).reduce((a,x)=>a+x.v,0);if(od>0.004)ln('Overdue to receive',money(od))}}
- if(on.bal){sec('Closing balance');const sm=accSummary(d,d);sm.rows.forEach(r=>ln(r.name,money(r.close)));ln('Total',money(sm.rows.reduce((a,r)=>a+r.close,0)))}
- if(on.det&&sales.length){sec('Sales list');sales.sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(t=>{const w=itemsText(t)||t.note||'Sale',p=partyName(t.party);L.push('• '+w+(p?' ('+p+')':'')+' - '+money(amt(t)))})}
- if(on.tot){sec('Summary');ln('Total receipts',money(tot));ln('Total payments',money(out))}
+ if(!rows.length)L.push('','No entries on this day.');
+ const sales=rows.filter(t=>t.type==='sale'),purs=rows.filter(t=>t.type==='purchase'),pay=rows.filter(t=>t.type==='payment'),amt=t=>+t.amount||0,paidOf=t=>t.paid==null?amt(t):+t.paid,credOf=t=>r2(amt(t)-paidOf(t)-(+t.adv||0)),sum=(a,f)=>a.reduce((x,t)=>x+f(t),0);
+ const inc={};let tot=0,out=0;
+ for(const t of rows){if(t.type==='transfer'||t.type==='adjust'||((t.type==='income'||t.type==='expense')&&t.cat&&t.cat===OF))continue;for(const [a,dl] of eff(t).a){if(dl>0){inc[a]=(inc[a]||0)+dl;tot+=dl}else out-=dl}}
+ if(on.in)blk('Income',accList().map(([id])=>ln(accName(id),money(inc[id]||0))));
+ if(sales.length){const a=[];if(on.sVal)a.push(ln('Sales value',money(sum(sales,amt))));if(on.sBills)a.push(ln('Bills',sales.length));
+  const cr=sum(sales,credOf),adv=sum(sales,t=>+t.adv||0);if(on.sCred&&cr>0.004)a.push(ln('Given on credit',money(cr)));if(on.sAdv&&adv>0.004)a.push(ln('Settled from advance',money(adv)));blk('Sales',a)}
+ {const r=pl(d,d),a=[],g=on.profit&&sales.length,m=on.margin&&sales.length&&r.gpSales>0,n=on.net&&rows.length;
+  if(g)a.push(ln('Gross profit',money(r.gp)));if(m)a.push(ln('Margin',(Math.round(r.gp/r.gpSales*1000)/10)+'%'));if(n)a.push(ln('Net profit (after expenses)',money(r.net)));
+  if(a.length&&r.noCostN&&(g||m||n))a.push('_Cost not entered for '+r.noCostN+' bill'+(r.noCostN>1?'s':'')+', so profit is partial_');blk('Profit',a)}
+ {const r=pl(d,d),ks=Object.entries(r.byCat),a=[];if(ks.length){if(on.exp)ks.sort((x,y)=>y[1]-x[1]).forEach(([k,v])=>a.push(ln(k==='_'?'Other':(catName(k)||'Other'),money(v))));if(on.expTot)a.push(ln('Total expenses',money(r.expense)))}blk('Expenses',a)}
+ {const a=[],pv=sum(purs,amt),pp=sum(purs,paidOf),pc=sum(purs,credOf),vp=sum(pay,amt);
+  if(on.pPaid&&purs.length&&pp>0.004)a.push(ln('Paid on purchases',money(pp)));if(on.vPay&&vp>0.004)a.push(ln('Paid to vendors',money(vp)));
+  if(on.pVal&&purs.length)a.push(ln('Total purchase value',money(pv)));if(on.pCred&&pc>0.004)a.push(ln('Bought on credit',money(pc)));blk('Purchases and vendor payments',a)}
+ {const rc=rows.filter(t=>t.type==='receipt'||t.type==='advance'),cr=sales.filter(t=>credOf(t)>0.004),a=[];
+  const by=(x,f)=>{const m={};x.forEach(t=>{const n=partyName(t.party)||'Walk-in';m[n]=(m[n]||0)+f(t)});return Object.entries(m)};
+  if(on.dRec)by(rc,amt).forEach(([n,v])=>a.push(ln('Received from '+n,money(v))));
+  if(on.dNew)by(cr,credOf).forEach(([n,v])=>a.push(ln('New credit to '+n,money(v))));
+  if(on.dOver&&d===today()){const od=duesBuckets().receive.filter(x=>x.due&&x.due<d).reduce((s,x)=>s+x.v,0);if(od>0.004)a.push(ln('Overdue to receive',money(od)))}blk('Dues',a)}
+ if(on.bal){const sm=accSummary(d,d);blk('Closing balance',[...sm.rows.map(r=>ln(r.name,money(r.close))),ln('Total',money(sm.rows.reduce((a,r)=>a+r.close,0)))])}
+ if(on.det&&sales.length)blk('Sales list',sales.sort((a,b)=>(a.ts||0)-(b.ts||0)).map(t=>{const w=itemsText(t)||t.note||'Sale',p=partyName(t.party);return'• '+w+(p?' ('+p+')':'')+' - '+money(amt(t))}));
+ if(on.tot)blk('Summary',[ln('Total receipts',money(tot)),ln('Total payments',money(out))]);
  return L.join('\n')}
 function reportModal(){const d0=S.ui.from===S.ui.to?S.ui.from:today(),on=rpOn();
  $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><div class="modal" id="rpm"><header><h2>Send daily report</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body"><div class="g2"><label class="fld"><span>Date</span><input type="date" id="rpD" value="${esc(d0)}"></label><label class="fld"><span>WhatsApp number (optional)</span><input id="rpP" inputmode="tel" placeholder="10-digit number" value="${esc(M().bossPhone||'')}"></label></div>
-  <div class="rp-c">${RP_SECS.map(([k,l])=>`<label><input type="checkbox" data-rp="${k}" ${on[k]?'checked':''}>${l}</label>`).join('')}</div>
+  ${RP_GROUPS.map(([g,a])=>`<div class="rp-g"><b>${g}</b><div class="rp-c">${a.map(([k,l])=>`<label><input type="checkbox" data-rp="${k}" ${on[k]?'checked':''}>${l}</label>`).join('')}</div></div>`).join('')}
   <label class="fld"><span>Message (you can edit it before sending)</span><textarea id="rpT" rows="14" spellcheck="false"></textarea></label>
   <p class="hint">Ticking or unticking a section writes the message again. Leave the number empty to choose the chat yourself in WhatsApp.</p></div>
  <footer><button type="button" class="btn" data-act="closeModal">Close</button><button type="button" class="btn" data-act="rpCopy">Copy</button><button type="button" class="btn pri" data-act="rpSend">Send on WhatsApp</button></footer></div></div>`;

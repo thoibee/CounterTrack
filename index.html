@@ -595,6 +595,27 @@ html,body{max-width:100%;overflow-x:clip}
 @media (max-width:600px){.modal footer{flex-wrap:wrap}.modal footer .btn{flex:1 1 auto;justify-content:center}.modal footer .btn.icb{flex:0 0 auto}}
 @media (max-width:860px){main{padding:var(--s4) var(--s3) 112px}.modal header{padding:var(--s4) var(--s4) var(--s2)}.modal .body,#ef.modal .body,#qf.modal .body,#rpm.modal .body{padding:var(--s2) var(--s4)}.modal footer{padding:var(--s3) var(--s4) var(--s4)}}
 </style>
+<style id="dash-layout">
+/* Dashboard layout: big balance hero, a row of three number tiles under it, chart controls only on hover */
+@media (min-width:861px){
+ .dash.bold .hero-row{grid-template-columns:1fr;gap:16px;margin-bottom:16px}
+ .dash.bold .hero-bal{padding:32px 40px;min-height:216px}
+ .dash.bold .hero-bal>div>b{font-size:60px;margin:8px 0 20px}
+ .dash.bold .hero-bal li{font-size:14px;padding:6px 0;min-width:300px;max-width:420px}
+ .dash.bold .stack{width:260px;height:200px}.dash.bold .bcard{width:200px;height:128px}
+ .dash.bold .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .dash.bold .stat{display:block;position:relative;padding:20px 24px 20px 28px;overflow:hidden}
+ .dash.bold .stat::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;border-radius:0 4px 4px 0;background:var(--accent)}
+ .dash.bold .stat:nth-child(1)::before{background:var(--in)}.dash.bold .stat:nth-child(2)::before{background:var(--out)}
+ .dash.bold .stat span{display:block;font-size:13px}
+ .dash.bold .stat b{display:block;font-size:32px;margin:4px 0 6px;grid-column:auto;grid-row:auto}
+ .dash.bold .stat small{display:block;font-size:12px}
+}
+.chw .chx{opacity:0;transition:opacity .15s}
+.chw:hover .chx,.chw:focus-within .chx{opacity:1}
+@media (hover:none){.chw .chx{opacity:1}}
+</style>
+
 
 <div id="modal"></div>
 <div id="toast"></div>
@@ -1114,6 +1135,7 @@ const CHPAL=['#2f7d6d','#d9822b','#4a6fd6','#c0475e','#7a5bd0','#2aa3b8','#8a8f3
 function chartPrefs(){if(!S.charts){let o=null;try{o=JSON.parse(localStorage.getItem('pcledger.charts')||'null')}catch(e){}
  const c=Object.assign({order:[],size:{},hidden:[]},isObj(o)?o:{}),ord=Array.isArray(c.order)?c.order:[];
  c.order=[...ord.filter(k=>CH_DEF[k]),...Object.keys(CH_DEF).filter(k=>!ord.includes(k))];
+ if(!('age' in c.size))c.size.age='full';
  if(!ord.includes('flow')){c.order=['flow',...c.order.filter(k=>k!=='flow')];if(!c.size.flow)c.size.flow='full'}
  c.hidden=(Array.isArray(c.hidden)?c.hidden:[]).filter(k=>CH_DEF[k]);S.charts=c}return S.charts}
 function saveCharts(){try{localStorage.setItem('pcledger.charts',JSON.stringify(S.charts))}catch(e){}}

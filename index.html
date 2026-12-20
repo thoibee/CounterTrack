@@ -30,6 +30,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .in{color:var(--in)}.out{color:var(--out)}.muted{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style id="perf">
+/* smoother scrolling: blur only where it is cheap (sidebar and pop-ups), none on every card */
+:root:not([data-surface=solid]) .dash.bold .card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root:not([data-surface=solid]) aside{-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
+:root:not([data-surface=solid]) .bnav{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+:root:not([data-surface=solid]) .modal{-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+.modal-wrap{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.scrim.on{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+aside{overscroll-behavior:contain}
+</style>
 </head>
 <body>
 
@@ -962,6 +972,7 @@ document.getElementById('sbtn').addEventListener('click',doSearch);
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();doSearch()}});
 addEventListener('hashchange',()=>{closeSide();if(route()!=='parties')S.ui.party=null;render();scrollTo(0,0)});
 function openSide(){$('#side').classList.add('open');$('#scrim').classList.add('on')}
+document.addEventListener('touchmove',e=>{const a=e.target.closest&&e.target.closest('aside.open');if(a&&a.scrollHeight<=a.clientHeight+1)e.preventDefault()},{passive:false});
 function closeSide(){$('#side').classList.remove('open');$('#scrim').classList.remove('on')}
 
 /* ---------- date range filter ---------- */

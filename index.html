@@ -618,21 +618,49 @@ html,body{max-width:100%;overflow-x:clip}
 </style>
 <style id="dash-glass">
 /* glass cards on the dashboard: see-through, blurred, bright rim and a soft shine, over colour that stays put while you scroll */
-aside{z-index:3}
-.dash.bold{position:relative;isolation:isolate}
-.dash.bold::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
- background:radial-gradient(320px 300px at 20% 18%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 70%),
- radial-gradient(340px 320px at 68% 10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 70%),
+:root:not([data-surface=solid]) aside{z-index:3}
+:root:not([data-surface=solid]) .modal-wrap{background:rgba(8,10,13,.28)!important}
+.app{position:relative;isolation:isolate}
+:root:not([data-surface=solid]) .app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(300px 340px at 5% 30%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%),
+ radial-gradient(280px 320px at 4% 88%,color-mix(in srgb,var(--wash2,var(--accent)) 28%,transparent),transparent 70%),
+ radial-gradient(320px 300px at 20% 18%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 70%),
+ radial-gradient(340px 320px at 68% 10%,color-mix(in srgb,var(--wash2,var(--accent)) 24%,transparent),transparent 70%),
  radial-gradient(320px 300px at 92% 46%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%),
- radial-gradient(340px 320px at 14% 58%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%),
+ radial-gradient(340px 320px at 14% 58%,color-mix(in srgb,var(--wash2,var(--accent)) 22%,transparent),transparent 70%),
  radial-gradient(320px 300px at 60% 92%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%)}
-.dash.bold .card{position:relative;
+/* glass sidebar, bottom bar and pop-up windows (data pages and tables stay solid) */
+:root:not([data-surface=solid]) aside{background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.12)),color-mix(in srgb,var(--surface) 30%,transparent);
+ -webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+ border-right:1px solid rgba(255,255,255,.65);box-shadow:inset -1px 0 0 rgba(255,255,255,.35),6px 0 30px rgba(31,38,135,.08)}
+[data-theme=dark]:not([data-surface=solid]) aside{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)),rgba(255,255,255,.015);border-right-color:rgba(255,255,255,.12);box-shadow:inset -1px 0 0 rgba(255,255,255,.05),6px 0 30px rgba(0,0,0,.3)}
+:root:not([data-surface=solid]) .bnav{background:color-mix(in srgb,var(--surface) 60%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-top:1px solid rgba(255,255,255,.5)}
+[data-theme=dark]:not([data-surface=solid]) .bnav{background:rgba(25,28,31,.6);border-top-color:rgba(255,255,255,.1)}
+:root:not([data-surface=solid]) .modal{background:linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,.25)),color-mix(in srgb,var(--surface) 40%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 24px 70px rgba(0,0,0,.28)}
+[data-theme=dark]:not([data-surface=solid]) .modal{background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.03)),rgba(24,27,30,.5);border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 24px 70px rgba(0,0,0,.55)}
+:root:not([data-surface=solid]) .dash.bold .card{position:relative;
  background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 60%),color-mix(in srgb,var(--surface) 30%,transparent);
  -webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);
  border:1px solid rgba(255,255,255,.7);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25),0 8px 30px rgba(31,38,135,.12)}
-[data-theme=dark] .dash.bold .card{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.025) 60%),rgba(255,255,255,.02);
+[data-theme=dark]:not([data-surface=solid]) .dash.bold .card{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.025) 60%),rgba(255,255,255,.02);
  border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04),0 8px 30px rgba(0,0,0,.35)}
+</style>
+<style id="moods">
+.moods{display:flex;flex-wrap:wrap;gap:8px}
+.mood{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font:inherit;font-weight:500}
+.mood i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+.mood.face{font-size:20px;padding:6px 12px;line-height:1.2}
+.mood.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+</style>
+<style id="roomy">
+@media (min-width:700px){#ef.modal,#qf.modal{max-width:720px}.itm-cols,.itm-row{grid-template-columns:3fr .6fr .9fr .9fr 30px}}
+</style>
+<style id="jarvis">
+[data-theme=dark]:not([data-surface=solid]) .nav a.on{color:var(--ink);background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 14px rgba(0,0,0,.35)}
+[data-theme=light]:not([data-surface=solid]) .nav a.on{background:#fff;border:1px solid rgba(255,255,255,.95);box-shadow:0 2px 10px rgba(31,38,135,.18),0 1px 2px rgba(0,0,0,.08)}
+[data-theme=dark]:not([data-surface=solid]) .nav a:not(.on):hover{background:rgba(255,255,255,.075);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+[data-theme=light]:not([data-surface=solid]) .nav a:not(.on):hover{background:rgba(255,255,255,.6);box-shadow:0 1px 6px rgba(31,38,135,.08)}
 </style>
 
 
@@ -832,11 +860,18 @@ async function boot(){
 /* Theme and accent colour are chosen per device (kept in this browser, never synced). Until chosen here, the old shared value applies. */
 const devGet=k=>{try{return localStorage.getItem('pcledger.'+k)}catch(e){return null}};
 const devSet=(k,v)=>{try{localStorage.setItem('pcledger.'+k,v)}catch(e){}};
-const myTheme=()=>devGet('devTheme')||S.docs.meta?.theme||devGet('theme')||'auto';
-const myAccent=()=>devGet('devAccent')??(S.docs.meta?S.docs.meta.accent:devGet('accent'))??'';
+const MOODS={
+ pastel:{n:'Pastel',e:'🌸',theme:'light',accent:'#F472B6',bg:'#fbf3f8',surface:'#ffffff',sunk:'#f6e9f1',line:'#f0dbe8',wash2:'#A78BFA'},
+ mint:{n:'Mint',e:'🍃',theme:'light',accent:'#10B981',bg:'#f1faf6',surface:'#ffffff',sunk:'#e6f4ed',line:'#d5eadf',wash2:'#38BDF8'},
+ sunset:{n:'Sunset',e:'🌇',theme:'dark',accent:'#FB923C',bg:'#1c1417',surface:'#261b1f',sunk:'#1a1215',line:'#3a2a30',wash2:'#F43F5E'},
+ midnight:{n:'Midnight',e:'🌙',theme:'dark',accent:'#818CF8',bg:'#0b1020',surface:'#121a30',sunk:'#0d1426',line:'#222d4d',wash2:'#22D3EE'}};
+const MOOD=()=>MOODS[devGet('devMood')||''];
+const myTheme=()=>MOOD()?.theme||devGet('devTheme')||S.docs.meta?.theme||devGet('theme')||'auto';
+const myAccent=()=>{const a=devGet('devAccent')??(S.docs.meta?S.docs.meta.accent:devGet('accent'))??'';return a||(MOOD()?.accent||'')};
 function applyAccent(){let ac=myAccent();
  const st=document.documentElement.style;
  if(HEX.test(ac||'')){st.setProperty('--accent',ac);st.setProperty('--accent-ink',inkFor(ac))}else{st.removeProperty('--accent');st.removeProperty('--accent-ink');ac=''}
+ const M=MOOD();document.documentElement.dataset.surface=devGet('devSurface')||'glass';document.documentElement.dataset.mood=devGet('devMood')||'';for(const k of ['bg','surface','sunk','line','wash2']){if(M)st.setProperty('--'+k,M[k]);else st.removeProperty('--'+k)}
  try{localStorage.setItem('pcledger.accent',ac||'')}catch(e){}}
 let wantTheme='';new MutationObserver(()=>{const h=document.documentElement;if(wantTheme&&h.dataset.theme!==wantTheme)h.dataset.theme=wantTheme}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 function applyTheme(){applyAccent();const t=myTheme();
@@ -1242,9 +1277,11 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
 </div>
    <label class="fld"><span>Shop name</span><input value="${esc(m.shop)}" data-act-change="shop"></label>
    <div class="fld"><span>Shop details</span>${(()=>{const l=shopLines();return l.length?`<div class="sub" style="line-height:1.55;margin-bottom:8px">${l.map(esc).join('<br>')}${(m.shopInfo||{}).pay?'<br><b>Payment details</b> added':''}</div>`:`<div class="sub" style="margin-bottom:8px">No address, phone or GSTIN added yet.</div>`})()}<button class="btn" data-act="shopForm">${(m.shopInfo&&Object.values(m.shopInfo).some(Boolean))?'Edit shop details':'Add shop details'}</button></div>
-   <label class="fld"><span>Theme</span><select data-act-change="theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,l])=>`<option value="${k}" ${myTheme()===k?'selected':''}>${l}</option>`).join('')}</select></label>
-   <div class="fld" style="margin-bottom:0"><span>App accent colour</span>${swatches('accent',HEX.test(myAccent())?myAccent():'#0f766e','app')}
-    <p class="hint" style="margin:8px 0 0">Theme and colour apply to this device only.${myAccent()?' <button class="btn sm ghost" data-act="accentReset">Reset to default</button>':''}</p></div></div>
+   <label class="fld"><span>Theme</span><select data-act-change="theme" ${MOOD()?'disabled title="Set by your mood"':''}>${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,l])=>`<option value="${k}" ${myTheme()===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   <div class="fld"><span>App accent colour</span>${swatches('accent',HEX.test(myAccent())?myAccent():'#0f766e','app')}
+    <p class="hint" style="margin:8px 0 0">Theme and colour apply to this device only.${myAccent()?' <button class="btn sm ghost" data-act="accentReset">Reset to default</button>':''}</p></div>
+   <div class="fld"><span>Mood</span><div class="moods"><button type="button" class="mood ${MOOD()?'':'on'}" data-act="mood" data-k=""><i style="background:linear-gradient(135deg,var(--sunk),var(--line))"></i>Plain</button>${Object.entries(MOODS).map(([k,m])=>`<button type="button" class="mood ${devGet('devMood')===k?'on':''}" data-act="mood" data-k="${k}"><i style="background:linear-gradient(135deg,${m.accent},${m.wash2})"></i>${m.n}</button>`).join('')}</div></div>
+   <div class="fld" style="margin-bottom:0"><span>Surface</span><div class="moods"><button type="button" class="mood ${devGet('devSurface')==='solid'?'on':''}" data-act="surface" data-k="solid">Solid</button><button type="button" class="mood ${(devGet('devSurface')||'glass')==='glass'?'on':''}" data-act="surface" data-k="glass">Glass</button></div></div></div>
   <div class="card"><div class="card-h"><h2>Accounts order</h2></div>
    ${accs.map(([id],n)=>`<div class="list-row"><div class="grow">${atag(id)}</div><button class="btn sm ghost" data-act="accMove" data-id="${esc(id)}" data-d="-1" ${n===0?'disabled':''} aria-label="Move up">↑</button><button class="btn sm ghost" data-act="accMove" data-id="${esc(id)}" data-d="1" ${n===accs.length-1?'disabled':''} aria-label="Move down">↓</button></div>`).join('')}
    <div class="list-row"><span class="sub">Add, rename or colour accounts on the <a href="#accounts">Accounts</a> page.</span></div></div>
@@ -1959,6 +1996,8 @@ const ACT={
  swpick:(d,b)=>{const w=b.closest('.sw');w.querySelector('input[type=hidden]').value=d.c;const cp=w.querySelector('input[type=color]');if(cp)cp.value=d.c;w.querySelectorAll('.swb').forEach(x=>x.classList.toggle('on',x===b))},
  setAccent:d=>{devSet('devAccent',d.c);applyTheme();render()},
  accentReset:()=>{devSet('devAccent','');applyTheme();render()},
+ surface:d=>{devSet('devSurface',d.k);applyTheme();render()},
+ mood:d=>{devSet('devMood',d.k||'');if(d.k)devSet('devAccent','');applyTheme();render()},
  logoPick:()=>$('#logoIn').click(),
  logoDel:()=>confirmModal('Remove logo?','Remove the shop logo from your quotations?','Remove',()=>{writeDoc('meta',{logo:''});render()}),
  etype:d=>{const was=F.e.type,isSp=k=>k!=='transfer'&&k!=='adjust'&&k!=='olddue';F.e.type=d.k;if(d.k==='transfer'){F.e.acc=accList()[0]?.[0];F.e.toAcc=accList()[1]?.[0]}
@@ -2029,7 +2068,7 @@ async function wipeAll(reseed){
   S.pending--;S.q={};status()}
  else{try{localStorage.removeItem('pcledger.docs')}catch(e){} if(window.Platform&&Platform.wiped)Platform.wiped()}
  S.docs={};S.txns={};
- try{localStorage.removeItem('pcledger.accent');localStorage.removeItem('pcledger.theme');localStorage.removeItem('pcledger.devTheme');localStorage.removeItem('pcledger.devAccent');localStorage.removeItem('pcledger.filters');localStorage.removeItem('pcledger.charts')}catch(e){}
+ try{localStorage.removeItem('pcledger.accent');localStorage.removeItem('pcledger.theme');localStorage.removeItem('pcledger.devTheme');localStorage.removeItem('pcledger.devAccent');localStorage.removeItem('pcledger.devMood');localStorage.removeItem('pcledger.devMascot');localStorage.removeItem('pcledger.devDailyTime');localStorage.removeItem('pcledger.devSurface');localStorage.removeItem('pcledger.devGstDone');localStorage.removeItem('pcledger.devDailySent');localStorage.removeItem('pcledger.filters');localStorage.removeItem('pcledger.charts')}catch(e){}
  S.charts=null;Object.assign(S.ui,{q:'',type:'',acc:'',cat:'',party:null,pq:'',pkind:'',bPre:'today',dPre:'month',rPre:'month',dd:null});
  if(reseed)writeDoc('meta',clone(DEFAULT_META));
  derive();}

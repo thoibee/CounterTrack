@@ -287,6 +287,7 @@ tfoot td{background:color-mix(in srgb,var(--sunk) 80%,transparent);border-top:1p
 .advbox{padding:10px 12px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px;background:var(--soft)}.advbox .fld{margin:0}
 .chw .card-h{flex-wrap:nowrap;align-items:center}.chw .card-h h2{min-width:0;margin-right:auto}.chw .chx{flex-wrap:nowrap;flex-shrink:0}
 @media (max-width:1100px){.chw .card-h{flex-wrap:wrap}}
+.agel{display:flex;flex-direction:column;gap:12px;padding:4px 0}.ager{display:grid;grid-template-columns:120px 1fr auto 84px;gap:12px;align-items:center;font-size:13px}.agebar{height:12px;border-radius:6px;background:var(--sunk);overflow:hidden}.agebar i{display:block;height:100%;border-radius:6px;min-width:0}.agec{text-align:right;white-space:nowrap}@media (max-width:520px){.ager{grid-template-columns:96px 1fr auto;gap:8px}.agec{display:none}}
 .chw.full{grid-column:1/-1}.chw .card-h{flex-wrap:wrap;gap:8px}.chx{display:flex;gap:2px;flex-wrap:wrap}
 .chw .btn.sm{padding:3px 8px}
 .ch{width:100%;height:auto;display:block}.ch .ax{font-size:12px;fill:var(--muted)}
@@ -475,7 +476,7 @@ tfoot td{border-top:3px double color-mix(in srgb,var(--ink) 35%,transparent)!imp
 .stat span{font-size:13px;color:var(--muted)}.stat small{grid-column:1;font-size:12px;color:var(--muted)}
 .stat b{grid-column:2;grid-row:1/3;font-size:26px;font-weight:600;letter-spacing:-.02em}
 .main-chart{margin-bottom:12px}.main-chart .card-h{padding:18px 24px 4px}.main-chart .chb{padding:8px 24px 16px}
-.mir text{font-size:12px;fill:var(--muted)}.mir .gl{stroke:var(--line)}
+.mir text{font-size:12px;fill:var(--muted)}.mir.half text{font-size:22px}.mir .gl{stroke:var(--line)}
 .mir .li{fill:none;stroke:var(--in);stroke-width:2.5}.mir .le{fill:none;stroke:var(--out);stroke-width:2.5}
 .mir .ai{fill:var(--in);opacity:.14}.mir .ae{fill:var(--out);opacity:.14}
 @media (max-width:1100px){.hero-row{grid-template-columns:1fr}}
@@ -941,7 +942,7 @@ function smooth(p){const n=p.length;if(n<2)return'M'+p[0][0]+' '+p[0][1];const d
  for(let i=0;i<n-1;i++)d.push((p[i+1][1]-p[i][1])/(p[i+1][0]-p[i][0]));
  m.push(d[0]);for(let i=1;i<n-1;i++)m.push(d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));m.push(d[n-2]);
  let o='M'+p[0][0]+' '+p[0][1];for(let i=0;i<n-1;i++){const h=(p[i+1][0]-p[i][0])/3;o+=`C${p[i][0]+h} ${p[i][1]+m[i]*h} ${p[i+1][0]-h} ${p[i+1][1]-m[i+1]*h} ${p[i+1][0]} ${p[i+1][1]}`}return o}
-function flowChart(end){const ms=[];let m=monthStart(end);for(let i=0;i<6;i++){ms.unshift(m);m=monthStart(addDays(m,-1))}
+function flowChart(end,half){const ms=[];let m=monthStart(end);for(let i=0;i<6;i++){ms.unshift(m);m=monthStart(addDays(m,-1))}
  const ac=accList().slice(0,5),inn=ac.map(()=>ms.map(()=>0)),out=ac.map(()=>ms.map(()=>0));
  for(const t of live()){const k=ms.indexOf(monthStart(t.date));if(k<0||t.date>end||t.type==='transfer'||t.type==='adjust')continue;
   for(const [a,d] of eff(t).a){const j=ac.findIndex(x=>x[0]===a);if(j>=0)d>0?inn[j][k]+=d:out[j][k]-=d}}
@@ -949,7 +950,7 @@ function flowChart(end){const ms=[];let m=monthStart(end);for(let i=0;i<6;i++){m
  const k=v=>v>=1e5?'₹'+(v/1e5).toFixed(1)+'L':v>=1e3?'₹'+(v/1e3).toFixed(v%1e3&&v<1e4?1:0)+'k':'₹'+Math.round(v);
  const grid=[1,.5,0,-.5,-1].map(f=>`<line x1="${L}" x2="${W}" y1="${mid-f*160}" y2="${mid-f*160}" class="gl"/><text x="0" y="${mid-f*160+4}">${f?k(Math.abs(f*mx)):'0'}</text>`).join('');
  const nm=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{month:'short'});
- return`<svg class="mir" viewBox="0 0 ${W} ${H+26}" width="100%" role="img" aria-label="Money in by account above the line, money out below, last six months"><defs><filter id="glow" filterUnits="userSpaceOnUse" x="0" y="-40" width="${W}" height="${H+80}"><feGaussianBlur stdDeviation="6"/></filter></defs>${grid}
+ return`<svg class="mir${half?' half':''}" viewBox="0 0 ${W} ${H+26}" width="100%" role="img" aria-label="Money in by account above the line, money out below, last six months"><defs><filter id="glow" filterUnits="userSpaceOnUse" x="0" y="-40" width="${W}" height="${H+80}"><feGaussianBlur stdDeviation="6"/></filter></defs>${grid}
  <line class="zl" x1="${L}" x2="${W}" y1="${mid}" y2="${mid}"/><path class="lo" d="${smooth(ms.map((m,i)=>[X(i),mid+out.reduce((a,v)=>a+v[i],0)*sc]))}"/>
  ${inn.map((v,j)=>{const d=smooth(v.map((y,i)=>[X(i),mid-y*sc])),c=accColor(ac[j][0]);return`<path class="gw" filter="url(#glow)" style="stroke:${c}" d="${d}"/><path class="ln" style="stroke:${c}" d="${d}"/>`}).join('')}
  ${ms.map((d,i)=>`<g><title>${monthName(d)}: ${ac.map((x,j)=>esc(x[1].name)+' in '+money(inn[j][i])+', out '+money(out[j][i])).join('; ')}</title><rect x="${X(i)-70}" y="0" width="140" height="${H}" fill="transparent"/><text x="${X(i)}" y="${H+20}" text-anchor="middle">${nm(d)}</text></g>`).join('')}</svg>`}
@@ -968,8 +969,6 @@ const exp=r.cogs+r.expense;
  <div class="hero-row"><div class="card hero-bal"><div><span>Total balance</span><b class="num ${total<0?'out':''}">${money(total)}</b>
    <ul>${accs.map(([id,a])=>`<li style="--c:${accColor(id)}"><i></i>${esc(a.name)}<b class="num">${money(bal[id])}</b></li>`).join('')}</ul></div><div class="stack" aria-hidden="true">${stack}</div></div>
   <div class="stats">${stat('Income',inc,inc,pv?.inc)}${stat('Expenses',exp,exp,pv?.exp)}${stat('Gross profit',r.gp,r.gp,pv?.gp,r.gp<0?'out':'')}</div></div>
- <div class="card main-chart"><div class="mh"><h2 style="font-size:15px">Money in and out</h2><div class="chl">${accList().slice(0,5).map(([id,a])=>`<span><i style="background:${accColor(id)}"></i>${esc(a.name)}</span>`).join('')}<span><i style="background:var(--out)"></i>Money out</span></div></div>
-  <div class="chb">${flowChart(u.dTo)}</div></div>
  ${chartsSection(u.dFrom,u.dTo)}</div>`;}
 
 /* ---------- Day book ---------- */
@@ -1110,11 +1109,12 @@ function vAccounts(){const bal=accBalances();const arch=accList(true).filter(([,
  <p class="sub" style="margin-top:16px">“Set balance” records an adjustment entry for the difference, so your history stays intact. Transfers move money between your own accounts and never count as income or expense.</p>`;}
 
 /* ---------- Reports ---------- */
-const CH_DEF={rev:'Revenue vs expenses · 12 months',gp:'Gross profit trend · 12 months',exp:'Expense breakdown',bal:'Account balances'};
+const CH_DEF={flow:'Money in and out',rev:'Revenue vs expenses · 12 months',gp:'Gross profit trend · 12 months',exp:'Expense breakdown',bal:'Account balances',age:'Dues ageing · to receive'};
 const CHPAL=['#2f7d6d','#d9822b','#4a6fd6','#c0475e','#7a5bd0','#2aa3b8','#8a8f3a','#b07d5a','#5d6b7a','#d46aa0'];
 function chartPrefs(){if(!S.charts){let o=null;try{o=JSON.parse(localStorage.getItem('pcledger.charts')||'null')}catch(e){}
  const c=Object.assign({order:[],size:{},hidden:[]},isObj(o)?o:{}),ord=Array.isArray(c.order)?c.order:[];
  c.order=[...ord.filter(k=>CH_DEF[k]),...Object.keys(CH_DEF).filter(k=>!ord.includes(k))];
+ if(!ord.includes('flow')){c.order=['flow',...c.order.filter(k=>k!=='flow')];if(!c.size.flow)c.size.flow='full'}
  c.hidden=(Array.isArray(c.hidden)?c.hidden:[]).filter(k=>CH_DEF[k]);S.charts=c}return S.charts}
 function saveCharts(){try{localStorage.setItem('pcledger.charts',JSON.stringify(S.charts))}catch(e){}}
 function barChart(labels,series){const W=640,H=210,pad=30,n=labels.length,max=Math.max(1,...series.flatMap(x=>x.vals.map(v=>Math.max(0,v||0))));const gw=(W-pad*2)/n,bw=gw*0.72/series.length;let g=`<line x1="${pad}" x2="${W-pad}" y1="${H-pad}" y2="${H-pad}" style="stroke:var(--line)"/>`;
@@ -1137,14 +1137,20 @@ function chartCard(id,body){const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden
   <button class="btn sm ghost" data-act="chMove" data-id="${id}" data-d="-1" ${n<=0?'disabled':''} aria-label="Move up">↑</button>
   <button class="btn sm ghost" data-act="chMove" data-id="${id}" data-d="1" ${n>=vis.length-1?'disabled':''} aria-label="Move down">↓</button>
   <button class="btn sm ghost" data-act="chHide" data-id="${id}">Hide</button></div></div><div class="chb">${body}</div></div>`}
+function agePanel(){const t0=today(),R=duesBuckets().receive,days=d=>Math.round((new Date(t0+'T00:00:00')-new Date(d+'T00:00:00'))/864e5);
+ const B=[{n:'No due date',c:'var(--muted)',f:x=>!x.due},{n:'Not yet due',c:'var(--in)',f:x=>x.due&&x.due>=t0},{n:'1–7 days late',c:'var(--warn)',f:x=>x.due&&x.due<t0&&days(x.due)<=7},{n:'8–30 days late',c:'#d9822b',f:x=>x.due&&x.due<t0&&days(x.due)>7&&days(x.due)<=30},{n:'Over 30 days late',c:'var(--out)',f:x=>x.due&&x.due<t0&&days(x.due)>30}].map(b=>{const L=R.filter(b.f);return{...b,L,v:r2(L.reduce((a,x)=>a+x.v,0))}});
+ const tot=r2(B.reduce((a,b)=>a+b.v,0)),mx=Math.max(1,...B.map(b=>b.v));if(!tot)return'<div class="empty">Nobody owes you anything right now.</div>';
+ return`<div class="agel">${B.map(b=>`<div class="ager"><span class="agen">${b.n}</span><span class="agebar"><i style="width:${(b.v/mx*100).toFixed(1)}%;background:${b.c}"></i></span><b class="num">${money(b.v)}</b><span class="sub agec">${b.L.length?b.L.length+' customer'+(b.L.length===1?'':'s'):'—'}</span></div>`).join('')}<div class="sub" style="margin-top:8px">Total to receive <b class="num">${money(tot)}</b> · <a href="#dues">Open Dues →</a></div></div>`}
 function chartsSection(from,to){const c=chartPrefs(),early=new Set(live().map(t=>t.date.slice(0,7))).size<3,vis=c.order.filter(k=>!c.hidden.includes(k)&&!(early&&(k==='rev'||k==='gp')));
  const ms=[];let m=monthStart(today());for(let i=0;i<12;i++){ms.unshift(m);m=monthStart(addDays(m,-1))}
  const P=ms.map(x=>pl(x,monthEnd(x)));const labs=ms.map(x=>new Date(x+'T00:00:00').toLocaleDateString('en-IN',{month:'short'}));
  const cats=Object.entries(pl(from,to).byCat).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);const AB=accBalances();
  const bodies={
+  flow:()=>`<div class="chl">${accList().slice(0,5).map(([id,a])=>`<span><i style="background:${accColor(id)}"></i>${esc(a.name)}</span>`).join('')}<span><i style="background:var(--out)"></i>Money out</span></div>${flowChart(to,c.size.flow!=='full')}`,
   rev:()=>barChart(labs,[{name:'Revenue',color:'var(--in)',vals:P.map(x=>x.sales+x.income)},{name:'Expenses',color:'var(--out)',vals:P.map(x=>x.cogs+x.expense)}]),
   gp:()=>lineChart(labs,P.map(x=>x.gp)),
   exp:()=>donut(cats.map(([k,v],i)=>({name:catName(k)||'Uncategorised',val:v,color:CHPAL[i%CHPAL.length]}))),
+  age:agePanel,
   bal:()=>donut(accList(true).map(([id,a])=>({name:a.name,val:Math.max(0,AB[id]||0),color:accColor(id)})).filter(x=>x.val>0))};
  const hidden=c.hidden.length?`<div class="card" style="padding:10px 14px;margin-bottom:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub">Hidden charts:</span>${c.hidden.map(id=>`<button class="chip" data-act="chShow" data-id="${id}">+ ${CH_DEF[id]}</button>`).join('')}</div>`:'';
  return`<div class="chgrid">${vis.map(id=>chartCard(id,bodies[id]())).join('')||'<div class="empty">All charts are hidden.</div>'}</div>${hidden}`}

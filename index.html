@@ -622,7 +622,7 @@ html,body{max-width:100%;overflow-x:clip}
 </style>
 <style id="dash-glass">
 /* glass cards on the dashboard: see-through, blurred, bright rim and a soft shine, over colour that stays put while you scroll */
-:root:not([data-surface=solid]) aside{z-index:3}
+:root:not([data-surface=solid]) aside{z-index:3}@media (max-width:860px){:root:not([data-surface=solid]) aside{z-index:40}}
 :root:not([data-surface=solid]) .modal-wrap{background:rgba(8,10,13,.28)!important}
 .app{position:relative;isolation:isolate}
 :root:not([data-surface=solid]) .app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;

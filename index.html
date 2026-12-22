@@ -1223,8 +1223,8 @@ function vAccounts(){const bal=accBalances();const arch=accList(true).filter(([,
  <p class="sub" style="margin-top:16px">“Set balance” records an adjustment entry for the difference, so your history stays intact. Transfers move money between your own accounts and never count as income or expense.</p>`;}
 
 /* ---------- Reports ---------- */
-const CH_SZ={flow:'half',rev:'half',gp:'third',exp:'third',bal:'third',age:'full'},CH_SZL=[['full','Full'],['half','Half'],['third','Third'],['quarter','Quarter'],['square','Square']];
-const chSz=id=>{const v=chartPrefs().size[id]||CH_SZ[id]||'half';return CH_SZL.some(x=>x[0]===v)?v:'half'};
+const CH_SZ={flow:'half',rev:'half',gp:'third',exp:'third',bal:'third',age:'full'},CH_SZL=[['full','Full'],['half','Half'],['third','Third'],['quarter','Quarter']];
+const chSz=id=>{let v=chartPrefs().size[id]||CH_SZ[id]||'half';if(v==='square')v='quarter';return CH_SZL.some(x=>x[0]===v)?v:'half'};
 const CH_DEF={flow:'Money in and out',rev:'Revenue vs expenses · 12 months',gp:'Gross profit trend · 12 months',exp:'Expense breakdown',bal:'Account balances',age:'Dues ageing · to receive'};
 const CHPAL=['#2f7d6d','#d9822b','#4a6fd6','#c0475e','#7a5bd0','#2aa3b8','#8a8f3a','#b07d5a','#5d6b7a','#d46aa0'];
 function chartPrefs(){if(!S.charts){let o=null;try{o=JSON.parse(localStorage.getItem('pcledger.charts')||'null')}catch(e){}

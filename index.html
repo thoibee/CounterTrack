@@ -42,6 +42,15 @@ aside{overscroll-behavior:contain}
 @media (max-width:860px){.mir text,.mir.half text{font-size:18.75px!important}}
 @media (max-width:860px){.chw .card-h{flex-wrap:nowrap!important;align-items:center;gap:6px}.chw .card-h h2{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.25}.chw .chx{flex-wrap:nowrap!important;flex:none;gap:0}.chw .btn.sm{padding:3px 5px!important;font-size:12px!important}}
 @media (max-width:860px){body:has(#scrim.on) .bnav{z-index:36}}
+
+@media (min-width:861px){main{max-width:none!important;margin-inline:0!important}.dash,.dash.bold{max-width:none!important;margin-inline:0!important}}
+.dash .chgrid{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense}
+.dash .chgrid>.chw{grid-column:span 6}.dash .chgrid>.chw.full{grid-column:1/-1}.dash .chgrid>.chw.third{grid-column:span 4}.dash .chgrid>.chw.quarter,.dash .chgrid>.chw.square{grid-column:span 3}
+.chw.square .chb{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}.chw.square .chb>svg,.chw.square .chb>div{max-height:100%;max-width:100%}
+.chw .chb>svg{max-height:380px}
+.chsel{width:auto;padding:3px 6px;font-size:12px;border-radius:8px;cursor:pointer}
+@media (max-width:1100px){.dash .chgrid>.chw.third,.dash .chgrid>.chw.quarter,.dash .chgrid>.chw.square{grid-column:span 6}}
+@media (max-width:760px){.chsel{display:none}.dash .chgrid{grid-template-columns:1fr}.dash .chgrid>.chw,.dash .chgrid>.chw.full,.dash .chgrid>.chw.third,.dash .chgrid>.chw.quarter,.dash .chgrid>.chw.square{grid-column:1/-1}.chw.square .chb{aspect-ratio:auto}}
 </style>
 </head>
 <body>
@@ -1214,13 +1223,15 @@ function vAccounts(){const bal=accBalances();const arch=accList(true).filter(([,
  <p class="sub" style="margin-top:16px">“Set balance” records an adjustment entry for the difference, so your history stays intact. Transfers move money between your own accounts and never count as income or expense.</p>`;}
 
 /* ---------- Reports ---------- */
+const CH_SZ={flow:'half',rev:'half',gp:'third',exp:'third',bal:'third',age:'full'},CH_SZL=[['full','Full'],['half','Half'],['third','Third'],['quarter','Quarter'],['square','Square']];
+const chSz=id=>{const v=chartPrefs().size[id]||CH_SZ[id]||'half';return CH_SZL.some(x=>x[0]===v)?v:'half'};
 const CH_DEF={flow:'Money in and out',rev:'Revenue vs expenses · 12 months',gp:'Gross profit trend · 12 months',exp:'Expense breakdown',bal:'Account balances',age:'Dues ageing · to receive'};
 const CHPAL=['#2f7d6d','#d9822b','#4a6fd6','#c0475e','#7a5bd0','#2aa3b8','#8a8f3a','#b07d5a','#5d6b7a','#d46aa0'];
 function chartPrefs(){if(!S.charts){let o=null;try{o=JSON.parse(localStorage.getItem('pcledger.charts')||'null')}catch(e){}
  const c=Object.assign({order:[],size:{},hidden:[]},isObj(o)?o:{}),ord=Array.isArray(c.order)?c.order:[];
  c.order=[...ord.filter(k=>CH_DEF[k]),...Object.keys(CH_DEF).filter(k=>!ord.includes(k))];
  if(!('age' in c.size))c.size.age='full';
- if(!ord.includes('flow')){c.order=['flow',...c.order.filter(k=>k!=='flow')];if(!c.size.flow)c.size.flow='full'}
+ if(!ord.includes('flow')){c.order=['flow',...c.order.filter(k=>k!=='flow')];if(!c.size.flow)c.size.flow='half'}
  c.hidden=(Array.isArray(c.hidden)?c.hidden:[]).filter(k=>CH_DEF[k]);S.charts=c}return S.charts}
 function saveCharts(){try{localStorage.setItem('pcledger.charts',JSON.stringify(S.charts))}catch(e){}}
 function barChart(labels,series){const W=640,H=210,pad=30,n=labels.length,max=Math.max(1,...series.flatMap(x=>x.vals.map(v=>Math.max(0,v||0))));const gw=(W-pad*2)/n,bw=gw*0.72/series.length;let g=`<line x1="${pad}" x2="${W-pad}" y1="${H-pad}" y2="${H-pad}" style="stroke:var(--line)"/>`;
@@ -1237,9 +1248,9 @@ function donut(items){const tot=items.reduce((a,b)=>a+b.val,0);if(!tot)return'<d
  const C=2*Math.PI*57;let acc=0;const arcs=items.map(it=>{const len=C*it.val/tot;const s=`<circle cx="90" cy="90" r="57" fill="none" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 90 90)" style="stroke:${it.color}"><title>${esc(it.name)}: ${money(it.val)}</title></circle>`;acc+=len;return s}).join('');
  const lg=items.map(it=>`<div class="lg"><i style="background:${it.color}"></i><span class="grow">${esc(it.name)}</span><span class="num">${money(it.val)} <span class="muted">${(it.val/tot*100).toFixed(0)}%</span></span></div>`).join('');
  return`<div class="donut"><svg class="dn" viewBox="0 0 180 180" role="img" aria-label="Donut chart">${arcs}<text x="90" y="95" text-anchor="middle" style="font-size:12px;font-weight:600;fill:var(--ink)">${money(tot)}</text></svg><div class="lgs">${lg}</div></div>`}
-function chartCard(id,body){const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden.includes(k)),n=vis.indexOf(id),full=c.size[id]==='full';
- return`<div class="card chw${full?' full':''}"><div class="card-h"><h2>${CH_DEF[id]}</h2><div class="chx">
-  <button class="btn sm ghost" data-act="chSize" data-id="${id}">${full?'Half width':'Full width'}</button>
+function chartCard(id,body){const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden.includes(k)),n=vis.indexOf(id),sz=chSz(id);
+ return`<div class="card chw ${sz}"><div class="card-h"><h2>${CH_DEF[id]}</h2><div class="chx">
+  <select class="in-f chsel" data-act-change="chSz" data-id="${id}" aria-label="Chart size">${CH_SZL.map(([k,l])=>`<option value="${k}" ${sz===k?'selected':''}>${l}</option>`).join('')}</select>
   <button class="btn sm ghost" data-act="chMove" data-id="${id}" data-d="-1" ${n<=0?'disabled':''} aria-label="Move up">↑</button>
   <button class="btn sm ghost" data-act="chMove" data-id="${id}" data-d="1" ${n>=vis.length-1?'disabled':''} aria-label="Move down">↓</button>
   <button class="btn sm ghost" data-act="chHide" data-id="${id}">Hide</button></div></div><div class="chb">${body}</div></div>`}
@@ -1252,7 +1263,7 @@ function chartsSection(from,to){const c=chartPrefs(),early=new Set(live().map(t=
  const P=ms.map(x=>pl(x,monthEnd(x)));const labs=ms.map(x=>new Date(x+'T00:00:00').toLocaleDateString('en-IN',{month:'short'}));
  const cats=Object.entries(pl(from,to).byCat).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);const AB=accBalances();
  const bodies={
-  flow:()=>`<div class="chl">${accList().slice(0,5).map(([id,a])=>`<span><i style="background:${accColor(id)}"></i>${esc(a.name)}</span>`).join('')}<span><i style="background:var(--out)"></i>Money out</span></div>${flowChart(to,c.size.flow!=='full')}`,
+  flow:()=>`<div class="chl">${accList().slice(0,5).map(([id,a])=>`<span><i style="background:${accColor(id)}"></i>${esc(a.name)}</span>`).join('')}<span><i style="background:var(--out)"></i>Money out</span></div>${flowChart(to,chSz('flow')!=='full')}`,
   rev:()=>barChart(labs,[{name:'Revenue',color:'var(--in)',vals:P.map(x=>x.sales+x.income)},{name:'Expenses',color:'var(--out)',vals:P.map(x=>x.cogs+x.expense)}]),
   gp:()=>lineChart(labs,P.map(x=>x.gp)),
   exp:()=>donut(cats.map(([k,v],i)=>({name:catName(k)||'Uncategorised',val:v,color:CHPAL[i%CHPAL.length]}))),
@@ -1338,14 +1349,17 @@ function parseBill(L){const n=s=>+String(s).replace(/,/g,''),out={items:[]},full
  m=full.match(/Invoice Date:?\s*(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/);if(m){const mo=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[2].toLowerCase());if(mo>=0)out.date=`${m[3]}-${String(mo+1).padStart(2,'0')}-${m[1].padStart(2,'0')}`}
  const ci=L.findIndex(l=>/^Customer Details/i.test(l));if(ci>=0){const nm=[];for(let k=ci+1;k<L.length&&k<=ci+3;k++){const seg=L[k].split('\t')[0].trim();if(!seg||/^(Ph|Mobile|GSTIN|Place)\b/i.test(seg))break;nm.push(seg)}if(nm.length)out.name=nm.join(' ');for(let k=ci+1;k<L.length&&k<=ci+4;k++){const ph=/^Ph:?\s*(\+?[\d][\d\s-]{8,})/i.exec(L[k].split('\t')[0].trim());if(ph){out.phone=ph[1].replace(/[\s-]/g,'');break}}}
  const row=/^(\d{1,3})\s+(.*?)\s*([\d,]+\.\d\d)\s+(\d+(?:\.\d+)?)\s+[A-Za-z]+\s+([\d,]+\.\d\d)\s+([\d,]+\.\d\d)\s*\(\s*[\d.]+%\s*\)\s+([\d,]+\.\d\d)$/;
- L.forEach((l,i)=>{const r=row.exec(l.replace(/\t/g,' '));if(!r)return;const prev=(L[i-1]||'').replace(/\t/g,' ').trim(),ok=prev&&!/^(HSN|Serial|#\s*Item|Page\s*\d|Customer|Place)/i.test(prev)&&!/^\d{1,3}\s/.test(prev);const name=((ok?prev:'')+(r[2]?' '+r[2]:'')).trim(),q=n(r[4])||1,amt=n(r[7]);out.items.push({name,qty:q,cost:'',price:r2(amt/q),_amt:amt})});
+ const bad=t=>/^(HSN|Serial|#\s*Item|Page\s*\d|Customer|Place|Total|Taxable|CGST|SGST|IGST|Discount)/i.test(t),code=t=>/^[A-Za-z0-9\-\/_.]{8,}$/.test(t)&&/\d/.test(t),isRow=t=>row.test(t.replace(/\t/g,' ')),tt=k=>(L[k]||'').replace(/\t/g,' ').trim();
+ L.forEach((l,i)=>{const r=row.exec(l.replace(/\t/g,' '));if(!r)return;const pre=[],post=[];for(let k=i-1;k>=0;k--){const t=tt(k);if(!t||bad(t)||isRow(t)||code(t)||/^Serial/i.test(L[k-1]||''))break;pre.unshift(t)}for(let k=i+1;k<L.length;k++){const t=tt(k);if(!t||bad(t)||isRow(t)||code(t))break;post.push(t)}const name=[...pre,r[2],...post].filter(Boolean).join(' ').trim(),q=n(r[4])||1,amt=n(r[7]);out.items.push({name,qty:q,cost:'',price:r2(amt/q),_amt:amt})});
  m=full.match(/\bTotal\s*₹\s*([\d,]+\.\d\d)/)||full.match(/Amount Payable:?\s*₹?\s*([\d,]+\.\d\d)/);if(m)out.total=n(m[1]);
  const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],iso=(d,mn,y)=>{const k=mon.indexOf(mn.toLowerCase());return k<0?'':`${y}-${String(k+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
  m=full.match(/Due Date:?\s*(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/);if(m)out.due=iso(m[1],m[2],m[3]);
  m=full.match(/Amount Paid:?\s*₹?\s*([\d,]+\.\d\d)/);if(m)out.paid=n(m[1]);
  out.charges=[];let last=-1;L.forEach((l,i)=>{if(row.test(l.replace(/\t/g,' ')))last=i});const end=L.findIndex((l,i)=>i>last&&/^Taxable Amount/i.test(l));
  if(last>=0)for(let i=last+1;i<(end<0?L.length:end);i++){const a=/^₹\s*([\d,]+\.\d\d)$/.exec(L[i]);if(a&&/^SAC/i.test(L[i+1]||'')&&L[i-1]&&!/^(HSN|Serial|SAC|Page)/i.test(L[i-1]))out.charges.push({label:L[i-1].replace(/\t/g,' ').trim(),amount:n(a[1])})}
- out.sum=r2(out.items.reduce((a,i)=>a+i._amt,0)+out.charges.reduce((a,c)=>a+c.amount,0));return out}
+ m=full.match(/Total Discount\s*₹\s*([\d,]+\.\d\d)/)||full.match(/\nDiscount\s*-?\s*₹\s*([\d,]+\.\d\d)/);out.disc=m?n(m[1]):0;
+ out.pays=[];const pr=/₹\s*([\d,]+(?:\.\d\d)?)\s+Paid via\s+(.+?)\s+on\s+(\d{1,2})-(\d{1,2})-(\d{4})/i;for(const l of L){const q=pr.exec(l.replace(/\t/g,' '));if(q)out.pays.push({amount:n(q[1]),how:q[2].trim(),date:`${q[5]}-${q[4].padStart(2,'0')}-${q[3].padStart(2,'0')}`})}
+ out.sum=r2(out.items.reduce((a,i)=>a+i._amt,0)+out.charges.reduce((a,c)=>a+c.amount,0)-out.disc);return out}
 function parsePurchaseBill(L){const n=s=>+String(s).replace(/,/g,''),out={},mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
  const dateIn=t=>{const m=/(\d{1,2})[- ]([A-Za-z]{3})[a-z]*[- ,]*(\d{4}|\d{2})\b/.exec(t||'');if(!m)return'';const k=mon.indexOf(m[2].toLowerCase());if(k<0)return'';const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${String(k+1).padStart(2,'0')}-${m[1].padStart(2,'0')}`};
  if(L.slice(0,12).some(l=>/^TECH AND GAMES?\b/i.test(l.trim()))&&L.some(l=>/^Invoice #:?\s*\S+/.test(l)))return{own:true};
@@ -1371,10 +1385,11 @@ async function billPicked(ev){const file=ev.target.files&&ev.target.files[0];ev.
  if(!b.items.length){toast('Couldn’t find the items in this PDF.');return}
  if(b.name&&/^tech and games?\b/i.test(b.name)){toast('This looks like a supplier bill. Use a Purchase entry instead.');return}
  Object.assign(F.e,readEntry(true));F.e.type='sale';if(b.date){F.e.date=b.date;if(Array.isArray(F.e.splits))F.e.splits.forEach(sp=>{sp.date=b.date})}if(b.ref)F.e.ref=b.ref;
- F.e.items=b.items.map(({_amt,...i})=>i);{const tk=x=>String(x).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&!/^(charges?|fees?|and|the)$/.test(w)),names=catList('charge').map(([,c])=>c.name);F.e.xc=b.charges.map(c=>{const t=tk(c.label),hit=names.find(nm=>String(nm).toLowerCase()===c.label.toLowerCase())||names.find(nm=>tk(nm).some(w=>t.includes(w)));return{label:hit||c.label,amount:c.amount}})};
+ F.e.items=b.items.map(({_amt,...i})=>i);if(b.disc>0)F.e.disc=b.disc;{const tk=x=>String(x).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&!/^(charges?|fees?|and|the)$/.test(w)),names=catList('charge').map(([,c])=>c.name);F.e.xc=b.charges.map(c=>{const t=tk(c.label),hit=names.find(nm=>String(nm).toLowerCase()===c.label.toLowerCase())||names.find(nm=>tk(nm).some(w=>t.includes(w)));return{label:hit||c.label,amount:c.amount}})};
  if(b.name){const nm=b.name,hit=partyList().find(([,p])=>String(p.name).toLowerCase()===nm.toLowerCase());F.e.party=hit?hit[0]:'';F.e.partyName=hit?'':nm}
+ if(b.pays.length){const cash=defCash()||accList()[0]?.[0],bank=(accList().find(([,a])=>a.kind!=='cash')||[])[0]||cash,md={cash:'Cash',upi:'UPI',card:'Card',cheque:'Cheque',check:'Cheque'};F.e.splits=b.pays.map(p=>{const k=p.how.toLowerCase().replace(/[^a-z]/g,''),isCash=k==='cash';return{acc:isCash?cash:bank,mode:md[k]||'Bank transfer',amount:p.amount,date:p.date}});const pd=r2(b.pays.reduce((a,p)=>a+p.amount,0));if(b.due&&b.total!=null&&pd<b.total-0.5)F.e.due=b.due}
  F.billPhone=b.name&&b.phone?{name:b.name,phone:b.phone}:null;F.prevDate=F.e.date;F.dup='';{const rf=String(b.ref||'').trim().toLowerCase(),d=rf&&live().find(t=>t.type==='sale'&&String(t.ref||'').trim().toLowerCase()===rf);if(d)F.dup=`${b.ref} is already saved (${fmtDate(d.date)}, ${partyName(d.party)||'walk-in'}, ${money(+d.amount||0)}). Don’t save it twice.`}drawEntry();
- toast(b.total!=null&&Math.abs(b.total-b.sum)>0.5?`Items add up to ${money(b.sum)} but the bill says ${money(b.total)}. Please check.`:`Filled from ${b.ref||'the bill'}. Pick the account, then save.`)}
+ toast(b.total!=null&&Math.abs(b.total-b.sum)>0.5?`Items add up to ${money(b.sum)} but the bill says ${money(b.total)}. Please check.`:`Filled from ${b.ref||'the bill'}. ${b.pays.length?'Check the payments':'Pick the account'}, then save.`)}
 function openEntry(t,preset={}){
  const e=t?clone(t):{type:preset.type||'sale',date:today(),acc:accList().find(([,a])=>a.kind==='cash')?.[0]||accList()[0]?.[0],mode:'Cash',party:preset.party||'',amount:preset.amount||''};
  if(!t&&e.type==='transfer'){e.acc=accList()[0]?.[0];e.toAcc=accList()[1]?.[0];e.mode='Bank transfer'}
@@ -2118,7 +2133,7 @@ const ACT={
 };
 if(window.Platform)Object.assign(ACT,Platform.acts);
 document.addEventListener('click',e=>{if(S.ui.dd&&!e.target.closest('.dd')){S.ui.dd=null;document.querySelector('.ddm')?.remove()}const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){if(b.tagName==='A'&&b.dataset.act!=='openParty')return;f(b.dataset,b,e)}});
-const CHG={qetype:v=>{if(Q&&TYPES[v]){closeModal();openEntry(null,{type:v})}},etype:v=>{if(v==='quote'&&F&&!F.edit){closeModal();ACT.qnew({});return}if(F&&TYPES[v])ACT.etype({k:v})},qstatus:(v,d)=>{const q=quoteList().find(x=>x.id===d.id);if(q&&QST.some(x=>x[0]===v))writeDoc(q._b,{q:{[q.id]:{status:v}}})},accent:v=>{if(HEX.test(v)){devSet('devAccent',v);applyTheme()}},shop:v=>v.trim()&&writeDoc('meta',{shop:v.trim()}),theme:v=>{devSet('devTheme',v);applyTheme()},catRename:(v,d)=>v.trim()&&writeDoc('meta',{cats:{[d.id]:{name:v.trim()}}})};
+const CHG={chSz:(v,d)=>{const c=chartPrefs();if(CH_DEF[d.id]&&CH_SZL.some(x=>x[0]===v)){c.size[d.id]=v;saveCharts()}},qetype:v=>{if(Q&&TYPES[v]){closeModal();openEntry(null,{type:v})}},etype:v=>{if(v==='quote'&&F&&!F.edit){closeModal();ACT.qnew({});return}if(F&&TYPES[v])ACT.etype({k:v})},qstatus:(v,d)=>{const q=quoteList().find(x=>x.id===d.id);if(q&&QST.some(x=>x[0]===v))writeDoc(q._b,{q:{[q.id]:{status:v}}})},accent:v=>{if(HEX.test(v)){devSet('devAccent',v);applyTheme()}},shop:v=>v.trim()&&writeDoc('meta',{shop:v.trim()}),theme:v=>{devSet('devTheme',v);applyTheme()},catRename:(v,d)=>v.trim()&&writeDoc('meta',{cats:{[d.id]:{name:v.trim()}}})};
 let qT;
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.actChange){CHG[el.dataset.actChange]?.(el.value,el.dataset);render();return}
  const k=el.dataset.f;if(k&&k!=='q'&&k!=='pq'&&k!=='qq'){if(!el.value&&k!=='type'&&k!=='qst'&&k!=='acc'&&k!=='cat')return;S.ui[k]=el.value;if(k==='from'&&S.ui.to<S.ui.from)S.ui.to=S.ui.from;if(k==='to'&&S.ui.from>S.ui.to)S.ui.from=S.ui.to;if(k==='rFrom'&&S.ui.rTo<S.ui.rFrom)S.ui.rTo=S.ui.rFrom;if(k==='dFrom'&&S.ui.dTo<S.ui.dFrom)S.ui.dTo=S.ui.dFrom;if(k==='dTo'&&S.ui.dFrom>S.ui.dTo)S.ui.dFrom=S.ui.dTo;render()}});

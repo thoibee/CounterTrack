@@ -1329,6 +1329,52 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
 
 /* ---------- Entry form ---------- */
 let F=null;
+/* Fill a Sale from a Swipe bill PDF (reads the text in the browser; pdf.js loads only when used) */
+const PDFJS=new URL('lib/',document.baseURI).href;let _pdfjs;
+async function loadPdfjs(){if(_pdfjs)return _pdfjs;const m=await import(PDFJS+'pdf.min.mjs');const w=await(await fetch(PDFJS+'pdf.worker.min.mjs')).text();m.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}));return _pdfjs=m}
+async function pdfLines(buf,lib){lib=lib||await loadPdfjs();const doc=await lib.getDocument({data:buf}).promise,out=[];for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent(),rows=[];for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r)rows.push(r={y,t:[]});r.t.push({x,w:it.width,s:it.str})}rows.sort((a,b)=>b.y-a.y);for(const r of rows){r.t.sort((a,b)=>a.x-b.x);let s='',end=null;for(const t of r.t){if(end!=null)s+=t.x-end>12?'\t':t.x-end>1?' ':'';s+=t.s;end=t.x+t.w}out.push(s.trim())}}return out}
+function parseBill(L){const n=s=>+String(s).replace(/,/g,''),out={items:[]},full=L.join('\n');
+ let m=full.match(/Invoice\s*#:?\s*([A-Za-z0-9\/\-]+)/);if(m)out.ref=m[1];
+ m=full.match(/Invoice Date:?\s*(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/);if(m){const mo=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[2].toLowerCase());if(mo>=0)out.date=`${m[3]}-${String(mo+1).padStart(2,'0')}-${m[1].padStart(2,'0')}`}
+ const ci=L.findIndex(l=>/^Customer Details/i.test(l));if(ci>=0){const nm=[];for(let k=ci+1;k<L.length&&k<=ci+3;k++){const seg=L[k].split('\t')[0].trim();if(!seg||/^(Ph|Mobile|GSTIN|Place)\b/i.test(seg))break;nm.push(seg)}if(nm.length)out.name=nm.join(' ');for(let k=ci+1;k<L.length&&k<=ci+4;k++){const ph=/^Ph:?\s*(\+?[\d][\d\s-]{8,})/i.exec(L[k].split('\t')[0].trim());if(ph){out.phone=ph[1].replace(/[\s-]/g,'');break}}}
+ const row=/^(\d{1,3})\s+(.*?)\s*([\d,]+\.\d\d)\s+(\d+(?:\.\d+)?)\s+[A-Za-z]+\s+([\d,]+\.\d\d)\s+([\d,]+\.\d\d)\s*\(\s*[\d.]+%\s*\)\s+([\d,]+\.\d\d)$/;
+ L.forEach((l,i)=>{const r=row.exec(l.replace(/\t/g,' '));if(!r)return;const prev=(L[i-1]||'').replace(/\t/g,' ').trim(),ok=prev&&!/^(HSN|Serial|#\s*Item|Page\s*\d|Customer|Place)/i.test(prev)&&!/^\d{1,3}\s/.test(prev);const name=((ok?prev:'')+(r[2]?' '+r[2]:'')).trim(),q=n(r[4])||1,amt=n(r[7]);out.items.push({name,qty:q,cost:'',price:r2(amt/q),_amt:amt})});
+ m=full.match(/\bTotal\s*₹\s*([\d,]+\.\d\d)/)||full.match(/Amount Payable:?\s*₹?\s*([\d,]+\.\d\d)/);if(m)out.total=n(m[1]);
+ const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],iso=(d,mn,y)=>{const k=mon.indexOf(mn.toLowerCase());return k<0?'':`${y}-${String(k+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
+ m=full.match(/Due Date:?\s*(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/);if(m)out.due=iso(m[1],m[2],m[3]);
+ m=full.match(/Amount Paid:?\s*₹?\s*([\d,]+\.\d\d)/);if(m)out.paid=n(m[1]);
+ out.charges=[];let last=-1;L.forEach((l,i)=>{if(row.test(l.replace(/\t/g,' ')))last=i});const end=L.findIndex((l,i)=>i>last&&/^Taxable Amount/i.test(l));
+ if(last>=0)for(let i=last+1;i<(end<0?L.length:end);i++){const a=/^₹\s*([\d,]+\.\d\d)$/.exec(L[i]);if(a&&/^SAC/i.test(L[i+1]||'')&&L[i-1]&&!/^(HSN|Serial|SAC|Page)/i.test(L[i-1]))out.charges.push({label:L[i-1].replace(/\t/g,' ').trim(),amount:n(a[1])})}
+ out.sum=r2(out.items.reduce((a,i)=>a+i._amt,0)+out.charges.reduce((a,c)=>a+c.amount,0));return out}
+function parsePurchaseBill(L){const n=s=>+String(s).replace(/,/g,''),out={},mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+ const dateIn=t=>{const m=/(\d{1,2})[- ]([A-Za-z]{3})[a-z]*[- ,]*(\d{4}|\d{2})\b/.exec(t||'');if(!m)return'';const k=mon.indexOf(m[2].toLowerCase());if(k<0)return'';const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${String(k+1).padStart(2,'0')}-${m[1].padStart(2,'0')}`};
+ if(L.slice(0,12).some(l=>/^TECH AND GAMES?\b/i.test(l.trim()))&&L.some(l=>/^Invoice #:?\s*\S+/.test(l)))return{own:true};
+ const h=L.findIndex(l=>/\bInvoice (No\.?|#)/.test(l));
+ if(h>=0){const hl=L[h],segs=hl.split('\t');let line=-1,tok='';
+  if(/Invoice #/.test(hl)){for(let k=h+1;k<=h+2&&line<0;k++){for(const sg of L[k].split('\t').map(x=>x.trim())){if(/^[A-Za-z0-9][A-Za-z0-9\/\-]*\d$/.test(sg)&&!dateIn(sg)&&!/^GSTIN/i.test(sg)){tok=sg;line=k;break}}}out.name=/^Invoice/.test(segs[0].trim())?'':segs[0].trim()}
+  else{const m=/Invoice No\.?\s+([A-Za-z0-9][A-Za-z0-9\/\-]*\d)/.exec(hl);if(m){tok=m[1];line=h}else{for(let k=h+1;k<=h+3&&line<0;k++){const q=/[A-Z0-9][A-Z0-9-]*(?:\/[A-Z0-9-]+)+/.exec(L[k]);if(q){tok=q[0];line=k}}}
+   const s0=segs[0].trim();if(!/^Invoice/.test(s0))out.name=s0;else if(L[h+1]&&/^Ref\. No\./i.test(L[h+1]))out.name=(L[h+2]||'').split('\t')[0].trim();else{const nx=(L[h+1]||'').split('\t')[0].trim();if(/^[A-Z][A-Z .&()'-]+$/.test(nx))out.name=nx}}
+  if(tok){out.ref=tok;const at=L[line].indexOf(tok);out.date=dateIn(L[line].slice(at+tok.length))||dateIn(L[line])||dateIn(L[line+1])}}
+ L.forEach((l,i)=>{if(out.total!=null)return;const t=l.replace(/\t/g,' ');let m=/^Total\b.*\b(?:pcs|nos|pc|no)\b.*?([\d,]+\.\d\d)\s*$/i.exec(t);if(!m&&/^Total\s+[\d.]+\s*(?:pcs|nos|pc|no)\s*$/i.test(t))m=/^(?:Rs\.?|₹)?\s*([\d,]+\.\d\d)\s*$/.exec((L[i+1]||'').replace(/\t/g,' ').trim());if(m)out.total=n(m[1])});
+ if(out.total==null)for(const l of L){const m=/^Total\s*₹\s*([\d,]+\.\d\d)/.exec(l.replace(/\t/g,' '));if(m){out.total=n(m[1]);break}}
+ if(out.total==null){const m=/Amount Payable:?\s*₹?\s*([\d,]+\.\d\d)/.exec(L.join('\n'));if(m)out.total=n(m[1])}
+ if(out.name)out.name=out.name.replace(/\s+/g,' ').trim();return out}
+async function billPicked(ev){const file=ev.target.files&&ev.target.files[0];ev.target.value='';if(!file||!F||F.edit)return;
+ toast('Reading the bill…');let b,lines;try{lines=await pdfLines(await file.arrayBuffer())}catch(x){toast('Couldn’t read this PDF. Try again.');return}
+ if(F.e.type==='purchase'){const p=parsePurchaseBill(lines);if(p.own){toast('This looks like your own sale bill. Use a Sale entry instead.');return}if(!p.ref&&p.total==null){toast('Couldn’t find the bill details in this PDF.');return}
+  Object.assign(F.e,readEntry(true));F.e.type='purchase';const own=p.name&&/^tech and games?\b/i.test(p.name);if(p.date){F.e.date=p.date;if(Array.isArray(F.e.splits))F.e.splits.forEach(sp=>{sp.date=p.date})}if(p.ref)F.e.ref=p.ref;if(p.total!=null)F.e.amount=p.total;
+  if(p.name&&!own){const hit=partyList().find(([,x])=>String(x.name).toLowerCase()===p.name.toLowerCase());F.e.party=hit?hit[0]:'';F.e.partyName=hit?'':p.name}
+  F.billPhone=null;F.dup='';{const rf=String(p.ref||'').trim().toLowerCase(),d=rf&&live().find(t=>t.type==='purchase'&&String(t.ref||'').trim().toLowerCase()===rf&&String(partyName(t.party)||'').toLowerCase()===String(p.name||'').toLowerCase());if(d)F.dup=`${p.ref} is already saved (${fmtDate(d.date)}, ${partyName(d.party)}, ${money(+d.amount||0)}). Don’t save it twice.`}
+  F.prevDate=F.e.date;drawEntry();
+  toast(own?'This looks like your own bill, not a supplier’s. Check it.':!p.name?'Supplier name not found. Please type it.':p.total==null?'Total not found. Please type the amount.':!p.ref?'Invoice number not found. Please check.':!p.date?'Date not found. Please check.':`Filled from ${p.ref}. Check the amount, then save.`);return}
+ try{b=parseBill(lines)}catch(x){toast('Couldn’t read this PDF.');return}
+ if(!b.items.length){toast('Couldn’t find the items in this PDF.');return}
+ if(b.name&&/^tech and games?\b/i.test(b.name)){toast('This looks like a supplier bill. Use a Purchase entry instead.');return}
+ Object.assign(F.e,readEntry(true));F.e.type='sale';if(b.date){F.e.date=b.date;if(Array.isArray(F.e.splits))F.e.splits.forEach(sp=>{sp.date=b.date})}if(b.ref)F.e.ref=b.ref;
+ F.e.items=b.items.map(({_amt,...i})=>i);{const tk=x=>String(x).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&!/^(charges?|fees?|and|the)$/.test(w)),names=catList('charge').map(([,c])=>c.name);F.e.xc=b.charges.map(c=>{const t=tk(c.label),hit=names.find(nm=>String(nm).toLowerCase()===c.label.toLowerCase())||names.find(nm=>tk(nm).some(w=>t.includes(w)));return{label:hit||c.label,amount:c.amount}})};
+ if(b.name){const nm=b.name,hit=partyList().find(([,p])=>String(p.name).toLowerCase()===nm.toLowerCase());F.e.party=hit?hit[0]:'';F.e.partyName=hit?'':nm}
+ F.billPhone=b.name&&b.phone?{name:b.name,phone:b.phone}:null;F.prevDate=F.e.date;F.dup='';{const rf=String(b.ref||'').trim().toLowerCase(),d=rf&&live().find(t=>t.type==='sale'&&String(t.ref||'').trim().toLowerCase()===rf);if(d)F.dup=`${b.ref} is already saved (${fmtDate(d.date)}, ${partyName(d.party)||'walk-in'}, ${money(+d.amount||0)}). Don’t save it twice.`}drawEntry();
+ toast(b.total!=null&&Math.abs(b.total-b.sum)>0.5?`Items add up to ${money(b.sum)} but the bill says ${money(b.total)}. Please check.`:`Filled from ${b.ref||'the bill'}. Pick the account, then save.`)}
 function openEntry(t,preset={}){
  const e=t?clone(t):{type:preset.type||'sale',date:today(),acc:accList().find(([,a])=>a.kind==='cash')?.[0]||accList()[0]?.[0],mode:'Cash',party:preset.party||'',amount:preset.amount||''};
  if(!t&&e.type==='transfer'){e.acc=accList()[0]?.[0];e.toAcc=accList()[1]?.[0];e.mode='Bank transfer'}
@@ -1349,8 +1395,9 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  const accOpts=sel=>accList().map(([id,a])=>`<option value="${esc(id)}" ${sel===id?'selected':''}>${esc(a.name)}</option>`).join('');
  const _ob=keep&&document.querySelector('#ef .body'),_st=_ob?_ob.scrollTop:0;
  $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><form class="modal" id="ef" autocomplete="off">
- <header><h2>${F.edit?'Edit entry':'New entry'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
+ <header><h2>${F.edit?'Edit entry':'New entry'}</h2>${(e.type==='sale'||e.type==='purchase')&&!F.edit?'<button type="button" class="btn sm" data-act="billPick" style="margin-left:auto">Import bill</button><input type="file" id="billFile" accept="application/pdf,.pdf" hidden>':''}<button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
+  ${F.dup?`<p class="hint" style="color:var(--out,#e5484d);font-weight:600">${esc(F.dup)}</p>`:''}
   ${e.type==='adjust'?`<p class="sub">Balance adjustment on ${esc(accName(e.acc))}. Use a minus sign to reduce the balance.</p>`:`<label class="fld"><span>Entry type</span><select aria-label="Entry type" data-act-change="etype">${ENTRY_TYPES.map(k=>`<option value="${k}" ${e.type===k?'selected':''}>${TYPES[k].label}</option>`).join('')}${F.edit?'':'<option value="quote">Quotation</option>'}</select></label>`}
   <div class="g2"><label class="fld"><span>${e.type==='receipt'||e.type==='payment'||e.type==='advance'?'Payment date':e.type==='olddue'?'Date (optional, leave empty if not known)':'Date'}</span><input type="date" name="date" value="${esc(e.date)}" ${e.type==='olddue'?'':'required'}></label>
   ${T.party?partyLbl:catHdr?catLbl:`<label class="fld"><span>Amount (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(amt)}" placeholder="0" autofocus></label>`}</div>
@@ -1378,7 +1425,7 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  </div>
  <footer>${F.edit?`<button type="button" class="btn ghost danger icb" data-act="delFromModal" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:''}<button type="button" class="btn" data-act="closeModal">Cancel</button>${F.edit?'':`<button type="button" class="btn" data-act="saveNext">Save &amp; add another</button>`}<button class="btn pri" type="submit">Save</button></footer>
  </form></div>`;
- const f=$('#ef');f.addEventListener('submit',ev=>{ev.preventDefault();saveEntry(false)});f.addEventListener('input',ev=>{if(ev.target.name==='payDate')F.payTouched=true;else if(ev.target.name==='adv')F.advTouched=true});f.addEventListener('input',itemInput);f.addEventListener('input',xcInput);f.addEventListener('input',formHints);f.addEventListener('change',formChange);f.addEventListener('input',splitInput);f.addEventListener('input',partySug);f.addEventListener('focusout',()=>setTimeout(()=>{const b=$('#psug');if(b&&document.activeElement!==f.party)b.innerHTML=''},150));f.addEventListener('mousedown',partyPick);f.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#psug')?.innerHTML){ev.stopPropagation();$('#psug').innerHTML=''}});f.addEventListener('change',splitInput);F.prevDate=f.date.value;const dateFollow=ev=>{if(ev.target.name!=='date'||!f.date.value)return;const nd=f.date.value,od=F.prevDate;F.prevDate=nd;if(!Array.isArray(F.e.splits))return;F.e.splits.forEach((x,i)=>{if(!x.date||x.date===od){x.date=nd;const el=document.querySelector(`#ef input[data-sk=date][data-i="${i}"]`);if(el)el.value=nd}})};f.addEventListener('input',dateFollow);f.addEventListener('change',dateFollow);formHints();
+ const f=$('#ef');$('#billFile')?.addEventListener('change',billPicked);f.addEventListener('submit',ev=>{ev.preventDefault();saveEntry(false)});f.addEventListener('input',ev=>{if(ev.target.name==='payDate')F.payTouched=true;else if(ev.target.name==='adv')F.advTouched=true});f.addEventListener('input',itemInput);f.addEventListener('input',xcInput);f.addEventListener('input',formHints);f.addEventListener('change',formChange);f.addEventListener('input',splitInput);f.addEventListener('input',partySug);f.addEventListener('focusout',()=>setTimeout(()=>{const b=$('#psug');if(b&&document.activeElement!==f.party)b.innerHTML=''},150));f.addEventListener('mousedown',partyPick);f.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#psug')?.innerHTML){ev.stopPropagation();$('#psug').innerHTML=''}});f.addEventListener('change',splitInput);F.prevDate=f.date.value;const dateFollow=ev=>{if(ev.target.name!=='date'||!f.date.value)return;const nd=f.date.value,od=F.prevDate;F.prevDate=nd;if(!Array.isArray(F.e.splits))return;F.e.splits.forEach((x,i)=>{if(!x.date||x.date===od){x.date=nd;const el=document.querySelector(`#ef input[data-sk=date][data-i="${i}"]`);if(el)el.value=nd}})};f.addEventListener('input',dateFollow);f.addEventListener('change',dateFollow);formHints();
  setTimeout(()=>{const n=Array.isArray(F&&F.e.items)&&!F.edit?document.querySelector('#ef [data-ik=name]'):(Array.isArray(F&&F.e.splits)&&!TYPES[F.e.type].credit?document.querySelector('#ef [data-sk=amount]'):null);(n||(f.amount&&f.amount.type!=='hidden'?f.amount:null))?.focus()},30);}
 function splitsDated(sp){if(!Array.isArray(sp))return null;const out=sp.map(x=>({acc:x.acc,mode:x.mode||'Cash',amount:r2(+x.amount||0),date:x.date||''})).filter(x=>x.amount>0);return out.length?out:null}
 function splitsClean(sp){if(!Array.isArray(sp))return null;const out=sp.map(x=>({acc:x.acc,mode:x.mode||'Cash',amount:r2(+x.amount||0)})).filter(x=>x.amount>0);return out.length?out:null}
@@ -1521,6 +1568,7 @@ function saveEntry(next){const e=F.e,T=TYPES[e.type],r=readEntry(),err=m=>{$('#f
  if(e.type!=='transfer'&&e.type!=='adjust'&&e.type!=='olddue'){const sp=splitsClean(e.splits);t.splits=sp;if(sp){t.acc=sp[0].acc;t.mode=sp.length>1?'Split':sp[0].mode}}
  if(e.type==='sale'){t.items=itemsClean(F.e.items);t.xc=xcl}
  if(T.party)t.party=r.partyName?findOrMakeParty(r.partyName,e.type==='olddue'&&t.owe==='me'?'supplier':T.pk):'';
+ if(t.party&&F.billPhone&&F.billPhone.name.toLowerCase()===String(r.partyName).trim().toLowerCase()&&!String((M().parties[t.party]||{}).phone||'').trim())writeDoc('meta',{parties:{[t.party]:{phone:F.billPhone.phone}}});
  if(e.type==='receipt'&&t.party){const bl=openBill(t.party,F.orig?.id);t.bill=bl?bl.id:null;if(bl&&!t.ref&&bl.ref)t.ref=bl.ref}
  if(T.cat)t.cat=r.catName?findOrMakeCat(r.catName,T.cat):'';
  // full replace inside bucket: clear removed fields by writing explicit nulls
@@ -2005,6 +2053,7 @@ const ACT={
  chMove:d=>{const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden.includes(k)),i=vis.indexOf(d.id),j=i+(+d.d);if(i<0||j<0||j>=vis.length)return;[vis[i],vis[j]]=[vis[j],vis[i]];let k=0;c.order=c.order.map(x=>c.hidden.includes(x)?x:vis[k++]);saveCharts();render()},
  chHide:d=>{const c=chartPrefs();if(!c.hidden.includes(d.id))c.hidden.push(d.id);saveCharts();render()},
  chShow:d=>{const c=chartPrefs();c.hidden=c.hidden.filter(x=>x!==d.id);saveCharts();render()},
+ billPick:()=>$('#billFile')?.click(),
  qnew:()=>{if(!S.docs.meta)return;closeSide();openQuote()},
  qedit:d=>{closeModal();openQuote(d.id)},qview:d=>quoteView(d.id),qset:()=>quoteSettings(),shopForm:()=>shopForm(),qpdf:d=>quotePdf(d.id),qdup:d=>quoteDup(d.id),qsavePdf:()=>{if(Q)saveQuote(true)},qsaveNext:()=>{if(Q)saveQuote(false,true)},
  qitemDel:d=>{if(!Q)return;readQuote();Q.e.items.splice(+d.i,1);drawQuote()},

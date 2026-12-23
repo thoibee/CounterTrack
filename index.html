@@ -1867,8 +1867,9 @@ let tT;function toast(msg,undo){const el=$('#toast');el.innerHTML='';const s=doc
  el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),undo?8000:6000);}
 
 /* ---------- actions ---------- */
-function askDelTxn(id){const t=S.txns[id];if(!t)return;confirmModal('Delete entry?',`Move the ${esc(TYPES[t.type]?.label||'')} entry of <b>${money(t.amount)}</b> to the Bin? You can restore it from there.`,'Delete',()=>delTxn(id))}
-function delTxn(id){const t=S.txns[id];if(!t)return;patchTxn(t,{deleted:true,deletedAt:Date.now()});render();toast('Entry moved to Bin',()=>{patchTxn(S.txns[id]||t,{deleted:false});render()})}
+const linkedTx=id=>live().filter(k=>k.bill===id&&(k.type==='receipt'||k.type==='advance'));
+function askDelTxn(id){const t=S.txns[id];if(!t)return;const n=t.type==='sale'?linkedTx(id).length:0;confirmModal('Delete entry?',`Move the ${esc(TYPES[t.type]?.label||'')} entry of <b>${money(t.amount)}</b> to the Bin?${n?` Its ${n} linked payment entr${n>1?'ies':'y'} (advance or received money) will go to the Bin too.`:''} You can restore it from there.`,'Delete',()=>delTxn(id))}
+function delTxn(id){const t=S.txns[id];if(!t)return;const kids=t.type==='sale'?linkedTx(id):[],now=Date.now();patchTxn(t,{deleted:true,deletedAt:now});kids.forEach(k=>patchTxn(k,{deleted:true,deletedAt:now,deletedWith:id}));render();toast(kids.length?`Sale and ${kids.length} linked payment entr${kids.length>1?'ies':'y'} moved to Bin`:'Entry moved to Bin',()=>{patchTxn(S.txns[id]||t,{deleted:false});kids.forEach(k=>patchTxn(S.txns[k.id]||k,{deleted:false,deletedWith:null}));render()})}
 /* ---------- Quotations (kept apart from the ledger: no effect on entries, accounts, parties or reports) ---------- */
 const QST=[['draft','Draft'],['sent','Sent'],['accepted','Accepted'],['declined','Declined']];
 const QTERMS='1. Prices are valid until the date shown above.\n2. Payment: 100% advance or on delivery.\n3. Warranty as per the manufacturer’s terms.';
@@ -2087,7 +2088,7 @@ const ACT={
  edit:d=>{const t=S.txns[d.id];if(t)openEntry(t)},
  del:d=>askDelTxn(d.id),
  delFromModal:()=>{const id=F.orig.id;closeModal();askDelTxn(id)},
- undel:d=>{patchTxn(S.txns[d.id],{deleted:false,deletedAt:null});toast('Entry restored');render()},
+ undel:d=>{patchTxn(S.txns[d.id],{deleted:false,deletedAt:null});const ks=Object.values(S.txns).filter(k=>k.deleted&&k.deletedWith===d.id);ks.forEach(k=>patchTxn(k,{deleted:false,deletedAt:null,deletedWith:null}));toast(ks.length?`Entry and ${ks.length} linked payment entr${ks.length>1?'ies':'y'} restored`:'Entry restored');render()},
  purge:d=>{const t=S.txns[d.id];if(t)confirmModal('Delete forever?',`This permanently deletes the ${esc(TYPES[t.type]?.label||'')} entry of <b>${money(t.amount)}</b>. It can’t be restored.`,'Delete forever',()=>{writeDoc(t._b,{txns:{[t.id]:null}});toast('Entry deleted permanently')})},
  emptyBin:()=>{const e=binItems().length,qn=binQuotes().length,n=e+qn;if(n)confirmModal('Empty Bin?',`This permanently deletes all <b>${n}</b> item${n===1?'':'s'} in the Bin. This can’t be undone.`,'Empty Bin',emptyBinNow)},
  dpre:d=>{if(d.p==='custom')S.ui.dCustom=true;else{S.ui.dFrom=d.a;S.ui.dTo=d.b;S.ui.dCustom=false}render()},

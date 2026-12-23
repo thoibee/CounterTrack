@@ -1363,7 +1363,11 @@ function parseBill(L){const n=s=>+String(s).replace(/,/g,''),out={items:[]},full
 function parsePurchaseBill(L){const n=s=>+String(s).replace(/,/g,''),out={},mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
  const dateIn=t=>{const m=/(\d{1,2})[- ]([A-Za-z]{3})[a-z]*[- ,]*(\d{4}|\d{2})\b/.exec(t||'');if(!m)return'';const k=mon.indexOf(m[2].toLowerCase());if(k<0)return'';const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${String(k+1).padStart(2,'0')}-${m[1].padStart(2,'0')}`};
  if(L.slice(0,12).some(l=>/^TECH AND GAMES?\b/i.test(l.trim()))&&L.some(l=>/^Invoice #:?\s*\S+/.test(l)))return{own:true};
- const h=L.findIndex(l=>/\bInvoice (No\.?|#)/.test(l));
+ const sv=L.findIndex(l=>/Supplier Invoice #:?\s*\S+/.test(l));
+ if(sv>=0){const m=/Supplier Invoice #:?\s*(\S+)/.exec(L[sv]);out.ref=m[1];
+  const dl=L.find(l=>/Supplier Invoice Date/.test(l));if(dl){const k=dl.split('\t').find(x=>/Supplier Invoice Date/.test(x));out.date=dateIn(k.replace(/.*Date:?/,''))}
+  const vd=L.findIndex(l=>/^Vendor Details/.test(l));if(vd>=0)out.name=(L[vd+1]||'').split('\t')[0].trim()}
+ const h=sv>=0?-1:L.findIndex(l=>/\bInvoice (No\.?|#)/.test(l));
  if(h>=0){const hl=L[h],segs=hl.split('\t');let line=-1,tok='';
   if(/Invoice #/.test(hl)){for(let k=h+1;k<=h+2&&line<0;k++){for(const sg of L[k].split('\t').map(x=>x.trim())){if(/^[A-Za-z0-9][A-Za-z0-9\/\-]*\d$/.test(sg)&&!dateIn(sg)&&!/^GSTIN/i.test(sg)){tok=sg;line=k;break}}}out.name=/^Invoice/.test(segs[0].trim())?'':segs[0].trim()}
   else{const m=/Invoice No\.?\s+([A-Za-z0-9][A-Za-z0-9\/\-]*\d)/.exec(hl);if(m){tok=m[1];line=h}else{for(let k=h+1;k<=h+3&&line<0;k++){const q=/[A-Z0-9][A-Z0-9-]*(?:\/[A-Z0-9-]+)+/.exec(L[k]);if(q){tok=q[0];line=k}}}
@@ -1860,7 +1864,7 @@ function pdfParty(x){const L=x.L;
 /* ---------- toast ---------- */
 let tT;function toast(msg,undo){const el=$('#toast');el.innerHTML='';const s=document.createElement('span');s.textContent=msg;el.append(s);
  if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();el.classList.remove('on')};el.append(b)}
- el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),undo?6000:2600);}
+ el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),undo?8000:6000);}
 
 /* ---------- actions ---------- */
 function askDelTxn(id){const t=S.txns[id];if(!t)return;confirmModal('Delete entry?',`Move the ${esc(TYPES[t.type]?.label||'')} entry of <b>${money(t.amount)}</b> to the Bin? You can restore it from there.`,'Delete',()=>delTxn(id))}

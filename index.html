@@ -33,6 +33,18 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pexp{width:auto;max-width:190px;padding:7px 28px 7px 12px;font-size:13.5px;border-radius:10px;cursor:pointer}
 /*numr*/input[inputmode=decimal],input[inputmode=numeric]{text-align:right}
 /*gstl*/:root:root .q-row input[data-qi=gst],input[name=tax][inputmode],input[name=gst][inputmode]{text-align:left}.q-cols span:nth-child(4){text-align:left;padding-left:12px;padding-right:0}
+/*pnl*/:root:root .modal-wrap.pnl{align-items:stretch;justify-content:flex-end;padding:0}
+:root:root .modal-wrap.pnl .modal{width:min(580px,100vw);max-width:none;height:100dvh;pointer-events:auto;box-shadow:-18px 0 50px -22px rgba(0,0,0,.45)!important;max-height:none;border-radius:20px 0 0 20px;display:flex;flex-direction:column;animation:pnlin .24s var(--ease)}
+.modal-wrap.pnl .modal .body{flex:1;overflow:auto}
+@keyframes pnlin{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:600px){:root:root .modal-wrap.pnl .modal{width:100vw;border-radius:0}}
+:root:root .modal-wrap.pnl{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none;animation:none}
+.modal-wrap.pnl .modal .tw{overflow-x:auto}.modal-wrap.pnl .dt-g{grid-template-columns:1fr 1fr}
+:root:root .modal-wrap.pnlf{pointer-events:auto}
+:root:root .modal-wrap.pnl #qf.modal{max-width:none;max-height:none;height:100dvh;width:min(620px,100vw);border-radius:20px 0 0 20px}
+@media (max-width:600px){:root:root .modal-wrap.pnl #qf.modal{width:100vw;border-radius:0}}
+.top [data-act=profitMenu]{margin-left:auto;background:var(--surface);border:1px solid var(--line)}
+#pmenu{position:fixed;z-index:60;min-width:170px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px -10px rgba(0,0,0,.35);transform-origin:top right;animation:pmin .16s var(--ease)}@keyframes pmin{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}#pmenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;font:inherit;color:inherit;cursor:pointer}#pmenu button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 </style>
 <style id="perf">
 /* smoother scrolling: blur only where it is cheap (sidebar and pop-ups), none on every card */
@@ -921,6 +933,9 @@ const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);r
 const monthStart=s=>s.slice(0,8)+'01';
 const monthEnd=s=>{const d=new Date(s.slice(0,8)+'01T00:00:00');d.setMonth(d.getMonth()+1);d.setDate(0);return iso(d)};
 const weekStart=s=>{const d=new Date(s+'T00:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return iso(d)};
+const fnD=(s,y)=>{const d=new Date(s+'T00:00:00');return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}).replace(/\s+/g,' ')+(y?' '+d.getFullYear():'')};
+const fnRng=(a,b)=>a===b?fnD(a,1):a.slice(0,4)===b.slice(0,4)?fnD(a)+' to '+fnD(b,1):fnD(a,1)+' to '+fnD(b,1);
+const fnClean=n=>String(n||'').replace(/[^A-Za-z0-9._ -]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
 const fmtDate=s=>{if(!s)return'';const d=new Date(s+'T00:00:00');return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:s.slice(0,4)===today().slice(0,4)?undefined:'numeric'})};
 const monthName=s=>new Date(s.slice(0,7)+'-01T00:00:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'});
 const f0=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
@@ -1544,7 +1559,7 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
  const yr=t0.slice(0,4);const months=[];for(let i=1;i<=12;i++)months.push(`${yr}-${PAD(i)}-01`);
  const mrows=months.map(m=>{const x=pl(m,monthEnd(m));if(![x.sales,x.gp,x.income,x.expense,x.net].some(Boolean))return'';return`<tr><td>${monthName(m)}</td><td class="n">${mn(x.sales)}</td><td class="n">${mn(x.gp)}</td><td class="n">${mn(x.income)}</td><td class="n out">${mn(x.expense)}</td><td class="n"><b class="${x.net<0?'out':''}">${mn(x.net)}</b></td></tr>`}).join('');
  const margin=r.gpSales?(r.gp/r.gpSales*100).toFixed(1)+'%':'—';
- return`<div class="top"><h1>Reports</h1></div>
+ return`<div class="top"><h1>Reports</h1><button class="btn sm" data-act="profitMenu">Export profit</button></div>
  <div class="frow" style="margin-bottom:16px">${dateFilter('rep',true)}</div>
  <div class="cols"><div class="card"><div class="card-h"><h2>Profit &amp; loss · ${fmtDate(u.rFrom)} – ${fmtDate(u.rTo)}</h2><button class="btn sm" data-act="exportReport" data-sec="pnl">Export</button></div>
   <table class="pl"><tbody>
@@ -1560,7 +1575,6 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
   <div class="card"><div class="card-h"><h2>Expenses by category</h2><button class="btn sm" data-act="exportReport" data-sec="cat">Export</button></div>
    ${cats.length?cats.map(([k,v])=>`<div class="list-row" ${k?`data-act="catOpen" data-id="${esc(k)}" style="cursor:pointer" title="Open this category in the Day Book"`:''}><div class="grow">${esc(catName(k)||'Uncategorised')}<div class="bar" style="margin-top:5px"><i style="width:${(v/cmax*100).toFixed(1)}%"></i></div></div><span class="num">${mn(v)}</span></div>`).join(''):`<div class="empty">No expenses in this period.</div>`}
   </div></div>
- <div class="card" style="margin-bottom:10px"><div class="card-h"><h2>Profit ledger</h2><select class="in-f pexp" data-act-change="profitExp" aria-label="Export profit ledger"><option value="">Export…</option><optgroup label="Per sale"><option value="lsale|pdf">Per sale – PDF</option><option value="lsale|xlsx">Per sale – Excel</option><option value="lsale|csv">Per sale – CSV</option></optgroup><optgroup label="Per item"><option value="litem|pdf">Per item – PDF</option><option value="litem|xlsx">Per item – Excel</option><option value="litem|csv">Per item – CSV</option></optgroup><optgroup label="Per day"><option value="lday|pdf">Per day – PDF</option><option value="lday|xlsx">Per day – Excel</option><option value="lday|csv">Per day – CSV</option></optgroup><optgroup label="Per month"><option value="lmon|pdf">Per month – PDF</option><option value="lmon|xlsx">Per month – Excel</option><option value="lmon|csv">Per month – CSV</option></optgroup></select></div><p class="hint" style="margin:0;padding:0 20px 18px">Export what you earned on each sale, item, day or month for ${fmtDate(u.rFrom)} – ${fmtDate(u.rTo)}, as PDF, Excel or CSV.</p></div>
  <div class="card"><div class="card-h"><h2>Monthly · ${yr}</h2><button class="btn sm" data-act="exportReport" data-sec="mon">Export</button></div><div class="tw"><table><thead><tr><th>Month</th><th class="n">Sales</th><th class="n">Gross profit</th><th class="n">Other income</th><th class="n">Expenses</th><th class="n">Net profit</th></tr></thead><tbody>${mrows||'<tr><td colspan="6" class="muted">No entries this year yet.</td></tr>'}</tbody></table></div></div>`;}
 
 /* ---------- Bin ---------- */
@@ -1827,7 +1841,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
  if(t.type==='sale'){k.push(kpi('Total cost price',cost==null&&!anyItemCost?'—':money(cost!=null?cost:r2(items.reduce((a,i)=>a+(i.cost!=null&&i.cost!==''?(+i.qty||1)*(+i.cost):0),0)))),kpi('Profit',`<span class="${pc}">${profit==null?'—':money(profit)}</span>`))}
  if(adv>0)k.push(kpi('Advance applied',money(adv)));
  if(T.credit)k.push(due>0?kpi(t.type==='sale'?'Received · on credit':'Paid · on credit',`${money(paid)} · ${money(due)}`):kpi(t.type==='sale'?'Received':'Paid',money(paid)));
- $('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal" style="max-width:780px"><header><h2>${items.length?'Itemised sale':esc(T.label)+' entry'}</h2><button class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
+ $('#modal').innerHTML=`<div class="modal-wrap pnl${stl()}" data-act="closeModalBg"><div class="modal"><header><h2>${items.length?'Itemised sale':esc(T.label)+' entry'}</h2><button class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
   <div class="dt-g">${cells.join('')}</div>
   ${t.note?`<p class="sub" style="margin:12px 0 0">${esc(t.note)}</p>`:''}
@@ -1973,35 +1987,29 @@ function partyLedger(pid){const p=M().parties[pid];const rows=live().filter(t=>t
 function partyInfo(pid){const p=M().parties[pid],L=partyLedger(pid);
  return{shop:M().shop||'Shop',p,L,kindLabel:p.kind==='supplier'?'Supplier':p.kind==='both'?'Customer & Supplier':'Customer',status:partyStatus(pid,L.bal).label};}
 const drcrT=(b,f)=>Math.abs(b)<.005?f(0):f(Math.abs(b))+(b>0?' Dr':' Cr');
-function exportModal(kind,pid){S.exp={kind:kind||'book',pid};let title,sub,hint;
- if(S.exp.kind==='party'){const x=partyInfo(pid);title='Export party ledger';sub=`<b>${esc(x.p.name)}</b> · ${x.L.lines.length} entr${x.L.lines.length===1?'y':'ies'} · complete history<br>${esc(x.status)}: <b>${money(Math.abs(x.L.bal))}</b>`;hint=''}
- else if(S.exp.kind==='report'){const R=reportSec(pid);title='Export '+R.title.toLowerCase();sub=`<b>${esc(R.title)}</b><br>${esc(R.period)}`;hint=''}
- else{const x=exportInfo();title=S.ui.cat?'Export category ledger':'Export day book';sub=`<b>${x.rows.length}</b> entr${x.rows.length===1?'y':'ies'} · ${esc(x.label)}${x.filt?'<br>'+esc(x.filt):''}`;hint=''}
- $('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal"><header><h2>${title}</h2><button class="btn ghost" data-act="closeModal">✕</button></header>
- <div class="body"><p class="sub" style="margin-top:0">${sub}</p>${hint?`<p class="hint" style="margin-top:0">${hint}</p>`:""}
- <div style="display:grid;gap:8px"><button class="btn" data-act="exp" data-k="pdf">PDF</button><button class="btn" data-act="exp" data-k="xlsx">Excel</button><button class="btn" data-act="exp" data-k="csv">CSV</button></div><p class="hint" id="expMsg" style="margin-top:10px"></p></div></div></div>`;}
+function exportModal(kind,pid){S.exp={kind:kind||'book',pid};doExport('pdf')}
 function partyCsv(x){const L=x.L,f=v=>v?r2(v):'';
  const rows=[['Date','Type','Reference','Particulars','Debit','Credit','Balance','Dr/Cr'],['','Opening','','Opening balance',f(L.op>0?L.op:0),f(L.op<0?-L.op:0),r2(Math.abs(L.op)),L.op>0?'Dr':L.op<0?'Cr':''],
   ...L.lines.map(l=>[l.t.date,TYPES[l.t.type]?.label||l.t.type,l.t.ref||'',noteOf(l.t),f(l.d),f(l.c),r2(Math.abs(l.bal)),l.bal>0.004?'Dr':l.bal<-0.004?'Cr':'']),
   ['','Total','','',r2(L.dr),r2(L.cr),r2(Math.abs(L.bal)),L.bal>0.004?'Dr':L.bal<-0.004?'Cr':''],['','Status','',x.status+': '+r2(Math.abs(L.bal))]];
  return[['Party ledger',x.p.name,x.kindLabel,x.p.phone||''],[],...rows].map(r=>r.map(csvCell).join(',')).join('\n');}
-async function doExport(k){const say=t=>{const m=$('#expMsg');if(m)m.textContent=t};const party=S.exp&&S.exp.kind==='party',report=S.exp&&S.exp.kind==='report';
+async function doExport(k){const say=t=>{const m=$('#expMsg');if(m)m.textContent=t;else toast(t)};const party=S.exp&&S.exp.kind==='party',report=S.exp&&S.exp.kind==='report';
  try{
   if(report){const R=reportSec(S.exp.pid),base=R.file;say('Preparing file…');
    if(k==='csv'){closeModal();return offerFile(base+'.csv','\ufeff'+reportCsv(R))}
    if(k==='xlsx'){const b=xlsxPack(reportSheets(R));closeModal();return offerFile(base+'.xlsx',b)}
    const b=await pdfReport(R);closeModal();return offerFile(base+'.pdf',b)}
-  if(party){const x=partyInfo(S.exp.pid),base=`ledger-${(x.p.name.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'party')}-${today()}`;say('Preparing file…');
+  if(party){const x=partyInfo(S.exp.pid),base=`${fnClean(x.p.name)||'Party'} Ledger ${fnD(today(),1)}`;say('Preparing file…');
    if(k==='csv'){closeModal();return offerFile(base+'.csv','﻿'+partyCsv(x))}
    if(k==='xlsx'){const b=xlsxPack(partySheets(x));closeModal();return offerFile(base+'.xlsx',b)}
    const b=await pdfParty(x);closeModal();return offerFile(base+'.pdf',b)}
-  const x=exportInfo();const base=(S.ui.cat?'category-'+(catName(S.ui.cat)||'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase():'daybook')+`-${S.ui.from}-to-${S.ui.to}`;
+  const x=exportInfo();const base=(S.ui.cat?(fnClean(catName(S.ui.cat))||'Category')+' Ledger':'Day Book')+' '+fnRng(S.ui.from,S.ui.to);
   if(!x.rows.length){say('There are no entries in this selection to export.');return}
   say('Preparing file…');
   if(k==='csv'){closeModal();return offerFile(base+'.csv','﻿'+toCsv(x.rows))}
   if(k==='xlsx'){const b=xlsxBlob(x);closeModal();return offerFile(base+'.xlsx',b)}
   const b=await pdfBlob(x);closeModal();return offerFile(base+'.pdf',b);
- }catch(e){console.error(e);say('Couldn’t prepare that file. Try CSV instead.')}}
+ }catch(e){console.error(e);toast('Couldn’t prepare the PDF. Please try again.')}}
 /* --- reports export (one report per file) --- */
 function profitLedger(from,to,mode){
  const sales=live().filter(t=>t.type==='sale'&&t.date>=from&&t.date<=to).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
@@ -2014,34 +2022,34 @@ function profitLedger(from,to,mode){
  let o,skRowsAll=[];
  if(mode==='sale'){let G=0,C=0,P=0,GC=0;
   const rows=sales.map(t=>{const g=gOf(t),pr=pOf(t);G+=g;if(pr!=null){C+=+t.cost;P+=pr;GC+=g}return[dmy(t.date),t.ref||'',nm(t),its(t),g,pr==null?'—':r2(+t.cost),pr==null?'—':pr,pr==null?'':mg(pr,g)]});
-  o={title:'Profit Ledger · Per Sale',fileKey:'per-sale',head:['Date','Bill','Name','Items','Sale','Cost','Profit','Margin'],al:['l','l','l','l','r','r','r','r'],widths:[70,70,130,230,90,90,90,60],wrapCols:[1,2,3],rows,foot:['Total','','','',r2(G),r2(C),r2(P),mg(P,GC)]}}
+  o={title:'Profit Ledger · Per Sale',fileKey:'Per Sale',head:['Date','Bill','Name','Items','Sale','Cost','Profit','Margin'],al:['l','l','l','l','r','r','r','r'],widths:[70,70,130,230,90,90,90,60],wrapCols:[1,2,3],rows,foot:['Total','','','',r2(G),r2(C),r2(P),mg(P,GC)]}}
  else if(mode==='item'){let Q=0,C=0,G=0,P=0,skipped=0;const rows=[],skRows=skRowsAll;
   for(const t of sales){for(const i of (t.items||[])){const q=+i.qty||1,pr=+i.price||0;if(i.cost==null||i.cost===''){skipped++;skRows.push([dmy(t.date),t.ref||'',i.name||'Item',nm(t),String(q),r2(pr),r2(q*pr)]);continue}const c=+i.cost,g=r2(q*pr),cc=r2(q*c),p=r2(g-cc);Q+=q;G+=g;C+=cc;P+=p;rows.push([dmy(t.date),t.ref||'',i.name||'Item',nm(t),String(q),r2(c),r2(pr),p])}}
   if(skipped)notes.push(skipped+' item line'+(skipped>1?'s have':' has')+' no cost price and '+(skipped>1?'are':'is')+' left out.');
-  o={title:'Profit Ledger · Per Item',fileKey:'per-item',head:['Date','Bill','Item','Name','Qty','Cost each','Price each','Profit'],al:['l','l','l','l','r','r','r','r'],widths:[70,70,230,130,50,80,80,90],wrapCols:[1,2,3],rows,foot:['Total','','','',String(Q),'','',r2(P)]}}
+  o={title:'Profit Ledger · Per Item',fileKey:'Per Item',head:['Date','Bill','Item','Name','Qty','Cost each','Price each','Profit'],al:['l','l','l','l','r','r','r','r'],widths:[70,70,230,130,50,80,80,90],wrapCols:[1,2,3],rows,foot:['Total','','','',String(Q),'','',r2(P)]}}
  else{const key=mode==='day'?t=>t.date:t=>t.date.slice(0,7),map=new Map();
   for(const t of sales){const k=key(t),o2=map.get(k)||{n:0,g:0,c:0,p:0,gc:0};o2.n++;o2.g+=gOf(t);const pr=pOf(t);if(pr!=null){o2.c+=+t.cost;o2.p+=pr;o2.gc+=gOf(t)}map.set(k,o2)}
   let N=0,G=0,C=0,P=0,GC=0;const rows=[...map.entries()].map(([k,v])=>{N+=v.n;G+=v.g;C+=v.c;P+=v.p;GC+=v.gc;return[mode==='day'?dmy(k):monthName(k+'-01'),String(v.n),r2(v.g),r2(v.c),r2(v.p),mg(v.p,v.gc)]});
-  o={title:'Profit Ledger · Per '+(mode==='day'?'Day':'Month'),fileKey:'per-'+mode,head:[mode==='day'?'Date':'Month','Bills','Sales','Cost','Profit','Margin'],al:['l','r','r','r','r','r'],widths:[170,80,140,140,140,100],rows,foot:['Total',String(N),r2(G),r2(C),r2(P),mg(P,GC)]}}
+  o={title:'Profit Ledger · Per '+(mode==='day'?'Day':'Month'),fileKey:'Per '+(mode==='day'?'Day':'Month'),head:[mode==='day'?'Date':'Month','Bills','Sales','Cost','Profit','Margin'],al:['l','r','r','r','r','r'],widths:[170,80,140,140,140,100],rows,foot:['Total',String(N),r2(G),r2(C),r2(P),mg(P,GC)]}}
  o.notes=notes;o.extra=[];
  if(mode==='item'&&skRowsAll.length){const T=skRowsAll.reduce((a,r)=>a+r[6],0);o.extra.push({name:'Items left out (no cost price)',head:['Date','Bill','Item','Name','Qty','Price each','Amount'],al:['l','l','l','l','r','r','r'],widths:[70,70,230,130,50,90,100],wrapCols:[1,2,3],rows:skRowsAll,foot:['Total','','','','','',r2(T)]})}
  else if(mode!=='item'&&noC.length){const T=noC.reduce((a,t)=>a+gOf(t),0);o.extra.push({name:'Sales left out (no cost price)',head:['Date','Bill','Name','Items','Sale'],al:['l','l','l','l','r'],widths:[70,70,130,360,110],wrapCols:[1,2,3],rows:noC.map(t=>[dmy(t.date),t.ref||'',nm(t),its(t),gOf(t)]),foot:['Total','','','',r2(T)]})}
  return o}
 function reportSec(sec){const u=S.ui,from=u.rFrom,to=u.rTo,shop=M().shop||'Shop',per=`${fmtDate(from)} – ${fmtDate(to)}`,t0=today();let o;
  if(sec==='pnl'){const r=pl(from,to),mg=r.gpSales?(r.gp/r.gpSales*100).toFixed(1)+'%':'—';
-  o={title:'Profit & Loss Statement',file:`profit-and-loss-${from}-to-${to}`,period:per,notes:['Gross profit margin: '+mg+' · Owner Funds are excluded from profit'],
+  o={title:'Profit & Loss Statement',file:`Profit and Loss ${fnRng(from,to)}`,period:per,notes:['Gross profit margin: '+mg+' · Owner Funds are excluded from profit'],
    tables:[{head:['Line','Amount'],al:['l','r'],widths:[420,392],rows:[['Revenue ('+r.n+' bills)',r.sales],['Cost of goods sold',-r.cogs],['Gross profit',r.gp],['Other income',r.income],...Object.values(r.xcBy).sort((a,b)=>b.v-a.v).map(x=>['   - '+x.l,r2(x.v)]),...(r.xchg&&r2(r.income-r.xchg)>0?[['   - Other income entries',r2(r.income-r.xchg)]]:[]),['Expenses',-r.expense]],foot:['Net profit',r.net]}]}}
  else if(sec==='cat'){const r=pl(from,to),c=Object.entries(r.byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[catName(k)||'Uncategorised',v]);
-  o={title:'Expenses by Category',file:`expenses-by-category-${from}-to-${to}`,period:per,notes:[],tables:[{head:['Category','Amount'],al:['l','r'],widths:[620,192],rows:c,foot:['Total expenses',r.expense]}]}}
+  o={title:'Expenses by Category',file:`Expenses by Category ${fnRng(from,to)}`,period:per,notes:[],tables:[{head:['Category','Amount'],al:['l','r'],widths:[620,192],rows:c,foot:['Total expenses',r.expense]}]}}
  else if(sec==='dues'){const B=duesBuckets(),sum=a=>a.reduce((x,y)=>x+y.v,0),mk=a=>a.map(x=>[partyName(x.id),x.due?fmtDate(x.due):'',x.v]);
-  o={title:'Receivables & Payables',file:`receivables-and-payables-${t0}`,period:'As of '+fmtDate(t0),notes:['Net position (receivable − payable): '+nf2.format(sum(B.receive)-sum(B.pay))],
+  o={title:'Receivables & Payables',file:`Receivables and Payables ${fnD(t0,1)}`,period:'As of '+fmtDate(t0),notes:['Net position (receivable − payable): '+nf2.format(sum(B.receive)-sum(B.pay))],
    tables:[{name:'Receivables from customers',head:['Customer','Due date','Amount'],al:['l','l','r'],widths:[420,196,196],rows:mk(B.receive),foot:['Total to receive','',sum(B.receive)]},
     {name:'Payables to vendors',head:['Vendor','Due date','Amount'],al:['l','l','r'],widths:[420,196,196],rows:mk(B.pay),foot:['Total to pay','',sum(B.pay)]}]}}
  else if(/^l(sale|item|day|mon)$/.test(sec)){const L=profitLedger(from,to,sec.slice(1));
-  o={title:L.title,file:`profit-ledger-${L.fileKey}-${from}-to-${to}`,period:per,notes:L.notes,tables:[{head:L.head,al:L.al,widths:L.widths,wrapCols:L.wrapCols,rows:L.rows,foot:L.foot},...L.extra]}}
+  o={title:L.title,file:`Profit Ledger ${L.fileKey} ${fnRng(from,to)}`,period:per,notes:L.notes,tables:[{head:L.head,al:L.al,widths:L.widths,wrapCols:L.wrapCols,rows:L.rows,foot:L.foot},...L.extra]}}
  else{const yr=t0.slice(0,4),rows=[],T=[0,0,0,0,0];
   for(let i=1;i<=12;i++){const m=`${yr}-${PAD(i)}-01`,x=pl(m,monthEnd(m)),v=[x.sales,x.gp,x.income,x.expense,x.net];v.forEach((n,j)=>T[j]+=n);rows.push([monthName(m),...v])}
-  o={title:'Monthly Breakdown',file:`monthly-breakdown-${yr}`,period:'January – December '+yr,notes:[],tables:[{head:['Month','Revenue','Gross profit','Other income','Expenses','Net profit'],al:['l','r','r','r','r','r'],widths:[152,138,138,138,120,126],rows,foot:['Total',...T]}]}}
+  o={title:'Monthly Breakdown',file:`Monthly Breakdown ${yr}`,period:'January – December '+yr,notes:[],tables:[{head:['Month','Revenue','Gross profit','Other income','Expenses','Net profit'],al:['l','r','r','r','r','r'],widths:[152,138,138,138,120,126],rows,foot:['Total',...T]}]}}
  o.shop=shop;return o}
 function reportCsv(R){const f=v=>typeof v==='number'?r2(v):v,out=[[R.shop],[R.title],['Period',R.period],...R.notes.map(n=>[n])];
  for(const t of R.tables){out.push([]);if(t.name)out.push([t.name]);out.push(t.head,...t.rows.map(r=>r.map(f)),t.foot.map(f))}
@@ -2224,7 +2232,7 @@ function qRowHtml(i,n,def){return`<div class="q-row"><input class="in-f" data-qi
 function drawQuote(keep){if(keep)readQuote();qEnsureBlank();const e=Q.e,def=String(e.tax||'').trim()||'0';
  const rows=e.items.map((i,n)=>qRowHtml(i,n,def)).join('');
  const xrows=e.xc.map((x,n)=>`<div class="q-xrow"><input class="in-f" data-qx="label" data-i="${n}" list="qxl" placeholder="Charge name" value="${esc(x.label||'')}"><input class="in-f" data-qx="amount" data-i="${n}" inputmode="decimal" placeholder="₹" value="${esc(x.amount??'')}"><button type="button" class="btn sm ghost danger" data-act="qxDel" data-i="${n}" aria-label="Remove charge">${IC_DEL}</button></div>`).join('');
- $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><form class="modal" id="qf" autocomplete="off">
+ $('#modal').innerHTML=`<div class="modal-wrap pnl pnlf${stl()}" data-act="closeModalBg"><form class="modal" id="qf" autocomplete="off">
  <header><h2>${Q.edit?'Edit quotation':'New quotation'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
   ${Q.edit?'':`<label class="fld"><span>Entry type</span><select aria-label="Entry type" data-act-change="qetype">${ENTRY_TYPES.map(k=>`<option value="${k}">${TYPES[k].label}</option>`).join('')}<option value="quote" selected>Quotation</option></select></label>`}
@@ -2358,9 +2366,9 @@ function billData(t){const p=M().parties?.[t.party],xs=xcSum(t.xc),disc=+t.disc>
  const items=(t.items||[]).length?t.items.map(i=>({name:i.name||'Item',qty:+i.qty||1,price:+i.price||0})):[{name:t.note||'Sale',qty:1,price:r2(amt-xs+disc)}];
  return{no:t.ref||'B-'+t.date.replace(/-/g,'').slice(2)+'-'+String(t.id).slice(-4).toUpperCase(),date:t.date,cust:p?.name||'Walk-in customer',phone:p?.phone||'',items,xc:t.xc||[],disc,notes:'Received: '+money(r2(amt-due))+(due?'. Balance due: '+money(due):'. Paid in full.'),amt,due}}
 async function sharePdf(name,b){const file=new File([b],name,{type:'application/pdf'});if(!S.dl&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}offerFile(name,b)}
-async function billPdf(id){const t=S.txns[id];if(!t)return;try{const d=billData(t),b=await pdfQuote(d,{title:'BILL',no:'Bill no.',to:'BILL TO',word:'Bill'}),name=('Bill-'+d.no+'-'+d.cust).replace(/[^A-Za-z0-9._-]+/g,'-').slice(0,80)+'.pdf';
+async function billPdf(id){const t=S.txns[id];if(!t)return;try{const d=billData(t),b=await pdfQuote(d,{title:'BILL',no:'Bill no.',to:'BILL TO',word:'Bill'}),name=fnClean('Bill '+d.no+' '+d.cust)+'.pdf';
   await sharePdf(name,b)}catch(e){toast('Couldn’t make the bill.')}}
-async function quotePdf(id,share){const q=quoteList().find(x=>x.id===id);if(!q)return;try{const b=await pdfQuote(q);(share?sharePdf:offerFile)(('Quotation-'+q.no+'-'+q.cust).replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,80)+'.pdf',b)}catch(e){toast('Couldn’t make the PDF.')}}
+async function quotePdf(id,share){const q=quoteList().find(x=>x.id===id);if(!q)return;try{const b=await pdfQuote(q);(share?sharePdf:offerFile)(fnClean('Quotation '+q.no+' '+q.cust)+'.pdf',b)}catch(e){toast('Couldn’t make the PDF.')}}
 function quoteDup(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const n='q'+uid(),t=today(),b=qBucket(t),body={...q};delete body._b;delete body.id;
  Object.assign(body,{no:quoteNo(),date:t,valid:q.valid?addDays(t,Math.max(1,Math.round((new Date(q.valid)-new Date(q.date))/864e5))):'',status:'draft',ts:Date.now(),deleted:false});
  body.disc=body.disc??null;body.tax=body.tax??null;body.xc=body.xc??null;writeDoc(b,{q:{[n]:body}});toast('Copied as '+body.no);}
@@ -2431,6 +2439,8 @@ const ACT={
  export:()=>exportModal('book'),
  rptSend:()=>reportModal(),rpCopy,rpSend,
  exportReport:d=>exportModal('report',d.sec),
+ profitMenu:()=>{const o=document.getElementById('pmenu');if(o){o.remove();return}const b=document.querySelector('[data-act=profitMenu]');if(!b)return;const r=b.getBoundingClientRect(),m=document.createElement('div');m.id='pmenu';m.innerHTML=[['litem','Per item'],['lsale','Per sale'],['lday','Per day'],['lmon','Per month']].map(a=>`<button data-act="profitPick" data-sec="${a[0]}">${a[1]}</button>`).join('');m.style.top=(r.bottom+6)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';document.body.appendChild(m);setTimeout(()=>document.addEventListener('click',function f(e){if(!e.target.closest('#pmenu')){m.remove();document.removeEventListener('click',f)}}),0)},
+ profitPick:d=>{document.getElementById('pmenu')?.remove();if(/^l(sale|item|day|mon)$/.test(d.sec))exportModal('report',d.sec)},
  topExpand:()=>{const u=S.ui;$('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal" style="max-width:640px"><header><h2>Top earners</h2><button class="btn ghost" data-act="closeModal">✕</button></header><div class="body"><p class="sub" style="margin-top:0">Profit by item · ${fmtDate(u.from)} – ${fmtDate(u.to)}</p><div style="max-height:60vh;overflow:auto">${topPanel(u.from,u.to,true)}</div></div></div></div>`},
  exportParty:d=>exportModal('party',d.id),
  accMove:d=>{const vis=accList().map(x=>x[0]),i=vis.indexOf(d.id),j=i+(+d.d);if(i<0||j<0||j>=vis.length)return;const all=accList(true).map(x=>x[0]);const a=all.indexOf(vis[i]),b=all.indexOf(vis[j]);[all[a],all[b]]=[all[b],all[a]];const pt={};all.forEach((id,n)=>pt[id]={order:n});writeDoc('meta',{accounts:pt});render()},
@@ -2448,7 +2458,7 @@ const ACT={
 };
 if(window.Platform)Object.assign(ACT,Platform.acts);
 document.addEventListener('click',e=>{if(S.ui.dd&&!e.target.closest('.dd')){S.ui.dd=null;document.querySelector('.ddm')?.remove()}const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){if(b.tagName==='A'&&b.dataset.act!=='openParty')return;f(b.dataset,b,e)}});
-const CHG={profitExp:v=>{const m=/^(l(?:sale|item|day|mon))\|(pdf|xlsx|csv)$/.exec(v);if(m){S.exp={kind:'report',pid:m[1]};doExport(m[2])}},chSz:(v,d)=>{const c=chartPrefs();if(CH_DEF[d.id]&&CH_SZL.some(x=>x[0]===v)){c.size[d.id]=v;saveCharts()}},qetype:v=>{if(Q&&TYPES[v]){closeModal();openEntry(null,{type:v})}},etype:v=>{if(v==='quote'&&F&&!F.edit){closeModal();ACT.qnew({});return}if(F&&TYPES[v])ACT.etype({k:v})},qstatus:(v,d)=>{const q=quoteList().find(x=>x.id===d.id);if(q&&QST.some(x=>x[0]===v))writeDoc(q._b,{q:{[q.id]:{status:v}}})},accent:v=>{if(HEX.test(v)){devSet('devAccent',v);applyTheme()}},shop:v=>v.trim()&&writeDoc('meta',{shop:v.trim()}),theme:v=>{devSet('devTheme',v);applyTheme()},catRename:(v,d)=>v.trim()&&writeDoc('meta',{cats:{[d.id]:{name:v.trim()}}})};
+const CHG={qetype:v=>{if(Q&&TYPES[v]){closeModal();openEntry(null,{type:v})}},etype:v=>{if(v==='quote'&&F&&!F.edit){closeModal();ACT.qnew({});return}if(F&&TYPES[v])ACT.etype({k:v})},qstatus:(v,d)=>{const q=quoteList().find(x=>x.id===d.id);if(q&&QST.some(x=>x[0]===v))writeDoc(q._b,{q:{[q.id]:{status:v}}})},accent:v=>{if(HEX.test(v)){devSet('devAccent',v);applyTheme()}},shop:v=>v.trim()&&writeDoc('meta',{shop:v.trim()}),theme:v=>{devSet('devTheme',v);applyTheme()},catRename:(v,d)=>v.trim()&&writeDoc('meta',{cats:{[d.id]:{name:v.trim()}}})};
 let qT;
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.actChange){CHG[el.dataset.actChange]?.(el.value,el.dataset);render();return}
  const k=el.dataset.f;if(k&&k!=='q'&&k!=='pq'&&k!=='qq'){if(!el.value&&k!=='type'&&k!=='qst'&&k!=='acc'&&k!=='cat')return;S.ui[k]=el.value;if(k==='from'&&S.ui.to<S.ui.from)S.ui.to=S.ui.from;if(k==='to'&&S.ui.from>S.ui.to)S.ui.from=S.ui.to;if(k==='rFrom'&&S.ui.rTo<S.ui.rFrom)S.ui.rTo=S.ui.rFrom;if(k==='dFrom'&&S.ui.dTo<S.ui.dFrom)S.ui.dTo=S.ui.dFrom;if(k==='dTo'&&S.ui.dFrom>S.ui.dTo)S.ui.dFrom=S.ui.dTo;render()}});
@@ -2491,6 +2501,8 @@ function resetModal(){formModal('Delete entire data',`<p>This permanently delete
 
 loadFilters();
 if(window.Platform)Platform.start(boot);else boot();
+
+/*pnlclose*/document.addEventListener('click',e=>{const w=document.querySelector('.modal-wrap.pnl:not(.pnlf)');if(!w||e.target.closest('.modal')||e.target.closest('[data-act=detail]'))return;try{closeModal()}catch(_){}},true);window.addEventListener('hashchange',()=>{if(document.querySelector('.modal-wrap.pnl:not(.pnlf)')){try{closeModal()}catch(_){}}});
 </script>
 <script>/*ctSide*/(function(){var K='ct.sideC',H=document.documentElement;try{if(localStorage.getItem(K)==='1')H.classList.add('side-c')}catch(e){}
 var tip=document.createElement('div');tip.id='sidetip';document.body.appendChild(tip);

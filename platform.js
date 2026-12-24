@@ -58,10 +58,9 @@
   /* ---------- styles for the sign-in screen ---------- */
   const st = document.createElement('style');
   st.textContent = `
-#auth{position:fixed;inset:0;z-index:2000;background:radial-gradient(90% 34% at 50% 30%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 100%),var(--bg);display:flex;justify-content:center;overflow:auto;padding:0 20px calc(28px + env(safe-area-inset-bottom))}
-#auth:before{content:"";position:absolute;left:50%;top:30%;width:190%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:var(--bg);box-shadow:0 -1.5px 0 color-mix(in srgb,var(--accent) 75%,#fff),0 -14px 40px color-mix(in srgb,var(--accent) 55%,transparent);pointer-events:none}
-#auth .au-card{position:relative;z-index:1;width:100%;max-width:360px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:none;border:0;border-radius:0;padding:0;box-shadow:none;animation:auIn .35s cubic-bezier(.2,.7,.2,1)}
-#auth .au-top{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:22vh;min-height:150px}
+#auth{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;justify-content:center;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;padding:0 20px calc(28px + env(safe-area-inset-bottom))}
+#auth .au-card{position:relative;z-index:1;width:100%;max-width:360px;margin:0 auto;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;background:none;border:0;border-radius:0;padding:0;box-shadow:none;animation:auIn .35s cubic-bezier(.2,.7,.2,1)}
+#auth .au-top{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:150px}
 #auth .au-bot{padding-top:24px}
 @keyframes auIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #auth .au-brand{display:block;width:132px;height:auto;margin:0 auto 14px}

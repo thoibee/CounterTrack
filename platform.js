@@ -245,15 +245,15 @@
   async function refreshUser() { try { const { data } = await sb.auth.getUser(); if (data && data.user) user = data.user; } catch (e) { } try { render(); } catch (e) { } }
   function passwordModal(recovery) {
     formModal(recovery ? 'Set a new password' : (user && user.app_metadata && user.app_metadata.provider === 'google' ? 'Set a password' : 'Change password'),
-      `<label class="fld"><span>New password (8+ characters)</span><input name="p1" type="password" autocomplete="new-password" required></label>
-       <label class="fld"><span>Confirm new password</span><input name="p2" type="password" autocomplete="new-password" required></label>`,
+      `<label class="fld"><input name="p1" type="password" aria-label="New password" placeholder="New password (8+ characters)" autocomplete="new-password" required></label>
+       <label class="fld"><input name="p2" type="password" aria-label="Confirm new password" placeholder="Confirm new password" autocomplete="new-password" required></label>`,
       f => {
         const a = f.p1.value; if (a.length < 8) return 'Use at least 8 characters.'; if (a !== f.p2.value) return 'The two passwords don’t match.';
         (async () => { const { error } = await sb.auth.updateUser({ password: a }); say(error ? nice(error) : 'Password updated'); })();
       }, '', 'Update password');
   }
   function emailModal() {
-    formModal('Change email', `<label class="fld"><span>New email</span><input name="e" type="email" autocomplete="email" required></label>
+    formModal('Change email', `<label class="fld"><input name="e" type="email" aria-label="New email" placeholder="New email" autocomplete="email" required></label>
       <p class="hint">We’ll email a confirmation link. Your sign-in email changes once you click it (you may be asked to confirm from your old address too).</p>`,
       f => {
         const v = f.e.value.trim(); if (!/^\S+@\S+\.\S+$/.test(v)) return 'Enter a valid email address.';
@@ -261,13 +261,13 @@
       }, '', 'Send confirmation');
   }
   function phoneModal() {
-    formModal('Change phone number', `<label class="fld"><span>New phone number</span><input name="p" type="tel" autocomplete="tel" placeholder="${E(C.DEFAULT_COUNTRY_CODE || '+91')} 98765 43210" required></label>
+    formModal('Change phone number', `<label class="fld"><input name="p" type="tel" aria-label="New phone number" autocomplete="tel" placeholder="New phone number, e.g. ${E(C.DEFAULT_COUNTRY_CODE || '+91')} 98765 43210" required></label>
       <p class="hint">We’ll text a 6-digit code to confirm the number.</p>`,
       f => {
         const v = phoneN(f.p.value); if (!phoneOk(v)) return 'Enter the number with country code.';
         (async () => {
           const { error } = await sb.auth.updateUser({ phone: v }); if (error) return say(nice(error));
-          formModal('Confirm phone number', `<p>Enter the code sent to <b>${E(v)}</b>.</p><label class="fld"><span>Code</span><input name="c" inputmode="numeric" autocomplete="one-time-code" required></label>`,
+          formModal('Confirm phone number', `<p>Enter the code sent to <b>${E(v)}</b>.</p><label class="fld"><input name="c" inputmode="numeric" aria-label="Code" placeholder="Code" autocomplete="one-time-code" required></label>`,
             g => {
               const c = g.c.value.trim(); if (!c) return 'Enter the code.';
               (async () => { const { error: e2 } = await sb.auth.verifyOtp({ phone: v, token: c, type: 'phone_change' }); say(e2 ? nice(e2) : 'Phone number updated'); if (!e2) refreshUser(); })();
@@ -529,7 +529,7 @@
       h += `<div class="card pad" style="margin-bottom:16px"><h2 style="margin-bottom:6px">Google Drive backup</h2>
         <p class="sub" style="margin-top:0">${last ? 'Last backup: <b>' + E(fmtWhen(last)) + '</b>' : 'No backup made yet.'} · Automatic backup: <b>${autoOn() ? 'On' : 'Off'}</b>${server === 'no' ? ' · Tap “Back up now” once to stay connected' : ''}${autoOn() && lsGet('pcledger.driveErr') === '1' ? ' <span style="color:var(--bad,#c0392b)">— needs reconnecting, tap “Back up now”</span>' : ''}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="driveBackupNow">Back up now</button><button class="btn" data-act="driveAuto">${autoOn() ? 'Turn off automatic backup' : 'Turn on automatic backup'}</button><button class="btn" data-act="driveRestore">Restore from Drive</button></div>
-        <p class="hint" style="margin:8px 0 0">With automatic backup on, your ledger is saved to Google Drive about a minute after each change. Backups live in a private folder only this app can see. One file per day; the last ${Math.max(1, +C.DRIVE_KEEP_BACKUPS || 30)} days are kept.</p></div>`;
+        </div>`;
     }
     return h;
   }

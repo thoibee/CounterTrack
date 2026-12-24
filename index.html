@@ -173,6 +173,15 @@ html.side-c .app{grid-template-columns:78px minmax(0,1fr)}
 #side .nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}#side .nav::-webkit-scrollbar{display:none}
 #side .nav a.on::before{display:none}
 :root:root #side .nav a{border-radius:99px}
+/*navglass*/:root:root[data-theme=light]:not([data-surface=solid]) #side .nav a.on{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.38));border:1px solid rgba(255,255,255,.8);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 14px rgba(31,38,135,.12)}
+:root:root[data-theme=dark]:not([data-surface=solid]) #side .nav a.on{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4)}
+:root:root[data-theme=light]:not([data-surface=solid]) #side{background:linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.1)),color-mix(in srgb,var(--surface) 18%,transparent);border-color:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(30px) saturate(1.8)!important;backdrop-filter:blur(30px) saturate(1.8)!important;box-shadow:0 24px 60px -24px rgba(31,38,135,.28),inset 0 1px 0 rgba(255,255,255,.8)}
+:root:root[data-theme=dark]:not([data-surface=solid]) #side{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02)),rgba(255,255,255,.02);border-color:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(30px) saturate(1.6)!important;backdrop-filter:blur(30px) saturate(1.6)!important}
+:root:root:not([data-surface=solid]) .hglass{background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.2)),color-mix(in srgb,var(--surface) 25%,transparent);border:1px solid rgba(255,255,255,.65);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 10px 30px -14px rgba(31,38,135,.22),inset 0 1px 0 rgba(255,255,255,.8)}
+:root:root[data-theme=dark]:not([data-surface=solid]) .hglass{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)),rgba(255,255,255,.02);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px -14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+/*navsh*/html:not(.side-c):root:root #side .nav{margin:-6px -10px;padding:6px 10px}
+/*sbar*/html:not(.side-c):root:root #side .sbtn{border-radius:99px;border:0;background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:none;padding:9px 14px}html:not(.side-c):root:root #side .sbtn:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}html:not(.side-c):root:root #side .sbtn kbd{display:none}
+/*air*/:root:root main{padding:24px 32px 116px}:root:root .top{margin-bottom:22px}:root:root .dash .chgrid,:root:root .dash .dtiles{gap:14px!important;margin-bottom:14px}:root:root .dash .card-h{padding:16px 20px 8px}:root:root .dash .kpi{padding:16px 20px}
 #side .nl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .18s}
 #side .brand b,#side .nav p,#side .sync span:not(.dot){transition:opacity .18s}
 .sidet{position:absolute;top:22px;right:-12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;z-index:3;color:#222;background:#fff;border:1px solid rgba(0,0,0,.12);box-shadow:0 4px 12px -2px rgba(0,0,0,.35)}
@@ -190,7 +199,8 @@ html.side-c:root:root[data-theme] #side .sbtn.pressed,html.side-c:root:root[data
 html.side-c #side .nav a.acc{height:30px;border-radius:50%}
 html.side-c #side .nav p{font-size:0;height:1px;margin:10px 10px;background:var(--line);padding:0}
 html.side-c #side .sync{justify-content:center;padding:10px 0}
-@media (hover:hover){#side .nav a svg,#side .sbtn svg{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}#side .nav a:hover svg,#side .sbtn:hover svg{transform:scale(1.22)}#side .nl{transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .18s}#side .nav a:not(.on):hover .nl{transform:translateX(5px)}}
+@media (hover:hover){#side .nav a svg,#side .sbtn svg{transition:transform .18s ease-out}#side .nav a:hover svg,#side .sbtn:hover svg{transform:scale(1.08)}#side .nl{transition:transform .18s ease-out,opacity .18s}#side .nav a:not(.on):hover .nl{transform:translateX(2px)}}
+:root:root #side .nav a{transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}
 #sidetip{position:fixed;z-index:200;pointer-events:none;opacity:0;transform:translateX(-4px);transition:opacity .12s,transform .12s;padding:6px 11px;border-radius:10px;font:600 12.5px/1.2 inherit;white-space:nowrap;color:var(--ink);background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
 #sidetip.on{opacity:1;transform:none}
 }
@@ -1497,8 +1507,9 @@ function swatches(name,cur,mode){const sel=PAL.includes(cur)?cur:'';
  ${mode==='form'?`<input type="hidden" name="${name}" value="${cur}">`:''}</div>`}
 
 /* ---------- Settings ---------- */
-function vHelp(){const h=(t,b)=>`<div class="card" style="margin-bottom:16px"><div class="card-h"><h2>${t}</h2></div><div style="padding:0 18px 16px;line-height:1.65">${b}</div></div>`;
+function vHelp(){const h=(t,b)=>`<div class="card hglass" style="margin-bottom:16px"><div class="card-h"><h2>${t}</h2></div><div style="padding:0 18px 16px;line-height:1.65">${b}</div></div>`;
  return`<div class="top"><h1>Help</h1></div>`+
+ h('Keyboard shortcuts','<p style="margin:0"><b>Ctrl + K</b> opens search (Cmd + K on Mac). Use the up and down arrows to move and Enter to open a result.<br><b>N</b> starts a new entry, or a new quotation when you are on the Quotations page.<br><b>Esc</b> closes the open window or search.</p>')+
  h('Live sync','<p style="margin:0">Every change you make goes to the cloud database right away, so your phone and PC show the same ledger. The coloured status line in the More menu (or the sidebar on PC) shows whether it is on.</p>')+
  h('Google Drive backup','<p style="margin:0 0 10px">This is a separate safety copy of your whole ledger. It is not the same as live sync. Sync keeps your devices matching, and the backup is there to go back to if something is deleted by mistake.</p><ul style="margin:0;padding-left:18px"><li>With automatic backup on, your ledger is saved to Google Drive about a minute after each change.</li><li>It goes into a private folder that only this app can see, so you will not find it in your normal Drive files.</li><li>One file per day. A second backup on the same day replaces that day’s file.</li><li>The last 30 days are kept, and older ones are deleted. So you can go back to any of the last 30 days.</li></ul>')+
  h('JSON backup file','<p style="margin:0">The JSON backup holds every account, entry, party, category and setting, including your logo. You find it under Data Management in Settings.</p>')+
@@ -1532,9 +1543,9 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
    <div class="list-row"><span class="sub">Add, rename or colour accounts on the <a href="#accounts">Accounts</a> page.</span></div></div>
  </div>
  <div class="cols" style="grid-template-columns:1fr 1fr">
-  <div class="card"><div class="card-h"><h2>Expense categories</h2></div>${catRows('expense')}<div class="list-row"><input class="in-f" id="newCatE" placeholder="New expense category" style="flex:1"><button class="btn sm" data-act="catAdd" data-k="expense">Add</button></div></div>
-  <div class="card"><div class="card-h"><h2>Extra charges</h2></div>${catRows('charge')}<div class="list-row"><input class="in-f" id="newCatC" placeholder="New extra charge" style="flex:1"><button class="btn sm" data-act="catAdd" data-k="charge">Add</button></div></div>
   <div class="card"><div class="card-h"><h2>Income categories</h2></div>${catRows('income')}<div class="list-row"><input class="in-f" id="newCatI" placeholder="New income category" style="flex:1"><button class="btn sm" data-act="catAdd" data-k="income">Add</button></div></div>
+  <div class="card"><div class="card-h"><h2>Expense categories</h2></div>${catRows('expense')}<div class="list-row"><input class="in-f" id="newCatE" placeholder="New expense category" style="flex:1"><button class="btn sm" data-act="catAdd" data-k="expense">Add</button></div></div>
+  <div class="card" style="grid-column:1/-1"><div class="card-h"><h2>Extra charges</h2></div>${catRows('charge')}<div class="list-row"><input class="in-f" id="newCatC" placeholder="New extra charge" style="flex:1"><button class="btn sm" data-act="catAdd" data-k="charge">Add</button></div></div>
  </div>
  ${window.Platform?Platform.cards():''}
   <div class="card pad" style="margin-bottom:16px"><h2 style="margin-bottom:6px">Data Management</h2>
@@ -2101,7 +2112,7 @@ function vQuotes(){const all=quoteList(),qq=(S.ui.qq||'').trim().toLowerCase(),s
   <select class="in-f" data-f="qst" aria-label="Status"><option value="">All statuses</option>${QST.map(([k,l])=>`<option value="${k}" ${st===k?'selected':''}>${l}</option>`).join('')}<option value="expired" ${st==='expired'?'selected':''}>Expired</option></select></div>
   `:'<div class="card">'}
   <div id="qr">${quoteRows(rows,all.length)}</div></div>`}
-function quoteRows(rows,total){if(!rows.length)return`<div class="empty">${total?'No quotations match.':`<b>No quotations yet</b><p>Make a price quote and send it to your customer as a PDF.</p><button class="btn pri" data-act="qnew">New quotation</button>`}</div>`;
+function quoteRows(rows,total){if(!rows.length)return`<div class="empty">${total?'No quotations match.':`<b>No quotations yet</b>`}</div>`;
  return`<div class="tw"><table class="mc"><thead><tr><th>No.</th><th>Date</th><th>Customer</th><th>Valid until</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(q=>{const c=quoteCalc(q),ex=qExpired(q),go=`data-act="qview" data-id="${esc(q.id)}" style="cursor:pointer"`;
   return`<tr><td ${go}><b>${esc(q.no)}</b></td><td ${go}>${fmtDate(q.date)}</td><td ${go}><b>${esc(q.cust)}</b>${q.phone?`<div class="sub">${esc(q.phone)}</div>`:''}</td><td ${go}>${q.valid?fmtDate(q.valid):'—'}${ex?' <span class="badge-od">Expired</span>':''}</td><td ${go} class="n"><b>${money(c.total)}</b></td>
   <td><select class="in-f" data-act-change="qstatus" data-id="${esc(q.id)}" aria-label="Status">${QST.map(([k,l])=>`<option value="${k}" ${q.status===k?'selected':''}>${l}</option>`).join('')}</select></td>

@@ -854,6 +854,15 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(titlebar-
 :root:root .dash.bold .hero-bal ul{flex:none;width:100%;max-width:none;min-width:0;margin:0;padding:0;border:0;align-self:auto;display:block}
 :root:root .dash.bold .hero-bal li{padding:3px 0;border-top:0}
 @media (max-width:860px){:root:root .dash.bold .hero-bal .hb-l{flex:1 1 auto}:root:root .dash.bold .hero-bal{align-items:stretch;padding:22px 20px 12px;gap:0}:root:root .dash.bold .hero-bal .hb-l>b{font-size:42px;margin-bottom:12px}:root:root .dash.bold .hero-bal ul{max-width:none;padding:0}}
+/*dbside*/
+@media (min-width:1360px){
+main:has(.dbk){max-width:1500px!important}
+.dbk .dbgrid{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:16px;align-items:start}
+.dbk .dbmain{grid-column:1;grid-row:1;min-width:0}
+.dbk .dbside{grid-column:2;grid-row:1;position:sticky;top:16px;display:flex;flex-direction:column;gap:10px}
+.dbk .dbside .tiles{grid-template-columns:1fr;gap:10px;margin:0}
+.dbk .dbside .atile{padding:12px 16px}.dbk .dbside .atile>b{font-size:20px;margin:2px 0 8px}
+}
 </style>
 
 
@@ -1407,13 +1416,13 @@ function vDaybook(){syncRange('book');const u=S.ui;const sm=accSummary(u.from,u.
  const single=u.from===u.to,when=single?fmtDate(u.from):fmtDate(u.from)+' – '+fmtDate(u.to);
  return`<div class="dbk"><div class="crumb">${svg('daybook')}Day Book</div><div class="top"><h1>${u.bPre==='month'?new Date(u.to+'T00:00:00').toLocaleDateString('en-IN',{month:'long'})+` <em>${u.to.slice(0,4)}</em>`:when}</h1><button class="btn" data-act="rptSend">Send</button><button class="btn" data-act="export">Export</button><button class="btn pri newbtn" data-act="new" data-type="sale">New entry</button></div>
  <div class="row4">${st('Money in',sm.ti,when,'in')}${st('Money out',sm.to,when,'out')}${st('Gross profit',tot.tp,when)}${st('Closing balance',ct,'Opened at '+money(ot))}</div>
- <div class="tiles">${tiles}</div>
- <div class="card">
+ <div class="dbgrid"><div class="dbside"><div class="tiles">${tiles}</div></div>
+ <div class="dbmain"><div class="card">
  <div class="frow"><div class="qline"><span class="qn" id="dbs">${dbSummary()}</span><input class="in-f grow" data-f="q" placeholder="Search entries…" value="${esc(u.q)}"></div><div class="fscroll">${dateFilter('book')}
   <select class="in-f" data-f="type"><option value="">All types</option>${[...ENTRY_TYPES,'adjust'].map(k=>`<option value="${k}" ${u.type===k?'selected':''}>${TYPES[k].label}</option>`).join('')}</select>
   <select class="in-f" data-f="cat"><option value="">All categories</option>${catList().filter(([,c])=>c.kind!=='charge').map(([id,c])=>`<option value="${esc(id)}" ${u.cat===id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
   <select class="in-f" data-f="acc"><option value="">All accounts</option>${accList(true).map(([id,a])=>`<option value="${esc(id)}" ${u.acc===id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div></div>
- <div id="dbr">${dbResults()}</div></div></div>`;}
+ <div id="dbr">${dbResults()}</div></div></div></div></div>`;}
 
 /* ---------- Parties ---------- */
 function vParties(){if(S.ui.party&&M().parties[S.ui.party]&&!M().parties[S.ui.party].deleted)return vStatement(S.ui.party);

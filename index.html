@@ -206,6 +206,11 @@ html.side-c #side .sync{justify-content:center;padding:10px 0}
 /*bpress*/:root:root .bnav .bt:not(.bnew){transition:transform .14s ease-out,background-color .14s ease-out;border-radius:20px}:root:root .bnav .bt:not(.bnew):active{transform:scale(.88);background:color-mix(in srgb,var(--ink) 10%,transparent)}:root:root .bnav .bt:not(.bnew):active svg{transform:scale(.92)}
 :root:root:not([data-surface=solid]) .hglass{background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.2)),color-mix(in srgb,var(--surface) 25%,transparent);border:1px solid rgba(255,255,255,.65);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 10px 30px -14px rgba(31,38,135,.22),inset 0 1px 0 rgba(255,255,255,.8)}
 :root:root[data-theme=dark]:not([data-surface=solid]) .hglass{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)),rgba(255,255,255,.02);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px -14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+/*flatbtn*/html:root:root[data-theme] :is(.btn:not(.ghost):not(.pri):not(.dng),.seg button:not(.on),.chip:not(.on)){background:color-mix(in srgb,var(--ink) 5%,transparent);background-image:none;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:none;transition:background-color .15s,transform .1s}
+html:root:root[data-theme] :is(.btn:not(.ghost):not(.pri):not(.dng),.seg button:not(.on),.chip:not(.on)):is(:hover,:active,.pressed){background:color-mix(in srgb,var(--ink) 10%,transparent);background-image:none;box-shadow:none}
+html:root:root[data-theme] footer .btn[data-act=closeModal]:not(.ghost):not(.pri):not(.dng){background:none;border-color:transparent;box-shadow:none;color:var(--muted);flex:0 0 auto;padding-inline:14px}
+html:root:root[data-theme] footer .btn[data-act=closeModal]:not(.ghost):not(.pri):not(.dng):is(:hover,:active,.pressed){background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+html:root:root[data-theme] footer .btn[type=submit]{flex:1 1 0;min-width:88px}html:root:root[data-theme] footer .btn:not(.pri):not(.dng):not([data-act=closeModal]):not(.icb){flex:0 1 auto}
 </style>
 <div class="app">
  <aside id="side">

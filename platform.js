@@ -58,26 +58,44 @@
   /* ---------- styles for the sign-in screen ---------- */
   const st = document.createElement('style');
   st.textContent = `
-#auth{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(24px,6vh) 16px}
-#auth .au-card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 24px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
-#auth .au-brand{display:block;width:min(300px,86%);height:auto;margin:2px auto 10px}
-#auth .sub{margin:0 0 18px;text-align:center}
-#auth .au-g{width:100%;justify-content:center;gap:10px;padding:10px 12px;display:flex;align-items:center}
+#auth{position:fixed;inset:0;z-index:2000;background:radial-gradient(90% 34% at 50% 30%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 100%),var(--bg);display:flex;justify-content:center;overflow:auto;padding:0 20px calc(28px + env(safe-area-inset-bottom))}
+#auth:before{content:"";position:absolute;left:50%;top:30%;width:190%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:var(--bg);box-shadow:0 -1.5px 0 color-mix(in srgb,var(--accent) 75%,#fff),0 -14px 40px color-mix(in srgb,var(--accent) 55%,transparent);pointer-events:none}
+#auth .au-card{position:relative;z-index:1;width:100%;max-width:360px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:none;border:0;border-radius:0;padding:0;box-shadow:none;animation:auIn .35s cubic-bezier(.2,.7,.2,1)}
+#auth .au-top{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:22vh;min-height:150px}
+#auth .au-bot{padding-top:24px}
+@keyframes auIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#auth .au-brand{display:block;width:132px;height:auto;margin:0 auto 14px}
+#auth .sub{margin:0 0 8px;text-align:center;color:var(--muted);font-size:15px}
+#auth .au-pill{width:100%;min-height:50px;border-radius:99px;justify-content:center;gap:10px;display:flex;align-items:center;font-size:15px;font-weight:600;margin-bottom:10px}
+#auth .au-g{background:#fff!important;color:#1f1f1f!important;border:1px solid rgba(0,0,0,.12)!important}
+#auth .au-pill{position:relative}
+#auth .au-last{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+#auth .au-g .au-last{background:rgba(0,0,0,.07);color:#444}
+#auth .au-em{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+#auth .btn.au-pill,#auth .btn.au-go{box-shadow:none!important;background-image:none!important;border:0!important}
+#auth .btn.au-g{background:#fff!important;color:#1f1f1f!important}
+#auth .btn.au-em{background:color-mix(in srgb,var(--ink) 12%,transparent)!important;color:var(--ink)!important}
+#auth .btn.au-go{background:var(--accent)!important;color:var(--accent-ink)!important}
+#auth .btn.au-pill:active,#auth .btn.au-go:active,#auth .btn.au-pill.pressed,#auth .btn.au-go.pressed{box-shadow:none!important;transform:scale(.97)!important;filter:brightness(.94)}
 #auth .au-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:16px 0}
 #auth .au-or:before,#auth .au-or:after{content:"";height:1px;background:var(--line);flex:1}
 #auth .seg{margin-bottom:14px}
-#auth .au-go{width:100%;justify-content:center;padding:10px 12px;margin-top:4px}
-#auth .au-msg{font-size:13px;margin:8px 0 0;min-height:18px}
+#auth form{margin-top:14px;animation:auIn .25s cubic-bezier(.2,.7,.2,1)}
+#auth .au-go{width:100%;justify-content:center;min-height:48px;border-radius:99px;margin-top:4px;font-weight:600}
+#auth .au-msg{font-size:13px;margin:8px 0 0;min-height:18px;text-align:center}
 #auth .au-msg.err{color:var(--out)}#auth .au-msg.ok{color:var(--in)}
-#auth .au-sw{margin:16px 0 0;font-size:13px;color:var(--muted);text-align:center}
+#auth .au-sw{margin:18px 0 0;font-size:13px;color:var(--muted);text-align:center}
 #auth .au-sw a{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:500}
 #auth .au-sw a:hover{text-decoration:underline}
 `;
   document.head.appendChild(st);
 
   /* ---------- sign-in screen ---------- */
-  const A = { mode: 'in', method: 'email', msg: '', err: '', busy: false, phone: '', ident: '', loading: true };
+  const A = { form: false, mode: 'in', method: 'email', msg: '', err: '', busy: false, phone: '', ident: '', loading: true };
   const GLOGO = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+
+  const lastGet = () => { try { return localStorage.getItem('ct.lastSignIn') || ''; } catch (e) { return ''; } };
+  const lastSet = v => { try { localStorage.setItem('ct.lastSignIn', v); } catch (e) { } };
 
   function drawAuth() {
     let el = q('#auth');
@@ -105,12 +123,14 @@
       ? `<a data-au="forgot">Forgot password?</a> · <a data-au="up">Create an account</a>`
       : m === 'otp' ? `<a data-au="resend">Resend code</a> · <a data-au="in">Back</a>`
         : m === 'up' ? `Already have an account? <a data-au="in">Sign in</a>` : `<a data-au="in">Back to sign in</a>`;
-    el.innerHTML = `<div class="au-card"><img class="au-brand" src="icons/logo.png" alt="CounterTrack"><p class="sub">${title}</p>
-      ${C.ENABLE_GOOGLE_SIGNIN !== false && (m === 'in' || m === 'up') ? `<button type="button" class="btn au-g" data-au="google">${GLOGO}<span>Continue with Google</span></button><div class="au-or"><span>or</span></div>` : ''}
-      ${both && (m === 'in' || m === 'up') ? `<div class="seg"><button type="button" class="${!ph ? 'on' : ''}" data-au="m-email">Email</button><button type="button" class="${ph ? 'on' : ''}" data-au="m-phone">Phone</button></div>` : ''}
+    const gOn = C.ENABLE_GOOGLE_SIGNIN !== false && (m === 'in' || m === 'up');
+    const showF = !gOn || A.form || !!(A.err || A.msg);
+    el.innerHTML = `<div class="au-card"><div class="au-top"><img class="au-brand" src="icons/logo.png" alt="CounterTrack">${m === 'in' ? '' : `<p class="sub">${title}</p>`}</div><div class="au-bot">
+      ${gOn ? `<button type="button" class="btn au-pill au-g" data-au="google">${GLOGO}<span>Continue with Google</span>${lastGet() === 'google' ? '<em class="au-last">Last used</em>' : ''}</button>${showF ? '<div class="au-or"><span>or</span></div>' : `<button type="button" class="btn au-pill au-em" data-au="form"><span>Continue with email</span>${lastGet() === 'email' ? '<em class="au-last">Last used</em>' : ''}</button>`}` : ''}
+      ${showF ? `${both && (m === 'in' || m === 'up') ? `<div class="seg"><button type="button" class="${!ph ? 'on' : ''}" data-au="m-email">Email</button><button type="button" class="${ph ? 'on' : ''}" data-au="m-phone">Phone</button></div>` : ''}
       <form id="auF" novalidate>${fields}<div class="au-msg ${A.err ? 'err' : 'ok'}" role="status">${E(A.err || A.msg)}</div>
-      <button class="btn pri au-go" type="submit" ${A.busy ? 'disabled' : ''}>${A.busy ? 'Please wait…' : go}</button></form>
-      <p class="au-sw">${links}</p></div>`;
+      <button class="btn pri au-go" type="submit" ${A.busy ? 'disabled' : ''}>${A.busy ? 'Please wait…' : go}</button></form>` : ''}
+      <p class="au-sw">${links}</p></div></div>`;
   }
 
   function busyUI(on, label) {
@@ -171,6 +191,7 @@
       busyUI(true);
       const { error } = await sb.auth.signInWithPassword({ ...cred, password: pw });
       if (error) throw error;
+      lastSet('email');
     } catch (e) { setMsg(false, nice(e)); }
   }
 
@@ -179,12 +200,14 @@
     const b = ev.target.closest('[data-au]'); if (!b || !sb) return;
     const k = b.dataset.au; ev.preventDefault();
     if (k === 'google') {
+      lastSet('google');
       try { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; }
       catch (e) { setMsg(false, nice(e)); }
     } else if (k === 'm-email' || k === 'm-phone') { A.method = k === 'm-phone' ? 'phone' : 'email'; A.ident = ''; A.err = A.msg = ''; drawAuth(); }
     else if (k === 'resend') {
       const { error } = await sb.auth.resend({ type: 'sms', phone: A.phone }); setMsg(!error, error ? nice(error) : 'A new code was sent.');
-    } else { A.mode = k; A.err = A.msg = ''; drawAuth(); }
+    } else if (k === 'form') { A.form = true; drawAuth(); const i = q('#auF input'); if (i) i.focus(); }
+    else { A.mode = k; if (k !== 'in') A.form = true; A.err = A.msg = ''; drawAuth(); }
   });
 
   function enter(sess) {
@@ -513,7 +536,7 @@
   }
 
   window.Platform = {
-    start, cards, syncActive: () => syncOn && !!sb, changed, wiped, syncStatus,
+    start, cards, syncActive: () => syncOn && !!sb, changed, wiped, syncStatus, pull: () => pull(),
     acts: {
       auOut: () => { if (sb) sb.auth.signOut().finally(() => { location.hash = ''; location.reload(); }); },
       auEmail: emailModal, auPhone: phoneModal, auPass: () => passwordModal(false),

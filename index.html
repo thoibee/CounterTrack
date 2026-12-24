@@ -481,6 +481,8 @@ tfoot td{background:color-mix(in srgb,var(--sunk) 80%,transparent);border-top:1p
 .spl-row select.in-f{padding-right:26px;text-overflow:ellipsis}
 .spl-cols{margin-bottom:4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute,#858d9b)}.spl-cols .r{text-align:right}
 @media (max-width:600px){.spl-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 34px}.spl-cols{display:none}.spl-row>:nth-child(1){grid-column:1/3;grid-row:1}.spl-row>:nth-child(2){grid-column:3/5;grid-row:1}.spl-row>:nth-child(3){grid-column:1/3;grid-row:2}.spl-row>:nth-child(4){grid-column:3;grid-row:2}.spl-row>:nth-child(5){grid-column:4;grid-row:2}}
+/* the dropdowns add hidden elements to the row, so place each field by what it is */
+@media (max-width:600px){.spl-row>input[type=date]{grid-column:1/3;grid-row:1}.spl-row>select[data-sk=mode]+.ddw{grid-column:3/5;grid-row:1}.spl-row>select[data-sk=acc]+.ddw{grid-column:1/3;grid-row:2}.spl-row>input[data-sk=amount]{grid-column:3;grid-row:2}.spl-row>[data-act=splitDel]{grid-column:4;grid-row:2}}
 .modal-wrap.ew{align-items:center;padding:3vh 12px}.modal-wrap.still,.modal-wrap.still .modal{animation:none}
 #ef.modal,#qf.modal,#rpm.modal{max-width:560px;display:flex;flex-direction:column;max-height:94vh}
 #ef.modal header,#qf.modal header,#rpm.modal header{flex:none}#ef.modal .body,#qf.modal .body,#rpm.modal .body{flex:1 1 auto;overflow:auto;min-height:0;padding:8px 24px 6px}#ef.modal footer,#qf.modal footer,#rpm.modal footer{flex:none;border-top:1px solid var(--line);padding:12px 24px 14px}
@@ -549,6 +551,10 @@ tr.itm-click:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
  .frow .fscroll{display:flex;gap:8px;flex:1 0 100%;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
  .frow .fscroll::-webkit-scrollbar{display:none}
  .frow .fscroll>*{flex:0 0 auto}
+ /* Day Book: all filters visible at once, two to a row */
+ .dbk .frow .fscroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+ .dbk .fscroll>*{min-width:0;width:100%}.dbk .fscroll .dd-b{width:100%;justify-content:flex-start;text-align:left;padding-inline:11px}.dbk .fscroll .dd-b .car{margin-left:auto}.dbk .fscroll .dd-btn{width:100%}
+ .dbk .fscroll>input[type=date]{order:1}.dbk .fscroll>span.muted{display:none}
  .frow>.grow{flex:1 0 100%}
  /* dashboard: three tiles in one row, account pills swipe */
  .dtiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
@@ -764,7 +770,7 @@ html,body{max-width:100%;overflow-x:clip}
 @media (max-width:600px){.modal footer{flex-wrap:wrap}.modal footer .btn{flex:1 1 auto;justify-content:center}.modal footer .btn.icb{flex:0 0 auto}}
 @media (max-width:860px){main{padding:var(--s4) var(--s3) 112px}.modal header{padding:var(--s4) var(--s4) var(--s2)}.modal .body,#ef.modal .body,#qf.modal .body,#rpm.modal .body{padding:var(--s2) var(--s4)}.modal footer{padding:var(--s3) var(--s4) var(--s4)}}
 .clrx{position:absolute;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;z-index:2;padding:0}.clrx[hidden]{display:none}
-@media (max-width:600px){#gf.qset footer .btn{flex:0 0 auto}}
+@media (max-width:600px){#gf.modal footer .btn{flex:0 0 auto}}
 </style>
 <style id="dash-layout">
 /* Dashboard layout: big balance hero, a row of three number tiles under it, chart controls only on hover */
@@ -1354,9 +1360,9 @@ function duesCard(){const B=duesBuckets(),sum=a=>a.reduce((x,y)=>x+y.v,0),t0=tod
  const row=(l,v,sub,cls)=>`<div class="list-row"><div class="grow">${l}${sub?`<div class="sub">${sub}</div>`:''}</div><b class="num ${cls||''}">${money(v)}</b></div>`;
  return`<div class="card" style="margin-bottom:16px"><div class="card-h"><h2>Receivables &amp; payables</h2><span style="display:flex;gap:6px"><a class="btn sm ghost" href="#dues">Dues →</a><button class="btn sm" data-act="exportReport" data-sec="dues">Export</button></span></div>
   ${row('To receive from customers',sum(B.receive),B.receive.length+' customer'+(B.receive.length===1?'':'s')+''+(od.length?` · <span class="badge-od">${money(sum(od))} overdue</span>`:''),'in')}
-  ${row('To pay to vendors',sum(B.pay),B.pay.length+' vendor'+(B.pay.length===1?'':'s')+''+(odp.length?` · <span class="badge-od">${money(sum(odp))} overdue</span>`:''),'out')}
+  ${row('To pay to suppliers',sum(B.pay),B.pay.length+' supplier'+(B.pay.length===1?'':'s')+''+(odp.length?` · <span class="badge-od">${money(sum(odp))} overdue</span>`:''),'out')}
   ${row('Net position (receivable − payable)',sum(B.receive)-sum(B.pay))}
-  ${B.advpaid.length?row('Advances paid to vendors',sum(B.advpaid),'Paid ahead of bills — not counted as receivable','warn'):''}
+  ${B.advpaid.length?row('Advances paid to suppliers',sum(B.advpaid),'Paid ahead of bills — not counted as receivable','warn'):''}
   ${B.advheld.length?row('Advances held from customers',sum(B.advheld),'Deposits received — not counted as payable','warn'):''}</div>`}
 function dueLabel(b,kind){if(b>0.004)return kind==='supplier'?'Advance paid':'To receive';if(b<-0.004)return kind==='customer'?'Advance held':'To pay';return'Settled'}
 const drcr=b=>Math.abs(b)<0.005?money(0):money(Math.abs(b))+(b>0?' Dr':' Cr');
@@ -1430,7 +1436,7 @@ function accSummary(from,to){const open=accBalances(from),io={};for(const [id] o
  const rows=accList().map(([id,a])=>({id,name:a.name,kind:a.kind,open:open[id],in:io[id][0],out:io[id][1],close:open[id]+io[id][0]-io[id][1]}));
  return{rows,ti,to:tot};}
 /* ---------- Daily report for the boss ---------- */
-const RP_GROUPS=[['Money in',[['in','Money in by account']]],['Sales',[['sBills','Number of bills'],['sVal','Sales value'],['sCred','Given on credit'],['sAdv','Settled from advance']]],['Profit',[['profit','Gross profit'],['margin','Margin'],['net','Net profit']]],['Expenses',[['exp','Each expense category'],['expTot','Total expenses']]],['Purchases',[['pPaid','Paid on purchases'],['vPay','Paid to vendors'],['pVal','Total purchase value'],['pCred','Bought on credit']]],['Dues',[['dRec','Dues received'],['dNew','New credit given'],['dOver','Overdue to receive']]],['More',[['bal','Closing balances'],['det','Sale-wise list'],['tot','Summary']]]];
+const RP_GROUPS=[['Money in',[['in','Money in by account']]],['Sales',[['sBills','Number of bills'],['sVal','Sales value'],['sCred','Given on credit'],['sAdv','Settled from advance']]],['Profit',[['profit','Gross profit'],['margin','Margin'],['net','Net profit']]],['Expenses',[['exp','Each expense category'],['expTot','Total expenses']]],['Purchases',[['pPaid','Paid on purchases'],['vPay','Paid to suppliers'],['pVal','Total purchase value'],['pCred','Bought on credit']]],['Dues',[['dRec','Dues received'],['dNew','New credit given'],['dOver','Overdue to receive']]],['More',[['bal','Closing balances'],['det','Sale-wise list'],['tot','Summary']]]];
 const RP_DEF={in:1,sVal:1,sBills:0,sCred:0,sAdv:0,profit:1,margin:1,net:0,exp:1,expTot:1,pPaid:1,vPay:1,pVal:0,pCred:0,dRec:1,dNew:1,dOver:0,bal:0,det:0,tot:1};
 function rpOn(){try{return Object.assign({},RP_DEF,JSON.parse(devGet('rpSecs')||'{}'))}catch(e){return{...RP_DEF}}}
 function dailyReport(d,on){
@@ -1448,8 +1454,8 @@ function dailyReport(d,on){
   if(a.length&&r.noCostN&&(g||m||n))a.push('_Cost not entered for '+r.noCostN+' bill'+(r.noCostN>1?'s':'')+', so profit is partial_');blk('Profit',a)}
  {const r=pl(d,d),ks=Object.entries(r.byCat),a=[];if(ks.length){if(on.exp)ks.sort((x,y)=>y[1]-x[1]).forEach(([k,v])=>a.push(ln(k==='_'?'Other':(catName(k)||'Other'),money(v))));if(on.expTot)a.push(ln('Total expenses',money(r.expense)))}blk('Expenses',a)}
  {const a=[],pv=sum(purs,amt),pp=sum(purs,paidOf),pc=sum(purs,credOf),vp=sum(pay,amt);
-  if(on.pPaid&&purs.length&&pp>0.004)a.push(ln('Paid on purchases',money(pp)));if(on.vPay&&vp>0.004)a.push(ln('Paid to vendors',money(vp)));
-  if(on.pVal&&purs.length)a.push(ln('Total purchase value',money(pv)));if(on.pCred&&pc>0.004)a.push(ln('Bought on credit',money(pc)));blk('Purchases and vendor payments',a)}
+  if(on.pPaid&&purs.length&&pp>0.004)a.push(ln('Paid on purchases',money(pp)));if(on.vPay&&vp>0.004)a.push(ln('Paid to suppliers',money(vp)));
+  if(on.pVal&&purs.length)a.push(ln('Total purchase value',money(pv)));if(on.pCred&&pc>0.004)a.push(ln('Bought on credit',money(pc)));blk('Purchases and supplier payments',a)}
  {const rc=rows.filter(t=>t.type==='receipt'||t.type==='advance'),cr=sales.filter(t=>credOf(t)>0.004),a=[];
   const by=(x,f)=>{const m={};x.forEach(t=>{const n=partyName(t.party)||'Walk-in';m[n]=(m[n]||0)+f(t)});return Object.entries(m)};
   if(on.dRec)by(rc,amt).forEach(([n,v])=>a.push(ln('Received from '+n,money(v))));
@@ -1461,7 +1467,7 @@ function dailyReport(d,on){
  return L.join('\n')}
 function reportModal(){const d0=S.ui.from===S.ui.to?S.ui.from:today(),on=rpOn();
  $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><div class="modal" id="rpm"><header><h2>Send daily report</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
- <div class="body"><div class="g2"><label class="fld"><span>Date</span><input type="date" id="rpD" value="${esc(d0)}"></label><label class="fld"><span>WhatsApp number</span><input id="rpP" inputmode="tel" placeholder="10-digit number" value="${esc(M().bossPhone||'')}"></label></div>
+ <div class="body"><div class="g2"><label class="fld"><span>Date</span><input type="date" id="rpD" value="${esc(d0)}"></label><label class="fld" style="align-self:end"><input id="rpP" aria-label="Phone" inputmode="tel" placeholder="Phone" value="${esc(M().bossPhone||'')}"></label></div>
   ${RP_GROUPS.map(([g,a])=>`<div class="rp-g"><b>${g}</b><div class="rp-c">${a.map(([k,l])=>`<label><input type="checkbox" data-rp="${k}" ${on[k]?'checked':''}>${l}</label>`).join('')}</div></div>`).join('')}
   <label class="fld"><span>Message</span><textarea id="rpT" rows="14" spellcheck="false"></textarea></label></div>
  <footer><button type="button" class="btn" data-act="closeModal">Close</button><button type="button" class="btn" data-act="rpCopy">Copy</button><button type="button" class="btn pri" data-act="rpSend">Send on WhatsApp</button></footer></div></div>`;
@@ -1497,13 +1503,13 @@ function partyResults(){const pb=partyBalances();const q=S.ui.pq.trim().toLowerC
  const rows=partyList().filter(([id,p])=>(!S.ui.pkind||partyRole(id)===S.ui.pkind||partyRole(id)==='both')&&(!q||(p.name+' '+(p.phone||'')).toLowerCase().includes(q)));
  if(!rows.length)return`<div class="empty">${partyList().length?'No parties match.':'No parties yet. They’re added automatically when you type a new name in an entry, or use Add party.'}</div>`;
  return`<div class="tw"><table class="mc mpar"><thead><tr><th>Name</th><th>Type</th><th>Phone</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(([id,p])=>{const b=pb[id],st=partyStatus(id,b),rl=partyRole(id);
-  return`<tr data-act="openParty" data-id="${esc(id)}" style="cursor:pointer"><td><b>${esc(p.name)}</b></td><td class="sub">${rl==='supplier'?'Vendor':rl==='both'?'Customer &amp; vendor':'Customer'}</td><td class="sub mono">${esc(p.phone||'')}</td><td class="n"><span class="num ${stCls(st.k)}">${mn(st.amt)}</span><div class="sub">${st.label}</div></td><td class="acts"><span class="muted">›</span></td></tr>`}).join('')}</tbody></table></div>`;}
+  return`<tr data-act="openParty" data-id="${esc(id)}" style="cursor:pointer"><td><b>${esc(p.name)}</b></td><td class="sub">${rl==='supplier'?'Supplier':rl==='both'?'Customer &amp; supplier':'Customer'}</td><td class="sub mono">${esc(p.phone||'')}</td><td class="n"><span class="num ${stCls(st.k)}">${mn(st.amt)}</span><div class="sub">${st.label}</div></td><td class="acts"><span class="muted">›</span></td></tr>`}).join('')}</tbody></table></div>`;}
 function vStatement(pid){const p=M().parties[pid];const rows=live().filter(t=>t.party===pid).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
  let bal=+p.opening||0,dr=0,cr=0;const lines=rows.map(t=>{const amt=+t.amount||0,paid=t.paid==null?amt:+t.paid;let d=0,c=0;
   if(t.type==='sale'){d=amt;c=paid}else if(t.type==='purchase'){c=amt;d=paid}else if(t.type==='receipt'||t.type==='advance')c=amt;else if(t.type==='payment')d=amt;else if(t.type==='olddue'){if(t.owe==='me')c=amt;else d=amt}
   bal+=d-c;dr+=d;cr+=c;return`<tr class="itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}</td><td>${typeTag(t)}</td><td>${t.ref?`<span class="refc">${esc(t.ref)}</span> `:''}${t.note?esc(t.note):'<span class="muted">—</span>'}${t.due&&paid<amt?`<div class="sub">due ${fmtDate(t.due)}</div>`:''}</td><td class="n">${d?mn(d):''}</td><td class="n">${c?mn(c):''}</td><td class="n"><b>${drcr(bal)}</b></td><td class="acts">${icBtn('edit',esc(t.id))}</td></tr>`}).join('');
  const {due}=partyDue(pid);const st=partyStatus(pid,bal),open=st.k==='receive'||st.k==='pay',od=due&&due<today()&&open,rl=partyRole(pid),isPay=rl==='supplier'||(rl==='both'&&bal<0);
- return`<div class="top"><button class="btn ghost" data-act="backParties">← Parties</button><h1>${esc(p.name)}</h1>${rl==='both'?'<span class="tag">Customer &amp; vendor</span>':''}
+ return`<div class="top"><button class="btn ghost" data-act="backParties">← Parties</button><h1>${esc(p.name)}</h1>${rl==='both'?'<span class="tag">Customer &amp; supplier</span>':''}
   ${st.k==='receive'?waLink(pid,bal):''}<button class="btn" data-act="exportParty" data-id="${esc(pid)}">Export ledger</button><button class="btn" data-act="partyForm" data-id="${esc(pid)}">Edit</button>
   <button class="btn pri" data-act="new" data-type="${isPay?'payment':'receipt'}" data-party="${esc(pid)}" ${open?`data-amount="${st.amt}"`:''}>${isPay?'Record payment':'Record receipt'}</button>${rl==='both'?`<button class="btn" data-act="new" data-type="${isPay?'receipt':'payment'}" data-party="${esc(pid)}">${isPay?'Record receipt':'Record payment'}</button>`:''}${rl==='supplier'?'':`<button class="btn" data-act="new" data-type="advance" data-party="${esc(pid)}">Record advance</button>`}</div>
  <div class="kpis">${kpi(st.label,`<span class="${stCls(st.k)}">${money(st.amt)}</span>`,od?`<span class="badge-od">Overdue since ${fmtDate(due)}</span>`:due&&open?'Due '+fmtDate(due):st.k==='advpaid'?'You paid ahead of bills':st.k==='advheld'?'Deposit held for them':'')}
@@ -1524,8 +1530,8 @@ function vDues(){const t0=today(),B=duesBuckets();const sum=a=>a.reduce((x,y)=>x
   <b class="num ${stCls(kind)}" style="min-width:96px;text-align:right">${mn(d.v)}</b></div>`}).join(''):`<div class="empty">Nothing here.</div>`;
  const sub=(t,arr,kind)=>arr.length?`<div class="subhead">${t}</div>${list(arr,kind)}`:'';
  return`<div class="top"><h1>Dues</h1><button class="btn pri newbtn" data-act="new" data-type="olddue">New entry</button></div>
- <div class="kpis">${kpi('To receive',`<span class="in">${money(sum(B.receive))}</span>`,B.receive.length+' customer'+(B.receive.length===1?'':'s')+'')}${kpi('Overdue',`<span class="out">${money(sum(od))}</span>`,od.length+' customer'+(od.length===1?'':'s'))}${kpi('To pay',`<span class="out">${money(sum(B.pay))}</span>`,B.pay.length+' vendor'+(B.pay.length===1?'':'s')+'')}${kpi('Net position',money(sum(B.receive)-sum(B.pay)),'receivable − payable')}</div>
- <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><div class="card-h"><h2>Receivables</h2></div>${list(B.receive,'receive')}${sub('Advances paid to vendors',B.advpaid,'advpaid')}</div>
+ <div class="kpis">${kpi('To receive',`<span class="in">${money(sum(B.receive))}</span>`,B.receive.length+' customer'+(B.receive.length===1?'':'s')+'')}${kpi('Overdue',`<span class="out">${money(sum(od))}</span>`,od.length+' customer'+(od.length===1?'':'s'))}${kpi('To pay',`<span class="out">${money(sum(B.pay))}</span>`,B.pay.length+' supplier'+(B.pay.length===1?'':'s')+'')}${kpi('Net position',money(sum(B.receive)-sum(B.pay)),'receivable − payable')}</div>
+ <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><div class="card-h"><h2>Receivables</h2></div>${list(B.receive,'receive')}${sub('Advances paid to suppliers',B.advpaid,'advpaid')}</div>
  <div class="card"><div class="card-h"><h2>Payables</h2></div>${list(B.pay,'pay')}${sub('Customer advances held',B.advheld,'advheld')}</div></div>`;}
 
 /* ---------- Accounts ---------- */
@@ -1635,7 +1641,7 @@ function vHelp(){const h=(t,b)=>`<div class="card hglass" style="margin-bottom:1
  h('Day Book export','<p style="margin:0">The export includes the shop name, period, account balances, reference numbers, amounts and totals. Whatever filters you have set are applied.</p>')+
  h('Daily report','<p style="margin:0">Ticking or unticking a section writes the message again. You can edit the message before sending. Leave the number empty to choose the chat yourself in WhatsApp.</p>')+
  h('Quotations','<p style="margin:0">In a quotation, leave an item’s GST % empty to use the GST % set above. Type a different % only on items taxed differently, for example 28%.</p><p style="margin:8px 0 0">The next quotation number is picked automatically, for example QT-0001.</p>')+
- h('Dues','<p style="margin:0">Credit purchases add to what you owe a vendor; payments to a vendor bring it back toward ₹0. If you pay a vendor more than you owe, the extra shows as an advance paid, never as money they owe you.</p>')+
+ h('Dues','<p style="margin:0">Credit purchases add to what you owe a supplier; payments to a supplier bring it back toward ₹0. If you pay a supplier more than you owe, the extra shows as an advance paid, never as money they owe you.</p>')+
  h('Old unpaid bill','<p style="margin:0">Use New entry and pick the Due type for an old bill that is not paid yet. It adds to that party\'s dues from the date you set, and it does not count as a sale, profit or cash.</p>')+
  h('Party ledger export','<p style="margin:0">The export includes the shop name, party details, every transaction with its reference, the running balance, and total debit, credit and balance due.</p>')+
  h('Accounts','<p style="margin:0">“Set balance” records an adjustment entry for the difference, so your history stays intact. Transfers move money between your own accounts and never count as income or expense.</p>')+
@@ -1830,8 +1836,8 @@ function partyHint(f,amt){const ph=$('#partyHint');if(!ph||!f.party)return;ph.te
  if(ty==='advance'){const held=Math.max(0,-bal),owes=Math.max(0,bal);
   ph.innerHTML=`${hit?(held>0?`${n} already has an advance of <b>${money(held)}</b> with you${a>0?` — it becomes <b>${money(held+a)}</b>`:''}.`:owes>0?`${n} owes you <b>${money(owes)}</b>; this will first reduce that, any extra stays as advance.`:`${n} has no advance with you yet.`):`New customer — they’ll be added.`} This is money received into the account — <b>not a sale or profit</b>. Apply it when you record their sale.`;return}
  if(ty==='payment'){const owed=Math.max(0,-bal);
-  ph.innerHTML=owed>0?`You owe ${n} <b>${money(owed)}</b>.${a>owed?` ${money(a-owed)} is more than you owe, so the extra is recorded as an <b>advance paid</b> to the vendor.`:a>0?` ${money(owed-a)} will remain to pay.`:''}`
-   :`You don’t owe ${n} anything yet. This will be recorded as an <b>advance paid</b> to the vendor, not as money they owe you.`}
+  ph.innerHTML=owed>0?`You owe ${n} <b>${money(owed)}</b>.${a>owed?` ${money(a-owed)} is more than you owe, so the extra is recorded as an <b>advance paid</b> to the supplier.`:a>0?` ${money(owed-a)} will remain to pay.`:''}`
+   :`You don’t owe ${n} anything yet. This will be recorded as an <b>advance paid</b> to the supplier, not as money they owe you.`}
  else{const owed=Math.max(0,bal);
   ph.innerHTML=owed>0?`${n} owes you <b>${money(owed)}</b>.${a>owed?` ${money(a-owed)} is more than they owe, so the extra is recorded as an <b>advance received</b>.`:a>0?` ${money(owed-a)} will remain to receive.`:''}`
    :`${n} doesn’t owe you anything yet. This will be recorded as an <b>advance received</b> from the customer.`}}
@@ -1972,8 +1978,8 @@ function formModal(title,inner,onSave,extraBtn='',saveLabel='Save',danger=false)
 function confirmModal(title,msg,label,fn){formModal(title,`<p>${msg}</p>`,()=>{fn()},'',label,true)}
 function partyForm(id){const p=id?M().parties[id]:{name:'',kind:'customer',phone:'',opening:0,note:''};
  formModal(id?'Edit party':'Add party',`<label class="fld"><input name="name" aria-label="Name" value="${esc(p.name)}" placeholder="Name" required></label>
- <div class="g2"><label class="fld"><span>Type</span><select name="kind">${[['customer','Customer'],['supplier','Supplier'],['both','Both (customer & vendor)']].map(([k,l])=>`<option value="${k}" ${p.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>
- <label class="fld"><input name="phone" aria-label="Phone" inputmode="tel" value="${esc(p.phone||'')}" placeholder="Phone (for WhatsApp reminders)"></label></div>
+ <div class="g2"><label class="fld"><span>Type</span><select name="kind">${[['customer','Customer'],['supplier','Supplier'],['both','Both (customer & supplier)']].map(([k,l])=>`<option value="${k}" ${p.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label class="fld"><input name="phone" aria-label="Phone" inputmode="tel" value="${esc(p.phone||'')}" placeholder="Phone"></label></div>
  <label class="fld"><span>Opening balance (₹)</span><input name="opening" inputmode="decimal" value="${esc(p.opening||'')}" placeholder="0"></label><p class="hint">Positive = they owe you. Negative = you owe them.</p>
  <label class="fld"><input name="note" aria-label="Note" value="${esc(p.note||'')}" placeholder="Note (GSTIN, address, anything useful)"></label>`,
  f=>{const name=f.name.value.trim();if(!name)return'Enter a name.';const dup=partyList().find(([pid,x])=>pid!==id&&String(x.name).toLowerCase()===name.toLowerCase());if(dup)return'A party with this name already exists.';
@@ -2089,7 +2095,7 @@ function reportSec(sec){const u=S.ui,from=u.rFrom,to=u.rTo,shop=M().shop||'Shop'
  else if(sec==='dues'){const B=duesBuckets(),sum=a=>a.reduce((x,y)=>x+y.v,0),mk=a=>a.map(x=>[partyName(x.id),x.due?fmtDate(x.due):'',x.v]);
   o={title:'Receivables & Payables',file:`Receivables and Payables ${fnD(t0,1)}`,period:'As of '+fmtDate(t0),notes:['Net position (receivable − payable): '+((sum(B.receive)-sum(B.pay))<0?'− ':'')+'\u20b9'+nf2.format(Math.abs(sum(B.receive)-sum(B.pay)))],
    tables:[{name:'Receivables from customers',head:['Customer','Due date','Amount'],al:['l','l','r'],widths:[420,196,196],rows:mk(B.receive),foot:['Total to receive','',sum(B.receive)]},
-    {name:'Payables to vendors',head:['Vendor','Due date','Amount'],al:['l','l','r'],widths:[420,196,196],rows:mk(B.pay),foot:['Total to pay','',sum(B.pay)]}]}}
+    {name:'Payables to suppliers',head:['Supplier','Due date','Amount'],al:['l','l','r'],widths:[420,196,196],rows:mk(B.pay),foot:['Total to pay','',sum(B.pay)]}]}}
  else if(/^l(sale|item|day|mon)$/.test(sec)){const L=profitLedger(from,to,sec.slice(1));
   o={title:L.title,file:`Profit Ledger ${L.fileKey} ${fnRng(from,to)}`,period:per,notes:L.notes,tables:[{head:L.head,al:L.al,widths:L.widths,wrapCols:L.wrapCols,rows:L.rows,foot:L.foot},...L.extra]}}
  else{const yr=t0.slice(0,4),rows=[],T=[0,0,0,0,0];
@@ -2341,7 +2347,7 @@ function shopForm(){const i=M().shopInfo||{};
  formModal('Shop details',`<p class="sub" style="margin-top:0">Printed at the top of your quotations. Leave out anything you don’t want shown.</p>
  <label class="fld"><textarea name="addr" aria-label="Address" rows="3" placeholder="Address (shop no., street, city, PIN)">${esc(i.addr||'')}</textarea></label>
  <div class="g2"><label class="fld"><input name="phone" aria-label="Phone" inputmode="tel" value="${esc(i.phone||'')}" placeholder="Phone"></label><label class="fld"><input name="email" aria-label="E-mail" value="${esc(i.email||'')}" placeholder="E-mail"></label></div>
- <div class="g2"><label class="fld"><input name="gst" aria-label="GSTIN" value="${esc(i.gst||'')}" maxlength="20" style="text-transform:uppercase" placeholder="GSTIN (e.g. 14ABCDE1234F1Z5)"></label><label class="fld"><input name="web" aria-label="Website" value="${esc(i.web||'')}" placeholder="Website"></label></div>
+ <div class="g2"><label class="fld"><input name="gst" aria-label="GSTIN" value="${esc(i.gst||'')}" maxlength="20" style="text-transform:uppercase" placeholder="GSTIN"></label><label class="fld"><input name="web" aria-label="Website" value="${esc(i.web||'')}" placeholder="Website"></label></div>
  <label class="fld"><textarea name="pay" aria-label="Bank / UPI payment details" rows="3" placeholder="Bank / UPI payment details (account name, number, IFSC, UPI ID…)">${esc(i.pay||'')}</textarea></label><p class="hint">Shown at the bottom of quotations so customers know where to pay.</p>`,
  f=>{const em=f.email.value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em))return'Enter a valid e-mail address.';const o={};for(const [k] of SHOPF)o[k]=(f[k].value||'').trim();o.gst=o.gst.toUpperCase();writeDoc('meta',{shopInfo:o});toast('Shop details saved')})}
 function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const c=quoteCalc(q),hasG=c.byRate.length>0,st=(QST.find(x=>x[0]===q.status)||['',q.status])[1],ex=qExpired(q);
@@ -2365,7 +2371,7 @@ function quoteSettings(){const m=M();
  <label class="fld"><span>Quotation number prefix</span><input name="pre" value="${esc(m.qPre||'QT-')}" maxlength="12"></label>
  <label class="fld"><textarea name="note" aria-label="Default note" rows="3" placeholder="Default note (pre-filled in every new quotation, e.g. delivery time or warranty)">${esc(m.qNotes||'')}</textarea></label>
 <label class="fld"><textarea name="terms" aria-label="Default terms &amp; conditions" placeholder="Default terms &amp; conditions" rows="4">${esc(m.qTerms??QTERMS)}</textarea></label>`,
- f=>{const gg=f.gst.value.trim()===''?18:num(f.gst.value);if(!isFinite(gg)||gg<0||gg>100)return'GST must be a percentage between 0 and 100.';writeDoc('meta',{qGst:gg,qIncl:f.incl.value==='1',qHead:f.head?f.head.value.trim():(m.qHead||''),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim(),qNotes:f.note.value.trim()});toast('Quotation details saved')});$('#gf').classList.add('qset')}
+ f=>{const gg=f.gst.value.trim()===''?18:num(f.gst.value);if(!isFinite(gg)||gg<0||gg>100)return'GST must be a percentage between 0 and 100.';writeDoc('meta',{qGst:gg,qIncl:f.incl.value==='1',qHead:f.head?f.head.value.trim():(m.qHead||''),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim(),qNotes:f.note.value.trim()});toast('Quotation details saved')})}
 async function pdfQuote(q,K={title:'QUOTATION',no:'Quotation no.',to:'QUOTATION FOR',word:'Quotation'}){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=[];let cs=null,y=0;
  const mc=document.createElement('canvas').getContext('2d'),sw=(t,z,b)=>{mc.font=`${b?'bold ':''}${z}px Arial, Helvetica, sans-serif`;return mc.measureText(t).width};
  const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/₹/g,'Rs.').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);

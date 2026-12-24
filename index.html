@@ -140,7 +140,7 @@ aside{background:var(--surface);border-right:1px solid var(--line);padding:18px 
 .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}.dot.ok{background:var(--in);box-shadow:0 0 0 3px color-mix(in srgb,var(--in) 22%,transparent),0 0 9px var(--in)}.dot.busy{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 22%,transparent),0 0 9px var(--warn);animation:dotp 1.1s ease-in-out infinite}.dot.bad{background:var(--out);box-shadow:0 0 0 3px color-mix(in srgb,var(--out) 22%,transparent),0 0 9px var(--out)}
 @keyframes dotp{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.dot.busy{animation:none}}
 .sync[data-s=ok] #syncText,.bms[data-s=ok]{color:var(--in)}.sync[data-s=busy] #syncText,.bms[data-s=busy]{color:var(--warn)}.sync[data-s=bad] #syncText,.bms[data-s=bad]{color:var(--out)}
-.bdot{position:absolute;top:9px;right:calc(50% - 21px);width:10px;height:10px;border-radius:50%;background:var(--muted);border:2px solid var(--surface);box-sizing:content-box;pointer-events:none}.bdot.ok{background:var(--in)}.bdot.busy{background:var(--warn);animation:dotp 1.1s ease-in-out infinite}.bdot.bad{background:var(--out)}
+
 main{padding:22px 28px 110px;min-width:0;width:100%;max-width:1700px;margin-inline:auto}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .top h1{font-size:22px;margin-right:auto}
@@ -949,7 +949,7 @@ function status(){const d=$('#syncDot'),x=$('#syncText');d.className='dot';
  else if(S.pending>0){d.classList.add('busy');x.textContent='Saving…'}
  else if(S.stale){d.classList.add('bad');x.textContent='Can’t reach cloud — may be out of date'}
  else{d.classList.add('ok');x.textContent='Synced to your account'}syncPaint()}
-function syncPaint(){const d=$('#syncDot');if(!d)return;const c=d.classList.contains('ok')?'ok':d.classList.contains('bad')?'bad':d.classList.contains('busy')?'busy':'';const bn=$('#bnav');if(bn&&!bn.querySelector('#bdot')){const mb=bn.querySelector('.bmore');if(mb)mb.insertAdjacentHTML('beforeend','<i class="bdot" id="bdot"></i>')}const b=$('#bdot');if(b)b.className='bdot '+c;const sy=document.querySelector('.sync');if(sy)sy.dataset.s=c;const m=$('#bmSync');if(m){m.dataset.s=c;const t=$('#syncText');m.innerHTML=`<i class="dot ${c}"></i>${esc(t?t.textContent:'')}`}}
+function syncPaint(){const d=$('#syncDot');if(!d)return;const c=d.classList.contains('ok')?'ok':d.classList.contains('bad')?'bad':d.classList.contains('busy')?'busy':'';const sy=document.querySelector('.sync');if(sy)sy.dataset.s=c;const m=$('#bmSync');if(m){m.dataset.s=c;const t=$('#syncText');m.innerHTML=`<i class="dot ${c}"></i>${esc(t?t.textContent:'')}`}}
 function startLocal(){S.mode='local';let d=null;try{d=JSON.parse(localStorage.getItem('pcledger.docs')||'null')}catch(e){}
  S.docs=isObj(d)?d:{}; if(!S.docs.meta){S.docs.meta=clone(DEFAULT_META);saveLocal()} derive();S.loaded=true;render();}
 async function boot(){

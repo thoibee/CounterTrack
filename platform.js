@@ -68,8 +68,8 @@
 #auth .au-pill{width:100%;min-height:50px;border-radius:99px;justify-content:center;gap:10px;display:flex;align-items:center;font-size:15px;font-weight:600;margin-bottom:10px}
 #auth .au-g{background:#fff!important;color:#1f1f1f!important;border:1px solid rgba(0,0,0,.12)!important}
 #auth .au-pill{position:relative}
-#auth .au-last{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
-#auth .au-g .au-last{background:rgba(0,0,0,.07);color:#444}
+#auth .au-last{position:absolute;right:22px;top:0;transform:translateY(-50%);font-style:normal;font-size:10px;line-height:1;font-weight:700;letter-spacing:.02em;padding:4px 8px;border-radius:99px;background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 3px var(--bg);pointer-events:none}
+#auth .au-g .au-last{background:var(--accent);color:var(--accent-ink)}
 #auth .au-em{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
 #auth .btn.au-pill,#auth .btn.au-go{box-shadow:none!important;background-image:none!important;border:0!important}
 #auth .btn.au-g{background:#fff!important;color:#1f1f1f!important}

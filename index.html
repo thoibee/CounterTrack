@@ -43,7 +43,7 @@ aside{overscroll-behavior:contain}
 @media (max-width:860px){.chw .card-h{flex-wrap:nowrap!important;align-items:center;gap:6px}.chw .card-h h2{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.25}.chw .chx{flex-wrap:nowrap!important;flex:none;gap:0}.chw .btn.sm{padding:3px 5px!important;font-size:12px!important}}
 @media (max-width:860px){body:has(#scrim.on) .bnav{z-index:36}}
 
-@media (min-width:861px){main{max-width:none!important;margin-inline:0!important}.dash,.dash.bold{max-width:none!important;margin-inline:0!important}}
+@media (min-width:861px){main{max-width:1180px!important;margin-inline:auto!important}.dash,.dash.bold{max-width:none!important;margin-inline:0!important}}
 .dash .chgrid{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense}
 .dash .chgrid>.chw{grid-column:span 6}.dash .chgrid>.chw.full{grid-column:1/-1}.dash .chgrid>.chw.third{grid-column:span 4}.dash .chgrid>.chw.quarter,.dash .chgrid>.chw.square{grid-column:span 3}
 .chw.square .chb{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}.chw.square .chb>svg,.chw.square .chb>div{max-height:100%;max-width:100%}
@@ -112,6 +112,7 @@ aside{overscroll-behavior:contain}
 .sk{display:block;height:92px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--ink) 9%,transparent) 50%,transparent 70%) 0 0/250% 100%,color-mix(in srgb,var(--surface) 70%,transparent);animation:skm 1.3s ease-in-out infinite}
 .sk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 12px}.sk-top .sk{border-radius:12px}
 .sk-c{height:20px;width:90px;border-radius:8px;border:0}.sk-in{border-radius:12px;margin:12px}
+.g2:has(>.fld>input:first-child),.g3:has(>.fld>input:first-child),.q-g3:has(>.fld>input:first-child){align-items:end}
 .sk-card{display:grid;gap:10px;align-content:start;padding:12px;border-radius:18px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 55%,transparent)}.sk-card .sk{border-radius:10px;border-color:transparent}
 @keyframes skm{from{background-position:150% 0,0 0}to{background-position:-50% 0,0 0}}
 @media(prefers-reduced-motion:reduce){#view.pgIn,.sk{animation:none}}
@@ -163,12 +164,37 @@ main{padding:22px 28px 110px;min-width:0;width:100%;max-width:1700px;margin-inli
  .top .newbtn{display:none}
 }
 .scrim{display:none}.scrim.on{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:35}
+
+@media (min-width:861px){
+.app{grid-template-columns:256px minmax(0,1fr);transition:grid-template-columns .3s cubic-bezier(.4,0,.2,1)}
+html.side-c .app{grid-template-columns:92px minmax(0,1fr)}
+:root:root aside#side{position:sticky;top:12px;height:calc(100dvh - 24px);margin:12px 0 12px 12px;border:1px solid var(--line);border-radius:26px;overflow:visible;padding:16px 12px;background:color-mix(in srgb,var(--surface) 70%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.5)!important;backdrop-filter:blur(24px) saturate(1.5)!important;box-shadow:0 24px 60px -24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+:root[data-surface=solid]:root aside#side{background:var(--surface)}
+#side .nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}#side .nav::-webkit-scrollbar{display:none}
+#side .nav a.on::before{display:none}
+#side .nl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .18s}
+#side .brand b,#side .nav p,#side .sync span:not(.dot){transition:opacity .18s}
+.sidet{position:absolute;top:22px;right:-12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;z-index:3;color:#222;background:#fff;border:1px solid rgba(0,0,0,.12);box-shadow:0 4px 12px -2px rgba(0,0,0,.35)}
+.sidet svg{width:14px;height:14px;transition:transform .3s}html.side-c .sidet svg{transform:rotate(180deg)}
+html.side-c #side{padding:16px 10px}
+html.side-c #side .brand{justify-content:center;padding:4px 0 14px}
+html.side-c #side .brand b,html.side-c #side .nl,html.side-c #side .sbtn kbd,html.side-c #side .nav .cnt,html.side-c #side .nav a.acc em,html.side-c #side .sync span:not(.dot){display:none}
+html.side-c #side .sbtn{width:44px;height:44px;padding:0;justify-content:center;margin:0 auto 6px}
+html.side-c #side .nav a{justify-content:center;gap:0;padding:0;height:42px;width:44px;margin:0 auto}
+html.side-c #side .nav a.acc{height:30px}
+html.side-c #side .nav p{font-size:0;height:1px;margin:10px 10px;background:var(--line);padding:0}
+html.side-c #side .sync{justify-content:center;padding:10px 0}
+#sidetip{position:fixed;z-index:200;pointer-events:none;opacity:0;transform:translateX(-4px);transition:opacity .12s,transform .12s;padding:6px 11px;border-radius:10px;font:600 12.5px/1.2 inherit;white-space:nowrap;color:var(--ink);background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+#sidetip.on{opacity:1;transform:none}
+}
+@media (max-width:860px){.sidet,#sidetip{display:none!important}}
 </style>
 <div class="app">
  <aside id="side">
+  <button type="button" class="sidet" id="sideT" aria-label="Collapse or expand the menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
   <div class="brand"><div class="logo" id="logo"></div><b id="shopName">CounterTrack</b></div>
-  <button type="button" class="sbtn" id="sbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search<kbd>Ctrl</kbd><kbd>K</kbd></button><nav class="nav" id="nav"></nav>
-  <div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">Connecting…</span></div>
+  <button type="button" class="sbtn" id="sbtn" data-tip="Search (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="nl">Search</span><kbd>Ctrl</kbd><kbd>K</kbd></button><nav class="nav" id="nav"></nav>
+  <div class="sync" id="syncBox" data-tip="Sync status"><span class="dot" id="syncDot"></span><span id="syncText">Connecting…</span></div>
  </aside>
  <div class="scrim" id="scrim" data-act="closeSide"></div>
  <main>
@@ -1014,7 +1040,7 @@ const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const ROUTES=[['home','Dashboard'],['daybook','Day Book'],['quotes','Quotations'],['dues','Dues'],['parties','Parties'],['accounts','Accounts'],['reports','Reports'],['bin','Bin'],['tools','Settings']];
 const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'home'};
 function shell(){const r=route();
- const bb=accBalances();$('#nav').innerHTML=ROUTES.map(([k,l])=>(k==='home'?'<p>Ledger</p>':k==='parties'?'<p>Books</p>':k==='bin'?'<p>System</p>':'')+`<a href="#${k}" class="${r===k?'on':''}">${svg(k)}${l}${k==='bin'&&binItems().length+binQuotes().length?`<span class="cnt">${binItems().length+binQuotes().length}</span>`:''}</a>`).join('')+'<p>Balances</p>'+accList().map(([id,a])=>`<a href="#accounts" class="acc"><i style="background:${accColor(id)}"></i>${esc(a.name)}<em>${money(bb[id])}</em></a>`).join('');
+ const bb=accBalances();$('#nav').innerHTML=ROUTES.map(([k,l])=>(k==='home'?'<p>Ledger</p>':k==='parties'?'<p>Books</p>':k==='bin'?'<p>System</p>':'')+`<a href="#${k}" class="${r===k?'on':''}" data-tip="${l}">${svg(k)}<span class="nl">${l}</span>${k==='bin'&&binItems().length+binQuotes().length?`<span class="cnt">${binItems().length+binQuotes().length}</span>`:''}</a>`).join('')+'<p>Balances</p>'+accList().map(([id,a])=>`<a href="#accounts" class="acc" data-tip="${esc(a.name)} · ${money(bb[id])}"><i style="background:${accColor(id)}"></i><span class="nl">${esc(a.name)}</span><em>${money(bb[id])}</em></a>`).join('');
  bnavSync(r);
  $('#shopName').textContent=M().shop||'CounterTrack';
  const lg=M().logo,el=$('#logo');
@@ -1579,8 +1605,8 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  const itm=e.type==='sale'&&Array.isArray(e.items),tot=itm?itemTot(e.items):null,xs=e.type==='sale'?xcSum(e.xc):0;
  const spl=Array.isArray(e.splits)&&e.type!=='transfer'&&e.type!=='adjust'&&e.type!=='olddue',splTot=spl?r2(e.splits.reduce((x,y)=>x+(+y.amount||0),0)):0;
  const amt=itm?(tot.a||''):spl&&!T.credit?(splTot||''):(e.amount===''||e.amount==null?'':e.amount);const paid=spl?(splTot||''):(e.paid==null||e.paid===''?(F.edit&&e.paid==null&&e.amount!==''&&e.amount!=null?e.amount:''):e.paid);
- const partyLbl=TYPES[e.type].party?`<label class="fld psw"><span>${e.type==='olddue'?'Name':TYPES[e.type].pk==='customer'?'Customer':'Supplier'}</span><input name="party" autocomplete="off" value="${esc(partyName(e.party)||e.partyName||'')}" placeholder="Type a name"><div class="sugg" id="psug"></div></label>`:'';
- const catHdr=!T.party&&!!T.cat,catLbl=T.cat?`<label class="fld"><span>Category</span><input name="cat" list="clist" value="${esc(catName(e.cat))}" placeholder="Choose or type a new one"><datalist id="clist">${catList(T.cat).map(([,c])=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>`:'';
+ const partyLbl=TYPES[e.type].party?`<label class="fld psw"><input name="party" aria-label="${e.type==='olddue'?'Name':TYPES[e.type].pk==='customer'?'Customer':'Supplier'}" autocomplete="off" value="${esc(partyName(e.party)||e.partyName||'')}" placeholder="${e.type==='olddue'?'Name':TYPES[e.type].pk==='customer'?'Customer name':'Supplier name'}"><div class="sugg" id="psug"></div></label>`:'';
+ const catHdr=!T.party&&!!T.cat,catLbl=T.cat?`<label class="fld"><input name="cat" aria-label="Category" list="clist" value="${esc(catName(e.cat))}" placeholder="Category (choose or type a new one)"><datalist id="clist">${catList(T.cat).map(([,c])=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>`:'';
  const accOpts=sel=>accList().map(([id,a])=>`<option value="${esc(id)}" ${sel===id?'selected':''}>${esc(a.name)}</option>`).join('');
  const _ob=keep&&document.querySelector('#ef .body'),_st=_ob?_ob.scrollTop:0;
  $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><form class="modal" id="ef" autocomplete="off">
@@ -1608,8 +1634,8 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
    :e.type==='olddue'?'':`<div class="g2" id="accWrap">${e.type==='adjust'?'':`<label class="fld"><span>Mode</span><select name="mode">${MODES.map(m=>`<option ${e.mode===m?'selected':''}>${m}</option>`).join('')}</select></label>`}
    <label class="fld"><span>${T.dir==='in'?'Received into':T.dir==='out'?'Paid from':'Account'}</span><select name="acc">${accOpts(e.acc)}</select></label></div>
    ${e.type!=='adjust'?`<div class="split-tog"><button type="button" class="btn sm ghost" data-act="splitOn">Split across accounts or modes</button></div>`:''}`}
-  <div class="g2"><label class="fld"><span>Reference</span><input name="ref" value="${esc(e.ref||'')}" placeholder="Bill or UPI no."></label>
-  <label class="fld"><span>Particulars / note</span><input name="note" value="${esc(e.note||'')}" placeholder="${e.type==='sale'?'e.g. RTX 4060 build':e.type==='expense'?'e.g. December rent':'Details'}"></label></div>
+  <div class="g2"><label class="fld"><input name="ref" aria-label="Reference" value="${esc(e.ref||'')}" placeholder="Reference (bill or UPI no.)"></label>
+  <label class="fld"><input name="note" aria-label="Particulars or note" value="${esc(e.note||'')}" placeholder="${e.type==='sale'?'Particulars / note (e.g. RTX 4060 build)':e.type==='expense'?'Particulars / note (e.g. December rent)':'Particulars / note'}"></label></div>
   <div class="err" id="ferr"></div>
  </div>
  <footer>${F.edit?`<button type="button" class="btn ghost danger icb" data-act="delFromModal" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:''}<button type="button" class="btn" data-act="closeModal">Cancel</button>${F.edit?'':`<button type="button" class="btn" data-act="saveNext">Save &amp; add another</button>`}<button class="btn pri" type="submit">Save</button></footer>
@@ -1648,7 +1674,7 @@ function itemBlock(e){const on=Array.isArray(e.items);
  const head=on?'':`<button type="button" class="btn sm pri" data-act="itemToggle">Itemise</button>`;
  if(!on)return`<div class="itm-h">${head}</div>`;
  const rows=e.items.map((i,n)=>itemRowHtml(i,n)).join('');
- return`<div class="itm"><div class="itm-cols"><span>Item</span><span>Qty</span><span>Cost ₹</span><span>Price ₹</span><span></span></div>${rows}<div class="itm-foot"><div style="display:flex;gap:8px;align-items:center">${head}</div><span class="sub" id="profitHint"></span></div></div>`}
+ return`<div class="itm"><div class="itm-cols"><span></span><span>Qty</span><span>Cost ₹</span><span>Price ₹</span><span></span></div>${rows}<div class="itm-foot"><div style="display:flex;gap:8px;align-items:center">${head}</div><span class="sub" id="profitHint"></span></div></div>`}
 const defCash=()=>(accList().find(([,a])=>a.kind==='cash')||[])[0];
 function formChange(ev){const f=$('#ef');if(ev.target.name==='mode'&&f.acc){if(ev.target.value==='Cash'){const d=defCash();if(d)f.acc.value=d}else{const cur=M().accounts[f.acc.value];if(cur&&cur.kind==='cash'){const m=accList().find(([,a])=>a.kind!=='cash');if(m)f.acc.value=m[0]}}}
  if(ev.target.name==='acc'&&f.mode){const k=M().accounts[ev.target.value]?.kind;if(k==='cash')f.mode.value='Cash';else if(f.mode.value==='Cash')f.mode.value='UPI'}}
@@ -1799,11 +1825,11 @@ function formModal(title,inner,onSave,extraBtn='',saveLabel='Save',danger=false)
  setTimeout(()=>f.querySelector('input')?.focus(),30);}
 function confirmModal(title,msg,label,fn){formModal(title,`<p>${msg}</p>`,()=>{fn()},'',label,true)}
 function partyForm(id){const p=id?M().parties[id]:{name:'',kind:'customer',phone:'',opening:0,note:''};
- formModal(id?'Edit party':'Add party',`<label class="fld"><span>Name</span><input name="name" value="${esc(p.name)}" required></label>
+ formModal(id?'Edit party':'Add party',`<label class="fld"><input name="name" aria-label="Name" value="${esc(p.name)}" placeholder="Name" required></label>
  <div class="g2"><label class="fld"><span>Type</span><select name="kind">${[['customer','Customer'],['supplier','Supplier'],['both','Both (customer & vendor)']].map(([k,l])=>`<option value="${k}" ${p.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>
- <label class="fld"><span>Phone (for WhatsApp reminders)</span><input name="phone" inputmode="tel" value="${esc(p.phone||'')}"></label></div>
+ <label class="fld"><input name="phone" aria-label="Phone" inputmode="tel" value="${esc(p.phone||'')}" placeholder="Phone (for WhatsApp reminders)"></label></div>
  <label class="fld"><span>Opening balance (₹)</span><input name="opening" inputmode="decimal" value="${esc(p.opening||'')}" placeholder="0"></label><p class="hint">Positive = they owe you. Negative = you owe them.</p>
- <label class="fld"><span>Note</span><input name="note" value="${esc(p.note||'')}" placeholder="GSTIN, address, anything useful"></label>`,
+ <label class="fld"><input name="note" aria-label="Note" value="${esc(p.note||'')}" placeholder="Note (GSTIN, address, anything useful)"></label>`,
  f=>{const name=f.name.value.trim();if(!name)return'Enter a name.';const dup=partyList().find(([pid,x])=>pid!==id&&String(x.name).toLowerCase()===name.toLowerCase());if(dup)return'A party with this name already exists.';
   const op=f.opening.value.trim()===''?0:num(f.opening.value);if(!isFinite(op))return'Opening balance must be a number.';
   const pid=id||'p'+uid();writeDoc('meta',{parties:{[pid]:{name,kind:f.kind.value,phone:f.phone.value.trim(),opening:r2(op),note:f.note.value.trim(),deleted:false}}});toast(id?'Party updated':'Party added');},
@@ -1820,7 +1846,7 @@ function partyMerge(from){const p=M().parties[from],others=partyList().filter(([
   writeDoc('meta',{parties:{[to]:{kind,opening:r2((+q.opening||0)+(+p.opening||0)),phone:q.phone||p.phone||''},[from]:{deleted:true,opening:0}}});
   S.ui.party=null;toast('Parties merged');},'','Merge',true)}
 function accForm(id){const used=Object.values(M().accounts||{}).map(x=>(x.color||'').toLowerCase());const a=id?M().accounts[id]:{name:'',kind:'bank',opening:0,color:PAL.find(c=>!used.includes(c))||PAL[0]};const colr=id?accColor(id):a.color;
- formModal(id?'Edit account':'Add account',`<label class="fld"><span>Name</span><input name="name" value="${esc(a.name)}" placeholder="e.g. HDFC current a/c" required></label>
+ formModal(id?'Edit account':'Add account',`<label class="fld"><input name="name" aria-label="Account name" value="${esc(a.name)}" placeholder="Account name (e.g. HDFC current a/c)" required></label>
  <div class="g2"><label class="fld"><span>Kind</span><select name="kind">${[['cash','Cash'],['bank','Bank'],['wallet','UPI wallet']].map(([k,l])=>`<option value="${k}" ${a.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>
  <label class="fld"><span>Opening balance (₹)</span><input name="opening" inputmode="decimal" value="${esc(a.opening||'')}" placeholder="0"></label></div>
  <div class="fld"><span>Account colour</span>${swatches('color',colr,'form')}</div>`,
@@ -2089,14 +2115,14 @@ function drawQuote(keep){if(keep)readQuote();qEnsureBlank();const e=Q.e,def=Stri
  <header><h2>${Q.edit?'Edit quotation':'New quotation'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
   ${Q.edit?'':`<label class="fld"><span>Entry type</span><select aria-label="Entry type" data-act-change="qetype">${ENTRY_TYPES.map(k=>`<option value="${k}">${TYPES[k].label}</option>`).join('')}<option value="quote" selected>Quotation</option></select></label>`}
-  <div class="g2"><label class="fld"><span>Date</span><input type="date" name="date" value="${esc(e.date)}" required></label><label class="fld psw"><span>Customer</span><input name="cust" autocomplete="off" value="${esc(e.cust)}" placeholder="Name or company"><div class="sugg" id="qsug"></div></label></div>
-  <div class="q-g3"><label class="fld"><span>Quotation no.</span><input name="no" value="${esc(e.no)}" required></label><label class="fld"><span>Valid until (optional)</span><input type="date" name="valid" value="${esc(e.valid||'')}"></label><label class="fld"><span>Phone (optional)</span><input name="phone" inputmode="tel" value="${esc(e.phone||'')}"></label></div>
-  <label class="fld"><span>Address (optional)</span><input name="addr" value="${esc(e.addr||'')}" placeholder="Shown under the customer name"></label>
+  <div class="g2"><label class="fld"><span>Date</span><input type="date" name="date" value="${esc(e.date)}" required></label><label class="fld psw"><input name="cust" aria-label="Customer" autocomplete="off" value="${esc(e.cust)}" placeholder="Customer (name or company)"><div class="sugg" id="qsug"></div></label></div>
+  <div class="q-g3"><label class="fld"><span>Quotation no.</span><input name="no" value="${esc(e.no)}" required></label><label class="fld"><span>Valid until (optional)</span><input type="date" name="valid" value="${esc(e.valid||'')}"></label><label class="fld"><input name="phone" aria-label="Phone" inputmode="tel" value="${esc(e.phone||'')}" placeholder="Phone (optional)"></label></div>
+  <label class="fld"><input name="addr" aria-label="Address" value="${esc(e.addr||'')}" placeholder="Address (optional, shown under the customer name)"></label>
   <div class="q-g3"><label class="fld"><span>Prices you type</span><select name="incl"><option value="1" ${e.incl?'selected':''}>Include GST</option><option value="0" ${e.incl?'':'selected'}>Exclude GST (added on top)</option></select></label><label class="fld"><span>GST % (all items)</span><input name="tax" inputmode="decimal" value="${esc(e.tax??'')}" placeholder="0"></label><label class="fld"><span>Status</span><select name="status">${QST.map(([k,l])=>`<option value="${k}" ${e.status===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
-  <div class="itm q-itm"><div class="q-row q-cols"><span>Item</span><span>Qty</span><span>Rate ₹</span><span>GST %</span><span class="r">Amount ₹</span><span></span></div>${rows}<div class="itm-foot"><span></span><span class="sub" id="qTot"></span></div></div>
+  <div class="itm q-itm"><div class="q-row q-cols"><span></span><span>Qty</span><span>Rate ₹</span><span>GST %</span><span class="r">Amount ₹</span><span></span></div>${rows}<div class="itm-foot"><span></span><span class="sub" id="qTot"></span></div></div>
   <p class="hint" style="margin:6px 0 10px">Leave an item’s GST % empty to use the % above. Type a different % only on items taxed differently, for example 28%.</p>
   <div class="xc q-xc"><div class="itm-h xc-chips"><select class="in-f" id="qxPick" aria-label="Add an extra charge"><option value="">+ Add extra charge…</option>${catList('charge').map(([,c])=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')}<option value="__other">Other (type a name)…</option></select><label class="disc-l"><span class="sub">− Discount ₹</span><input class="in-f" name="disc" id="discIn" inputmode="decimal" aria-label="Discount" placeholder="0" value="${esc(e.disc??'')}"></label></div>${xrows}<datalist id="qxl">${catList('charge').map(([,c])=>`<option value="${esc(c.name)}">`).join('')}</datalist></div>
-  <label class="fld"><span>Notes (optional)</span><textarea name="notes" rows="2" placeholder="Shown on the quotation, e.g. delivery time, configuration details">${esc(e.notes||'')}</textarea></label>
+  <label class="fld"><textarea name="notes" aria-label="Notes" rows="2" placeholder="Notes (optional, shown on the quotation, e.g. delivery time, configuration details)">${esc(e.notes||'')}</textarea></label>
   <label class="fld"><span>Terms &amp; conditions</span><textarea name="terms" rows="3">${esc(e.terms||'')}</textarea></label>
   <div class="err" id="qerr"></div>
  </div>
@@ -2145,10 +2171,10 @@ function shopLines(){const i=M().shopInfo||{},out=[];if(i.gst)out.push('GSTIN: '
  for(const l of String(M().qHead||'').split('\n'))if(l.trim())out.push(l.trim());return out}
 function shopForm(){const i=M().shopInfo||{};
  formModal('Shop details',`<p class="sub" style="margin-top:0">Printed at the top of your quotations. Leave out anything you don’t want shown.</p>
- <label class="fld"><span>Address</span><textarea name="addr" rows="3" placeholder="Shop no., street, city, PIN">${esc(i.addr||'')}</textarea></label>
- <div class="g2"><label class="fld"><span>Phone</span><input name="phone" inputmode="tel" value="${esc(i.phone||'')}"></label><label class="fld"><span>E-mail</span><input name="email" value="${esc(i.email||'')}"></label></div>
- <div class="g2"><label class="fld"><span>GSTIN</span><input name="gst" value="${esc(i.gst||'')}" maxlength="20" style="text-transform:uppercase" placeholder="e.g. 14ABCDE1234F1Z5"></label><label class="fld"><span>Website</span><input name="web" value="${esc(i.web||'')}"></label></div>
- <label class="fld"><span>Bank / UPI payment details</span><textarea name="pay" rows="3" placeholder="Account name, number, IFSC, UPI ID…">${esc(i.pay||'')}</textarea></label><p class="hint">Shown at the bottom of quotations so customers know where to pay.</p>`,
+ <label class="fld"><textarea name="addr" aria-label="Address" rows="3" placeholder="Address (shop no., street, city, PIN)">${esc(i.addr||'')}</textarea></label>
+ <div class="g2"><label class="fld"><input name="phone" aria-label="Phone" inputmode="tel" value="${esc(i.phone||'')}" placeholder="Phone"></label><label class="fld"><input name="email" aria-label="E-mail" value="${esc(i.email||'')}" placeholder="E-mail"></label></div>
+ <div class="g2"><label class="fld"><input name="gst" aria-label="GSTIN" value="${esc(i.gst||'')}" maxlength="20" style="text-transform:uppercase" placeholder="GSTIN (e.g. 14ABCDE1234F1Z5)"></label><label class="fld"><input name="web" aria-label="Website" value="${esc(i.web||'')}" placeholder="Website"></label></div>
+ <label class="fld"><textarea name="pay" aria-label="Bank / UPI payment details" rows="3" placeholder="Bank / UPI payment details (account name, number, IFSC, UPI ID…)">${esc(i.pay||'')}</textarea></label><p class="hint">Shown at the bottom of quotations so customers know where to pay.</p>`,
  f=>{const em=f.email.value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em))return'Enter a valid e-mail address.';const o={};for(const [k] of SHOPF)o[k]=(f[k].value||'').trim();o.gst=o.gst.toUpperCase();writeDoc('meta',{shopInfo:o});toast('Shop details saved')})}
 function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const c=quoteCalc(q),hasG=c.byRate.length>0,st=(QST.find(x=>x[0]===q.status)||['',q.status])[1],ex=qExpired(q);
  const g=(l,v)=>`<div><span class="sub">${l}</span><br>${v}</div>`,dash='<span class="muted">—</span>';
@@ -2169,7 +2195,7 @@ function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const
 function quoteSettings(){const m=M();
  formModal('Quotation details',`<div class="g2"><label class="fld"><span>Prices usually typed</span><select name="incl"><option value="1" ${(m.qIncl??true)?'selected':''}>Including GST</option><option value="0" ${(m.qIncl??true)?'':'selected'}>Excluding GST</option></select></label><label class="fld"><span>Default GST %</span><input name="gst" inputmode="decimal" value="${esc(m.qGst??18)}"></label></div>${m.qHead?`<label class="fld"><span>Extra header lines</span><textarea name="head" rows="3">${esc(m.qHead)}</textarea></label>`:''}
  <label class="fld"><span>Quotation number prefix</span><input name="pre" value="${esc(m.qPre||'QT-')}" maxlength="12"></label><p class="hint">The next number is picked automatically, for example ${esc(m.qPre||'QT-')}0001.</p>
- <label class="fld"><span>Default note</span><textarea name="note" rows="3" placeholder="Pre-filled in the Notes box of every new quotation, e.g. delivery time or warranty">${esc(m.qNotes||'')}</textarea></label>
+ <label class="fld"><textarea name="note" aria-label="Default note" rows="3" placeholder="Default note (pre-filled in every new quotation, e.g. delivery time or warranty)">${esc(m.qNotes||'')}</textarea></label>
 <label class="fld"><span>Default terms &amp; conditions</span><textarea name="terms" rows="4">${esc(m.qTerms??QTERMS)}</textarea></label>`,
  f=>{const gg=f.gst.value.trim()===''?18:num(f.gst.value);if(!isFinite(gg)||gg<0||gg>100)return'GST must be a percentage between 0 and 100.';writeDoc('meta',{qGst:gg,qIncl:f.incl.value==='1',qHead:f.head?f.head.value.trim():(m.qHead||''),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim(),qNotes:f.note.value.trim()});toast('Quotation details saved')})}
 async function pdfQuote(q,K={title:'QUOTATION',no:'Quotation no.',to:'QUOTATION FOR',word:'Quotation'}){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=[];let cs=null,y=0;
@@ -2353,5 +2379,12 @@ function resetModal(){formModal('Delete entire data',`<p>This permanently delete
 loadFilters();
 if(window.Platform)Platform.start(boot);else boot();
 </script>
+<script>/*ctSide*/(function(){var K='ct.sideC',H=document.documentElement;try{if(localStorage.getItem(K)==='1')H.classList.add('side-c')}catch(e){}
+var tip=document.createElement('div');tip.id='sidetip';document.body.appendChild(tip);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#sideT');if(!b)return;H.classList.toggle('side-c');tip.classList.remove('on');try{localStorage.setItem(K,H.classList.contains('side-c')?'1':'0')}catch(x){}});
+function hide(){tip.classList.remove('on')}
+document.addEventListener('mouseover',function(e){if(!H.classList.contains('side-c'))return;var a=e.target.closest&&e.target.closest('#side [data-tip]');if(!a){hide();return}var t=a.getAttribute('data-tip');if(a.id==='syncBox'){var s=document.getElementById('syncText');t=s?s.textContent:t}var r=a.getBoundingClientRect();tip.textContent=t;tip.style.left=(r.right+12)+'px';tip.style.top=(r.top+r.height/2-14)+'px';tip.classList.add('on')});
+document.addEventListener('mouseout',function(e){if(!e.relatedTarget||!(e.relatedTarget.closest&&e.relatedTarget.closest('#side [data-tip]')))hide()});
+window.addEventListener('blur',hide)})()</script>
 <script>/*ctTouchActive*/document.addEventListener('touchstart',function(){},{passive:true})</script></body>
 </html>

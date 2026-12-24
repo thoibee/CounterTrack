@@ -1559,7 +1559,7 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
  const yr=t0.slice(0,4);const months=[];for(let i=1;i<=12;i++)months.push(`${yr}-${PAD(i)}-01`);
  const mrows=months.map(m=>{const x=pl(m,monthEnd(m));if(![x.sales,x.gp,x.income,x.expense,x.net].some(Boolean))return'';return`<tr><td>${monthName(m)}</td><td class="n">${mn(x.sales)}</td><td class="n">${mn(x.gp)}</td><td class="n">${mn(x.income)}</td><td class="n out">${mn(x.expense)}</td><td class="n"><b class="${x.net<0?'out':''}">${mn(x.net)}</b></td></tr>`}).join('');
  const margin=r.gpSales?(r.gp/r.gpSales*100).toFixed(1)+'%':'—';
- return`<div class="top"><h1>Reports</h1><button class="btn sm" data-act="profitMenu">Export profit</button></div>
+ return`<div class="top"><h1>Reports</h1><button class="btn" data-act="profitMenu">Export profit</button></div>
  <div class="frow" style="margin-bottom:16px">${dateFilter('rep',true)}</div>
  <div class="cols"><div class="card"><div class="card-h"><h2>Profit &amp; loss · ${fmtDate(u.rFrom)} – ${fmtDate(u.rTo)}</h2><button class="btn sm" data-act="exportReport" data-sec="pnl">Export</button></div>
   <table class="pl"><tbody>

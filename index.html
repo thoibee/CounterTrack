@@ -882,6 +882,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(titlebar-
 @media (max-width:600px){:root:root #view :is(.st,.kpi,.atile){padding:12px 14px!important}:root:root #view .dash .stat{padding:12px 10px!important}:root:root #view .top{margin-bottom:16px!important}}
 /*notip*/#sidetip,#sidetip *,#side .nav a,#side .nav a *{-webkit-user-select:none;user-select:none;caret-color:transparent;cursor:default}#side .nav a{cursor:pointer}
 /*pnlfit2*/:root:root .modal-wrap.pnl .modal:not(#qf){width:min(780px,100vw)}:root:root .modal-wrap.pnl .tw{overflow-x:visible}:root:root .modal-wrap.pnl .tw table{width:100%;table-layout:auto}:root:root .modal-wrap.pnl .tw td.n,:root:root .modal-wrap.pnl .tw th.n{white-space:nowrap}:root:root .modal-wrap.pnl .tw td:first-child{min-width:230px}@media (max-width:600px){:root:root .modal-wrap.pnl .modal:not(#qf){width:100vw}:root:root .modal-wrap.pnl .tw{overflow-x:auto}:root:root .modal-wrap.pnl .tw td:first-child{min-width:130px}}
+/*dbwide*/@media (min-width:1600px){:root:root main:has(.dbk){max-width:none!important;margin-inline:0!important}:root:root .dbk{display:grid;grid-template-columns:minmax(0,1fr) 380px;column-gap:20px;align-items:start}:root:root .dbk>.crumb,:root:root .dbk>.top{grid-column:1/-1}:root:root .dbk>.dbgrid{display:contents}:root:root .dbk .dbmain{grid-column:1;grid-row:3;min-width:0}:root:root .dbk .dbside{grid-column:2;grid-row:3;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:none}:root:root .dbk .dbside::-webkit-scrollbar{display:none}:root:root .dbk .row4{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}:root:root .dbk .row4 .st{padding:12px 14px}:root:root .dbk .row4 .st>b{font-size:19px;margin:2px 0 0}:root:root .dbk .row4 .st small{display:none}:root:root .dbk .tiles{grid-template-columns:1fr;gap:10px}}
+/*dbfit*/@media (min-width:1600px){:root:root main:has(.dbk){padding-bottom:18px}:root:root .dbk .dbmain>.card{display:flex;flex-direction:column;max-height:var(--dbh,none);overflow:hidden}:root:root .dbk .dbmain .frow{flex:none}:root:root .dbk #dbr{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}:root:root .dbk #dbr>.tw{flex:1 1 auto;min-height:0;overflow:auto}:root:root .dbk #dbr>.tw thead th{position:sticky;top:0;z-index:2;background:var(--surface)}:root:root .dbk #dbr>.pager{flex:none}}
 </style>
 
 
@@ -1202,7 +1204,10 @@ function render(){
  if(FLASH.size){const ids=[...FLASH];FLASH.clear();let first=null;ids.forEach(id=>{document.querySelectorAll(`#view [data-act=detail][data-id="${CSS.escape?id.replace(/"/g,''):id}"]`).forEach(el=>{el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');first=first||el})});if(first){const rc=first.getBoundingClientRect();if(rc.top<70||rc.bottom>innerHeight-110)first.scrollIntoView({block:'center',behavior:'smooth'})}}
  if(window.CU&&(r==='home'||r==='dues')){window.CU=false;if(!window.CUD){window.CUD=true;countUp($('#view'))}}
  {const fb=document.querySelector('.fab'),qp=r==='quotes';if(fb){fb.dataset.act=qp?'qnew':'new';fb.setAttribute('aria-label',qp?'New quotation':'New entry');fb.textContent=qp?'New quotation':'New entry'}}
+ fitDb();
  if(fk){const el=document.querySelector(`[data-f="${fk}"]`);if(el){el.focus();try{el.setSelectionRange(sel,sel)}catch(e){}}}}
+function fitDb(){const d=document.querySelector('.dbk .dbmain');if(!d)return;const top=d.getBoundingClientRect().top+window.scrollY;d.closest('.dbk').style.setProperty('--dbh',Math.max(320,window.innerHeight-top-18)+'px')}
+window.addEventListener('resize',()=>{try{fitDb()}catch(e){}});
 const FD={rows:[],i:0};
 function findResults(q){q=q.trim().toLowerCase();const hit=a=>a.join(' ').toLowerCase().includes(q),out=[];
  const add=(g,title,sub,amt,go)=>out.push({g,title,sub,amt,go});
@@ -1438,8 +1443,7 @@ function vDaybook(){syncRange('book');const u=S.ui;const sm=accSummary(u.from,u.
  const st=(l,v,sub,cls='')=>`<div class="card st"><span>${l}</span><b class="num ${cls}">${money(v)}</b><small>${sub}</small></div>`;
  const single=u.from===u.to,when=single?fmtDate(u.from):fmtDate(u.from)+' – '+fmtDate(u.to);
  return`<div class="dbk"><div class="crumb">${svg('daybook')}Day Book</div><div class="top"><h1>${u.bPre==='month'?new Date(u.to+'T00:00:00').toLocaleDateString('en-IN',{month:'long'})+` <em>${u.to.slice(0,4)}</em>`:when}</h1><button class="btn" data-act="rptSend">Send</button><button class="btn" data-act="export">Export</button><button class="btn pri newbtn" data-act="new" data-type="sale">New entry</button></div>
- <div class="row4">${st('Money in',sm.ti,when,'in')}${st('Money out',sm.to,when,'out')}${st('Gross profit',tot.tp,when)}${st('Closing balance',ct,'Opened at '+money(ot))}</div>
- <div class="dbgrid"><div class="dbside"><div class="tiles">${tiles}</div></div>
+ <div class="dbgrid"><div class="dbside"><div class="row4">${st('Money in',sm.ti,when,'in')}${st('Money out',sm.to,when,'out')}${st('Gross profit',tot.tp,when)}${st('Closing balance',ct,'Opened at '+money(ot))}</div><div class="tiles">${tiles}</div></div>
  <div class="dbmain"><div class="card">
  <div class="frow"><div class="qline"><span class="qn" id="dbs">${dbSummary()}</span><input class="in-f grow" data-f="q" placeholder="Search entries…" value="${esc(u.q)}"></div><div class="fscroll">${dateFilter('book')}
   <select class="in-f" data-f="type"><option value="">All types</option>${[...ENTRY_TYPES,'adjust'].map(k=>`<option value="${k}" ${u.type===k?'selected':''}>${TYPES[k].label}</option>`).join('')}</select>

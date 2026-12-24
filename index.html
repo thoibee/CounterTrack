@@ -172,6 +172,7 @@ html.side-c .app{grid-template-columns:78px minmax(0,1fr)}
 :root[data-surface=solid]:root aside#side{background:var(--surface)}
 #side .nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}#side .nav::-webkit-scrollbar{display:none}
 #side .nav a.on::before{display:none}
+:root:root #side .nav a{border-radius:99px}
 #side .nl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .18s}
 #side .brand b,#side .nav p,#side .sync span:not(.dot){transition:opacity .18s}
 .sidet{position:absolute;top:22px;right:-12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;z-index:3;color:#222;background:#fff;border:1px solid rgba(0,0,0,.12);box-shadow:0 4px 12px -2px rgba(0,0,0,.35)}
@@ -189,7 +190,7 @@ html.side-c:root:root[data-theme] #side .sbtn.pressed,html.side-c:root:root[data
 html.side-c #side .nav a.acc{height:30px;border-radius:50%}
 html.side-c #side .nav p{font-size:0;height:1px;margin:10px 10px;background:var(--line);padding:0}
 html.side-c #side .sync{justify-content:center;padding:10px 0}
-@media (hover:hover){#side .nav a svg,#side .sbtn svg{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}#side .nav a:hover svg,#side .sbtn:hover svg{transform:scale(1.22)}}
+@media (hover:hover){#side .nav a svg,#side .sbtn svg{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}#side .nav a:hover svg,#side .sbtn:hover svg{transform:scale(1.22)}#side .nl{transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .18s}#side .nav a:not(.on):hover .nl{transform:translateX(5px)}}
 #sidetip{position:fixed;z-index:200;pointer-events:none;opacity:0;transform:translateX(-4px);transition:opacity .12s,transform .12s;padding:6px 11px;border-radius:10px;font:600 12.5px/1.2 inherit;white-space:nowrap;color:var(--ink);background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
 #sidetip.on{opacity:1;transform:none}
 }
@@ -1237,7 +1238,7 @@ function dueLabel(b,kind){if(b>0.004)return kind==='supplier'?'Advance paid':'To
 const drcr=b=>Math.abs(b)<0.005?money(0):money(Math.abs(b))+(b>0?' Dr':' Cr');
 function waLink(pid,amount){const p=M().parties[pid];const ph=String(p?.phone||'').replace(/\D/g,'');if(ph.length<10)return'';
  const full=ph.length===10?'91'+ph:ph;const msg=`Dear ${p.name}, a balance of ${money(amount)} is pending with ${M().shop||'us'}. Kindly arrange the payment at the earliest. Thank you.`;
- return`<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${full}?text=${encodeURIComponent(msg)}">WhatsApp reminder</a>`;}
+ return`<a class="btn sm" href="whatsapp://send?phone=${full}&text=${encodeURIComponent(msg)}">WhatsApp reminder</a>`;}
 
 /* ---------- Dashboard ---------- */
 function dashSeries(from,to){const out=[];const n=Math.round((new Date(to)-new Date(from))/864e5)+1;
@@ -1344,7 +1345,7 @@ function reportModal(){const d0=S.ui.from===S.ui.to?S.ui.from:today(),on=rpOn();
 function rpCopy(){const t=$('#rpT').value;const done=()=>toast('Report copied');
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{$('#rpT').select();try{document.execCommand('copy')&&done()}catch(e){}});else{$('#rpT').select();try{document.execCommand('copy');done()}catch(e){toast('Select the text and copy it')}}}
 function rpSend(){const t=$('#rpT').value;let n=$('#rpP').value.replace(/\D/g,'');if(n!==(M().bossPhone||''))writeDoc('meta',{bossPhone:n});if(n.length===10)n='91'+n;
- window.open('https://wa.me/'+(n.length>=10?n:'')+'?text='+encodeURIComponent(t),'_blank','noopener')}
+ location.href='whatsapp://send?'+(n.length>=10?'phone='+n+'&':'')+'text='+encodeURIComponent(t)}
 function vDaybook(){syncRange('book');const u=S.ui;const sm=accSummary(u.from,u.to);
  const ot=sm.rows.reduce((a,r)=>a+r.open,0),ct=sm.rows.reduce((a,r)=>a+r.close,0);
  const tot=dbTotals(dbRows());
@@ -2361,7 +2362,7 @@ function restoreFlow(j){
  const nq=ids.filter(k=>k.startsWith('qt-')).reduce((s,k)=>s+Object.keys(j.docs[k].q||{}).length,0),n=ids.filter(k=>k!=='meta'&&!k.startsWith('qt-')).reduce((s,k)=>s+Object.keys(j.docs[k].txns||{}).length,0);
  formModal('Restore Data',`<p>This backup from <b>${esc(String(j.exported||'').slice(0,10))}</b> has <b>${n}</b> entries plus accounts, parties, categories and settings${nq?` and <b>${nq}</b> quotation(s)`:''}.</p>
   <label class="fld" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="replace" checked style="width:auto;margin-top:4px"><span style="margin:0;color:var(--ink)"><b>Replace all current data with this backup</b><br><span class="sub">Recommended. Anything not in the backup is removed. Untick to merge instead: entries with the same ID are replaced and nothing else is erased.</span></span></label>`,
-  f=>{const rp=f.replace.checked;(async()=>{try{toast('Restoring…');if(rp)await wipeAll(false);for(const k of ids)writeDoc(k,j.docs[k]);if(!S.docs.meta)writeDoc('meta',clone(DEFAULT_META));derive();location.hash='home';render();toast('Data restored')}catch(e){toast('Couldn’t restore. Please try again.')}})()},'','Restore',false);}
+  f=>{const rp=f.replace.checked;(async()=>{try{toast('Restoring…');if(rp)await wipeAll(false);const seeded=rp?Object.keys((S.docs.meta&&S.docs.meta.cats)||{}):[];for(const k of ids)writeDoc(k,j.docs[k]);if(rp&&j.docs.meta){const bc=j.docs.meta.cats||{},pt={};for(const id of seeded)if(!(id in bc))pt[id]={deleted:true};if(Object.keys(pt).length)writeDoc('meta',{cats:pt})}if(!S.docs.meta)writeDoc('meta',clone(DEFAULT_META));derive();location.hash='home';render();toast('Data restored')}catch(e){toast('Couldn’t restore. Please try again.')}})()},'','Restore',false);}
 async function wipeAll(reseed){
  if(S.mode==='cloud'){S.pending++;status();
   try{await Promise.all(Object.values(S.q).map(q=>q.catch(()=>{})));for(const id of Object.keys(S.docs)){await S.col.doc(id).delete();S.exists[id]=false}}

@@ -823,6 +823,37 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(titlebar-
 [data-theme=light]:not([data-surface=solid]) .nav a.on{background:#fff;border:1px solid rgba(255,255,255,.95);box-shadow:0 2px 10px rgba(31,38,135,.18),0 1px 2px rgba(0,0,0,.08)}
 [data-theme=dark]:not([data-surface=solid]) .nav a:not(.on):hover{background:rgba(255,255,255,.075);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 [data-theme=light]:not([data-surface=solid]) .nav a:not(.on):hover{background:rgba(255,255,255,.6);box-shadow:0 1px 6px rgba(31,38,135,.08)}
+/*dashq*/
+:root:root .dash.bold .hero-bal{display:flex;align-items:center;justify-content:space-between;gap:36px;padding:24px 36px;min-height:0}
+:root:root .dash.bold .hero-bal .hb-l{flex:none}
+:root:root .dash.bold .hero-bal .hb-l>b{display:block;font-size:64px;font-weight:600;letter-spacing:-.035em;line-height:1;margin:10px 0 0}
+:root:root .dash.bold .hero-bal ul{flex:0 1 340px;min-width:240px;margin:0;padding:0 0 0 36px;border-left:1px solid var(--line)}
+:root:root .dash.bold .hero-bal li{min-width:0;max-width:none;font-size:14px;padding:7px 0}
+:root:root .dash.bold .stat::before{display:none}
+:root:root .dash.bold .stat{padding:20px 22px 16px}
+.spk{display:block;width:100%;height:34px;margin-top:14px;overflow:visible}
+.spk polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85}
+.stat:nth-child(1) .spk polyline{stroke:var(--in)}.stat:nth-child(2) .spk polyline{stroke:var(--out)}
+:root:root .dash.bold .hero-bal .stack{margin-left:auto}
+@media (max-width:860px){:root:root .dash.bold .hero-bal .stack{display:none}:root:root .dash.bold .hero-bal{flex-direction:column;align-items:stretch;gap:18px;padding:22px 20px}:root:root .dash.bold .hero-bal .hb-l>b{font-size:42px}:root:root .dash.bold .hero-bal ul{flex:none;padding:14px 0 0;border-left:0;border-top:1px solid var(--line);min-width:0}}
+@media (max-width:600px){:root:root .dash.bold .stat{padding:10px}.spk{height:22px;margin-top:8px}}
+/*herob*/
+:root:root .dash.bold .hero-bal{gap:40px;padding:28px 40px 28px 40px}
+:root:root .dash.bold .hero-bal .hb-l>b{font-size:60px;margin:8px 0 10px}
+.hero-bal .hb-l small{display:block;font-size:13px;color:var(--muted)}
+:root:root .dash.bold .hero-bal ul{flex:1 1 280px;max-width:360px;min-width:220px;padding:0 0 0 40px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+:root:root .dash.bold .hero-bal li{padding:12px 0;font-size:14px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+:root:root .dash.bold .hero-bal li:first-child{border-top:0}
+:root:root .dash.bold .hero-bal li b{font-size:15px;font-weight:600}
+:root:root .dash.bold .hero-bal .stack{transform:translateY(16px) scale(.88);transform-origin:center right;margin:-22px -8px -22px auto}
+@media (max-width:860px){:root:root .dash.bold .hero-bal ul{max-width:none;align-self:auto;padding-top:6px}:root:root .dash.bold .hero-bal li{padding:10px 0}}
+/*herob2*/
+:root:root .dash.bold .hero-bal{align-items:center;justify-content:space-between;padding:24px 40px 12px}
+:root:root .dash.bold .hero-bal .hb-l{flex:none;min-width:0}
+:root:root .dash.bold .hero-bal .hb-l>b{font-size:60px;margin:8px 0 33px}
+:root:root .dash.bold .hero-bal ul{flex:none;width:100%;max-width:none;min-width:0;margin:0;padding:0;border:0;align-self:auto;display:block}
+:root:root .dash.bold .hero-bal li{padding:3px 0;border-top:0}
+@media (max-width:860px){:root:root .dash.bold .hero-bal .hb-l{flex:1 1 auto}:root:root .dash.bold .hero-bal{align-items:stretch;padding:22px 20px 12px;gap:0}:root:root .dash.bold .hero-bal .hb-l>b{font-size:42px;margin-bottom:12px}:root:root .dash.bold .hero-bal ul{max-width:none;padding:0}}
 </style>
 
 
@@ -1287,15 +1318,17 @@ const exp=r.cogs+r.expense;
  const bal=accBalances(addDays(u.dTo,1)),accs=accList(true).filter(([id,a])=>!a.archived||Math.abs(accBalances(addDays(u.dTo,1))[id])>0.004),total=accList(true).reduce((x,[id])=>x+bal[id],0);
  let pv=null;if(u.dPre==='month'){const e=addDays(u.dFrom,-1),f=monthStart(e),d=f.slice(0,8)+u.dTo.slice(8);const x=pl(f,d<e?d:e);pv={inc:x.sales+x.income,exp:x.cogs+x.expense,gp:x.gp}}
  const ch=(now,old)=>old>0?`<small>${now>=old?'+':'−'}${Math.abs(Math.round((now-old)/old*100))}% vs same days last month</small>`:`<small>${rangeText(u.dFrom,u.dTo)}</small>`;
- const stat=(l,v,n,o,cls='')=>`<div class="card stat"><span>${l}</span><b class="num ${cls}">${money(v)}</b>${ch(n,pv?o:0)}</div>`;
+ const sp=(()=>{const a=new Date(u.dFrom+'T00:00:00'),z=new Date(u.dTo+'T00:00:00'),n=Math.max(1,Math.round((z-a)/864e5)+1),k=Math.min(n,30),o={i:[],e:[],g:[]};for(let j=0;j<k;j++){const f=addDays(u.dFrom,Math.floor(j*n/k)),t=addDays(u.dFrom,Math.floor((j+1)*n/k)-1),x=pl(f,t);o.i.push(x.sales+x.income);o.e.push(x.cogs+x.expense);o.g.push(x.gp)}return o})();
+ const line=a=>{if(a.length<2)return'';const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1;return`<svg class="spk" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${a.map((v,i)=>(i/(a.length-1)*120).toFixed(1)+','+(30-(v-mn)/r*28).toFixed(1)).join(' ')}"/></svg>`};
+ const stat=(l,v,n,o,cls='',tr=[])=>`<div class="card stat"><span>${l}</span><b class="num ${cls}">${money(v)}</b>${ch(n,pv?o:0)}${line(tr)}</div>`;
  const B=duesBuckets(),od=B.receive.filter(x=>x.due&&x.due<t0),sum=a=>a.reduce((x,y)=>x+y.v,0);
  const title=u.dPre==='month'?new Date(u.dTo+'T00:00:00').toLocaleDateString('en-IN',{month:'long'})+` <em>${u.dTo.slice(0,4)}</em>`:rangeText(u.dFrom,u.dTo);
  const stack=accs.slice(0,3).map(([id,a],i)=>`<div class="bcard ${a.kind==='cash'?'cash':''}" style="--c:${accColor(id)};--i:${i}"><i></i><span>${esc(a.name)}</span></div>`).join('');
  const bank=accList().find(([,a])=>a.kind==='bank');
  return`<div class="dash bold"><div class="crumb">${svg('home')}Overview</div><div class="top"><h1>${title}</h1><div class="frow">${dateFilter('dash')}</div><button class="btn pri newbtn" data-act="new">New entry</button></div>
- <div class="hero-row"><div class="card hero-bal"><div><span>Total balance</span><b class="num ${total<0?'out':''}">${money(total)}</b>
+ <div class="hero-row"><div class="card hero-bal"><div class="hb-l"><span>Total balance</span><b class="num ${total<0?'out':''}">${money(total)}</b>
    <ul>${accs.map(([id,a])=>`<li style="--c:${accColor(id)}"><i></i>${esc(a.name)}<b class="num">${money(bal[id])}</b></li>`).join('')}</ul></div><div class="stack" aria-hidden="true">${stack}</div></div>
-  <div class="stats">${stat('Income',inc,inc,pv?.inc)}${stat('Expenses',exp,exp,pv?.exp)}${stat('Gross profit',r.gp,r.gp,pv?.gp,r.gp<0?'out':'')}</div></div>
+  <div class="stats">${stat('Income',inc,inc,pv?.inc,'',sp.i)}${stat('Expenses',exp,exp,pv?.exp,'',sp.e)}${stat('Gross profit',r.gp,r.gp,pv?.gp,r.gp<0?'out':'',sp.g)}</div></div>
  ${chartsSection(u.dFrom,u.dTo)}</div>`;}
 
 /* ---------- Day book ---------- */

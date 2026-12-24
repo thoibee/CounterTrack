@@ -863,6 +863,16 @@ main:has(.dbk){max-width:1500px!important}
 .dbk .dbside .tiles{grid-template-columns:1fr;gap:10px;margin:0}
 .dbk .dbside .atile{padding:12px 16px}.dbk .dbside .atile>b{font-size:20px;margin:2px 0 8px}
 }
+/*tgap*/
+:root:root .dash.bold .hero-row,:root:root .dash.bold .stats,:root:root .dash .chgrid,:root:root .dash .dtiles,:root:root .row4,:root:root .tiles,:root:root .kpis,:root:root .row3,:root:root .dbk .dbgrid,:root:root .dbk .dbside,:root:root #view .kpis{gap:10px!important}
+:root:root .dash.bold .hero-row,:root:root .dash .chgrid,:root:root .dash .dtiles,:root:root .row4,:root:root .tiles,:root:root .kpis,:root:root .row3,:root:root #view .kpis{margin-bottom:10px!important}
+@media (max-width:600px){:root:root .dash.bold .hero-row,:root:root .dash.bold .stats,:root:root .dash .chgrid,:root:root .dash .dtiles,:root:root .row4,:root:root .tiles,:root:root .kpis,:root:root .row3,:root:root #view .kpis{gap:8px!important}:root:root .dash.bold .hero-row,:root:root .dash .chgrid,:root:root .dash .dtiles,:root:root .row4,:root:root .tiles,:root:root .kpis,:root:root .row3,:root:root #view .kpis{margin-bottom:8px!important}}
+:root:root .grid-acc,:root:root .cols{gap:10px!important}:root:root .cols{margin-bottom:10px!important}
+@media (max-width:600px){:root:root .grid-acc,:root:root .cols{gap:8px!important}:root:root .cols{margin-bottom:8px!important}}
+:root:root .hglass{margin-bottom:10px!important}@media (max-width:600px){:root:root .hglass{margin-bottom:8px!important}}
+/*padc*/
+@media (min-width:601px){:root:root #view :is(.st,.kpi,.atile,.stat){padding:18px 20px!important}:root:root #view .top{margin-bottom:20px!important}}
+@media (max-width:600px){:root:root #view :is(.st,.kpi,.atile){padding:12px 14px!important}:root:root #view .dash .stat{padding:12px 10px!important}:root:root #view .top{margin-bottom:16px!important}}
 </style>
 
 
@@ -1475,9 +1485,9 @@ function vAccounts(){const bal=accBalances();const arch=accList(true).filter(([,
  ${arch.length?`<h3 style="margin:22px 0 10px;font-size:14px" class="muted">Archived</h3><div class="grid-acc">${arch.map(card).join('')}</div>`:''}`;}
 
 /* ---------- Reports ---------- */
-const CH_SZ={flow:'half',rev:'half',gp:'third',exp:'third',bal:'third',age:'full'},CH_SZL=[['full','Full'],['half','Half'],['third','Third'],['quarter','Quarter']];
+const CH_SZ={flow:'half',rev:'half',gp:'third',exp:'third',bal:'third',age:'full',top:'half'},CH_SZL=[['full','Full'],['half','Half'],['third','Third'],['quarter','Quarter']];
 const chSz=id=>{let v=chartPrefs().size[id]||CH_SZ[id]||'half';if(v==='square')v='quarter';return CH_SZL.some(x=>x[0]===v)?v:'half'};
-const CH_DEF={flow:'Money in and out',rev:'Revenue vs expenses · 12 months',gp:'Gross profit trend · 12 months',exp:'Expense breakdown',bal:'Account balances',age:'Dues ageing · to receive'};
+const CH_DEF={flow:'Money in and out',rev:'Revenue vs expenses',gp:'Gross profit trend',exp:'Expense breakdown',bal:'Account balances',age:'Dues ageing',top:'Top earners'};
 const CHPAL=['#2f7d6d','#d9822b','#4a6fd6','#c0475e','#7a5bd0','#2aa3b8','#8a8f3a','#b07d5a','#5d6b7a','#d46aa0'];
 function chartPrefs(){if(!S.charts){let o=null;try{o=JSON.parse(localStorage.getItem('pcledger.charts')||'null')}catch(e){}
  const c=Object.assign({order:[],size:{},hidden:[]},isObj(o)?o:{}),ord=Array.isArray(c.order)?c.order:[];
@@ -1510,6 +1520,13 @@ function agePanel(){const t0=today(),R=duesBuckets().receive,days=d=>Math.round(
  const B=[{n:'No due date',c:'var(--muted)',f:x=>!x.due},{n:'Not yet due',c:'var(--in)',f:x=>x.due&&x.due>=t0},{n:'1–7 days late',c:'var(--warn)',f:x=>x.due&&x.due<t0&&days(x.due)<=7},{n:'8–30 days late',c:'#d9822b',f:x=>x.due&&x.due<t0&&days(x.due)>7&&days(x.due)<=30},{n:'Over 30 days late',c:'var(--out)',f:x=>x.due&&x.due<t0&&days(x.due)>30}].map(b=>{const L=R.filter(b.f);return{...b,L,v:r2(L.reduce((a,x)=>a+x.v,0))}});
  const tot=r2(B.reduce((a,b)=>a+b.v,0)),mx=Math.max(1,...B.map(b=>b.v));if(!tot)return'<div class="empty">Nobody owes you anything right now.</div>';
  return`<div class="agel">${B.map(b=>`<div class="ager"><span class="agen">${b.n}</span><span class="agebar"><i style="width:${(b.v/mx*100).toFixed(1)}%;background:${b.c}"></i></span><b class="num">${money(b.v)}</b><span class="sub agec">${b.L.length?b.L.length+' customer'+(b.L.length===1?'':'s'):'—'}</span></div>`).join('')}<div class="sub" style="margin-top:8px">Total to receive <b class="num">${money(tot)}</b> · <a href="#dues">Open Dues →</a></div></div>`}
+function topPanel(from,to){const m={};
+ for(const t of live()){if(t.type!=='sale'||t.date<from||t.date>to||!Array.isArray(t.items))continue;
+  for(const i of t.items){const q=+i.qty||0,c=+i.cost,pr=+i.price;if(!q||!(c>0)||!(pr>=0)||!i.name)continue;const k=String(i.name).trim().toUpperCase(),o=m[k]||(m[k]={n:k,p:0,q:0});o.p+=q*(pr-c);o.q+=q}}
+ const L=Object.values(m).filter(x=>x.p>0).sort((a,b)=>b.p-a.p).slice(0,6);
+ if(!L.length)return'<div class="empty">No sales with item costs in this period yet.</div>';
+ const mx=Math.max(1,...L.map(x=>x.p));
+ return`<div class="agel">${L.map(x=>`<div class="ager"><span class="agen" title="${esc(x.n)}">${esc(x.n.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()))}</span><span class="agebar"><i style="width:${(x.p/mx*100).toFixed(1)}%;background:var(--in)"></i></span><b class="num">${money(r2(x.p))}</b><span class="sub agec">${x.q} sold</span></div>`).join('')}</div>`}
 function chartsSection(from,to){const c=chartPrefs(),early=new Set(live().map(t=>t.date.slice(0,7))).size<3,vis=c.order.filter(k=>!c.hidden.includes(k)&&!(early&&(k==='rev'||k==='gp')));
  const ms=[];let m=monthStart(today());for(let i=0;i<12;i++){ms.unshift(m);m=monthStart(addDays(m,-1))}
  const P=ms.map(x=>pl(x,monthEnd(x)));const labs=ms.map(x=>new Date(x+'T00:00:00').toLocaleDateString('en-IN',{month:'short'}));
@@ -1520,6 +1537,7 @@ function chartsSection(from,to){const c=chartPrefs(),early=new Set(live().map(t=
   gp:()=>lineChart(labs,P.map(x=>x.gp)),
   exp:()=>donut(cats.map(([k,v],i)=>({name:catName(k)||'Uncategorised',val:v,color:CHPAL[i%CHPAL.length]}))),
   age:agePanel,
+  top:()=>topPanel(from,to),
   bal:()=>donut(accList(true).map(([id,a])=>({name:a.name,val:Math.max(0,AB[id]||0),color:accColor(id)})).filter(x=>x.val>0))};
  const hidden=c.hidden.length?`<div class="card" style="padding:10px 14px;margin-bottom:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub">Hidden charts:</span>${c.hidden.map(id=>`<button class="chip" data-act="chShow" data-id="${id}">+ ${CH_DEF[id]}</button>`).join('')}</div>`:'';
  return`<div class="chgrid">${vis.map(id=>chartCard(id,bodies[id]())).join('')||'<div class="empty">All charts are hidden.</div>'}</div>${hidden}`}

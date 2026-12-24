@@ -177,8 +177,6 @@ html.side-c .app{grid-template-columns:78px minmax(0,1fr)}
 :root:root[data-theme=dark]:not([data-surface=solid]) #side .nav a.on{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4)}
 :root:root[data-theme=light]:not([data-surface=solid]) #side{background:linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.1)),color-mix(in srgb,var(--surface) 18%,transparent);border-color:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(30px) saturate(1.8)!important;backdrop-filter:blur(30px) saturate(1.8)!important;box-shadow:0 24px 60px -24px rgba(31,38,135,.28),inset 0 1px 0 rgba(255,255,255,.8)}
 :root:root[data-theme=dark]:not([data-surface=solid]) #side{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02)),rgba(255,255,255,.02);border-color:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(30px) saturate(1.6)!important;backdrop-filter:blur(30px) saturate(1.6)!important}
-:root:root:not([data-surface=solid]) .hglass{background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.2)),color-mix(in srgb,var(--surface) 25%,transparent);border:1px solid rgba(255,255,255,.65);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 10px 30px -14px rgba(31,38,135,.22),inset 0 1px 0 rgba(255,255,255,.8)}
-:root:root[data-theme=dark]:not([data-surface=solid]) .hglass{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)),rgba(255,255,255,.02);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px -14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
 /*navsh*/html:not(.side-c):root:root #side .nav{margin:-6px -10px;padding:6px 10px}
 /*sbar*/html:not(.side-c):root:root #side .sbtn{border-radius:99px;border:0;background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:none;padding:9px 14px}html:not(.side-c):root:root #side .sbtn:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}html:not(.side-c):root:root #side .sbtn kbd{display:none}
 /*air*/:root:root main{padding:24px 32px 116px}:root:root .top{margin-bottom:22px}:root:root .dash .chgrid,:root:root .dash .dtiles{gap:14px!important;margin-bottom:14px}:root:root .dash .card-h{padding:16px 20px 8px}:root:root .dash .kpi{padding:16px 20px}
@@ -205,6 +203,9 @@ html.side-c #side .sync{justify-content:center;padding:10px 0}
 #sidetip.on{opacity:1;transform:none}
 }
 @media (max-width:860px){.sidet,#sidetip{display:none!important}}
+/*bpress*/:root:root .bnav .bt:not(.bnew){transition:transform .14s ease-out,background-color .14s ease-out;border-radius:20px}:root:root .bnav .bt:not(.bnew):active{transform:scale(.88);background:color-mix(in srgb,var(--ink) 10%,transparent)}:root:root .bnav .bt:not(.bnew):active svg{transform:scale(.92)}
+:root:root:not([data-surface=solid]) .hglass{background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.2)),color-mix(in srgb,var(--surface) 25%,transparent);border:1px solid rgba(255,255,255,.65);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 10px 30px -14px rgba(31,38,135,.22),inset 0 1px 0 rgba(255,255,255,.8)}
+:root:root[data-theme=dark]:not([data-surface=solid]) .hglass{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)),rgba(255,255,255,.02);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px -14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
 </style>
 <div class="app">
  <aside id="side">

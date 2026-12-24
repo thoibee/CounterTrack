@@ -1320,7 +1320,7 @@ function dueLabel(b,kind){if(b>0.004)return kind==='supplier'?'Advance paid':'To
 const drcr=b=>Math.abs(b)<0.005?money(0):money(Math.abs(b))+(b>0?' Dr':' Cr');
 function waLink(pid,amount){const p=M().parties[pid];const ph=String(p?.phone||'').replace(/\D/g,'');if(ph.length<10)return'';
  const full=ph.length===10?'91'+ph:ph;const msg=`Dear ${p.name}, a balance of ${money(amount)} is pending with ${M().shop||'us'}. Kindly arrange the payment at the earliest. Thank you.`;
- return`<a class="btn sm" href="whatsapp://send?phone=${full}&text=${encodeURIComponent(msg)}">WhatsApp reminder</a>`;}
+ return`<a class="btn sm" data-act="wa" href="whatsapp://send?phone=${full}&text=${encodeURIComponent(msg)}">WhatsApp reminder</a>`;}
 
 /* ---------- Dashboard ---------- */
 function dashSeries(from,to){const out=[];const n=Math.round((new Date(to)-new Date(from))/864e5)+1;
@@ -1477,7 +1477,7 @@ ${lines}</tbody>
 /* ---------- Dues ---------- */
 function vDues(){const t0=today(),B=duesBuckets();const sum=a=>a.reduce((x,y)=>x+y.v,0);const od=B.receive.filter(x=>x.due&&x.due<t0);
  const list=(arr,kind)=>arr.length?arr.map(d=>{const late=d.due&&d.due<t0,days=late?Math.round((new Date(t0)-new Date(d.due))/864e5):0,adv=kind==='advpaid'||kind==='advheld';
-  return`<div class="list-row"><div class="grow"><a href="#parties" data-act="openParty" data-id="${esc(d.id)}" style="color:inherit;text-decoration:none"><b>${esc(partyName(d.id))}</b></a>
+  return`<div class="list-row" data-act="openParty" data-id="${esc(d.id)}" style="cursor:pointer"><div class="grow"><b>${esc(partyName(d.id))}</b>
   <div class="sub">${adv?(kind==='advpaid'?'Paid ahead · will offset your next bill from them':'Deposit held · will offset their next bill'):d.due?(late?`<span class="badge-od">${days} day${days===1?'':'s'} overdue</span> · was due ${fmtDate(d.due)}`:'Due '+fmtDate(d.due)):'No due date · open since '+fmtDate(d.since)}</div></div>
   ${kind==='receive'?waLink(d.id,d.v):''}${adv?'':`<button class="btn sm" data-act="new" data-type="${kind==='receive'?'receipt':'payment'}" data-party="${esc(d.id)}" data-amount="${d.v}">${kind==='receive'?'Receive':'Pay'}</button>`}
   <b class="num ${stCls(kind)}" style="min-width:96px;text-align:right">${mn(d.v)}</b></div>`}).join(''):`<div class="empty">Nothing here.</div>`;
@@ -1715,12 +1715,12 @@ function drawEntry(keep){const e=F.e,T=TYPES[e.type];
  <div class="body">
   ${F.dup?`<p class="hint" style="color:var(--out,#e5484d);font-weight:600">${esc(F.dup)}</p>`:''}
   ${e.type==='adjust'?`<p class="sub">Balance adjustment on ${esc(accName(e.acc))}. Use a minus sign to reduce the balance.</p>`:`<label class="fld"><span>Entry type</span><select aria-label="Entry type" data-act-change="etype">${ENTRY_TYPES.map(k=>`<option value="${k}" ${e.type===k?'selected':''}>${TYPES[k].label}</option>`).join('')}${F.edit?'':'<option value="quote">Quotation</option>'}</select></label>`}
-  <div class="g2"><label class="fld"><span>${e.type==='receipt'||e.type==='payment'||e.type==='advance'?'Payment date':e.type==='olddue'?'Date (optional, leave empty if not known)':'Date'}</span><input type="date" name="date" value="${esc(e.date)}" ${e.type==='olddue'?'':'required'}></label>
+  <div class="g2"><label class="fld"><span>${e.type==='receipt'||e.type==='payment'||e.type==='advance'?'Payment date':'Date'}</span><input type="date" name="date" value="${esc(e.date)}" ${e.type==='olddue'?'':'required'}></label>
   ${T.party?partyLbl:catHdr?catLbl:`<label class="fld"><span>Amount (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(amt)}" placeholder="0" autofocus></label>`}</div>
   ${spl&&!T.credit?`<input type="hidden" name="amount" value="${esc(amt)}">`:''}
   ${e.type==='sale'?itemBlock(e)+xcBlock(e):''}
   ${T.party?`<p class="hint" id="partyHint"></p>`:''}
-  ${e.type==='olddue'?`<div class="g2"><label class="fld"><span>Amount still due (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(e.amount??'')}" placeholder="0"></label><label class="fld"><span>Due by</span><span style="display:flex;gap:6px"><input type="date" name="due" value="${esc(e.due||'')}"></span></label></div><p class="hint">Doesn't count as a sale, profit or cash.</p>`:''}
+  ${e.type==='olddue'?`<div class="g2"><label class="fld"><span>Amount (₹)</span><input name="amount" class="big" inputmode="decimal" value="${esc(e.amount??'')}" placeholder="0"></label><label class="fld"><span>Due by</span><span style="display:flex;gap:6px"><input type="date" name="due" value="${esc(e.due||'')}"></span></label></div><p class="hint">Doesn't count as a sale, profit or cash.</p>`:''}
   ${e.type==='sale'||e.type==='purchase'?`<div class="advbox hide" id="advBox"><label class="fld"><span>${e.type==='sale'?'Advance available':'Advance paid to supplier'} <b id="advAvail"></b> · apply to this ${e.type==='sale'?'bill':'purchase'} (₹)</span><input name="adv" inputmode="decimal" value="${esc(e.adv||'')}" placeholder="0"></label></div>`:''}
   ${T.credit?`<div class="g3">${itm?`<input type="hidden" name="amount" value="${esc(amt)}">`:`<label class="fld"><span>${e.type==='sale'?(xs>0||(e.xc&&e.xc.length)||+e.disc>0?'Items amount':'Bill amount'):'Bill amount'} (₹)</span><input name="amount" inputmode="decimal" value="${esc(amt)}" placeholder="0"></label>`}${e.type==='purchase'?`<label class="fld"><span>Discount (₹)</span><input name="disc" inputmode="decimal" value="${esc(e.disc??'')}" placeholder="0"></label>`:''}<input type="hidden" name="paid" value="${esc(paid)}">
    ${F.edit||spl?'':`<label class="fld hide" id="payDateWrap"><span>Payment date</span><input type="date" name="payDate" value="${esc(e.payDate||e.date)}"></label>`}
@@ -2042,7 +2042,7 @@ function reportSec(sec){const u=S.ui,from=u.rFrom,to=u.rTo,shop=M().shop||'Shop'
  else if(sec==='cat'){const r=pl(from,to),c=Object.entries(r.byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[catName(k)||'Uncategorised',v]);
   o={title:'Expenses by Category',file:`Expenses by Category ${fnRng(from,to)}`,period:per,notes:[],tables:[{head:['Category','Amount'],al:['l','r'],widths:[620,192],rows:c,foot:['Total expenses',r.expense]}]}}
  else if(sec==='dues'){const B=duesBuckets(),sum=a=>a.reduce((x,y)=>x+y.v,0),mk=a=>a.map(x=>[partyName(x.id),x.due?fmtDate(x.due):'',x.v]);
-  o={title:'Receivables & Payables',file:`Receivables and Payables ${fnD(t0,1)}`,period:'As of '+fmtDate(t0),notes:['Net position (receivable − payable): '+nf2.format(sum(B.receive)-sum(B.pay))],
+  o={title:'Receivables & Payables',file:`Receivables and Payables ${fnD(t0,1)}`,period:'As of '+fmtDate(t0),notes:['Net position (receivable − payable): '+((sum(B.receive)-sum(B.pay))<0?'− ':'')+'\u20b9'+nf2.format(Math.abs(sum(B.receive)-sum(B.pay)))],
    tables:[{name:'Receivables from customers',head:['Customer','Due date','Amount'],al:['l','l','r'],widths:[420,196,196],rows:mk(B.receive),foot:['Total to receive','',sum(B.receive)]},
     {name:'Payables to vendors',head:['Vendor','Due date','Amount'],al:['l','l','r'],widths:[420,196,196],rows:mk(B.pay),foot:['Total to pay','',sum(B.pay)]}]}}
  else if(/^l(sale|item|day|mon)$/.test(sec)){const L=profitLedger(from,to,sec.slice(1));
@@ -2050,7 +2050,7 @@ function reportSec(sec){const u=S.ui,from=u.rFrom,to=u.rTo,shop=M().shop||'Shop'
  else{const yr=t0.slice(0,4),rows=[],T=[0,0,0,0,0];
   for(let i=1;i<=12;i++){const m=`${yr}-${PAD(i)}-01`,x=pl(m,monthEnd(m)),v=[x.sales,x.gp,x.income,x.expense,x.net];v.forEach((n,j)=>T[j]+=n);rows.push([monthName(m),...v])}
   o={title:'Monthly Breakdown',file:`Monthly Breakdown ${yr}`,period:'January – December '+yr,notes:[],tables:[{head:['Month','Revenue','Gross profit','Other income','Expenses','Net profit'],al:['l','r','r','r','r','r'],widths:[152,138,138,138,120,126],rows,foot:['Total',...T]}]}}
- o.shop=shop;return o}
+ o.shop=shop;o.rs=1;return o}
 function reportCsv(R){const f=v=>typeof v==='number'?r2(v):v,out=[[R.shop],[R.title],['Period',R.period],...R.notes.map(n=>[n])];
  for(const t of R.tables){out.push([]);if(t.name)out.push([t.name]);out.push(t.head,...t.rows.map(r=>r.map(f)),t.foot.map(f))}
  return out.map(rw=>rw.map(csvCell).join(',')).join('\n');}
@@ -2058,10 +2058,10 @@ function reportSheets(R){const n=v=>({v:r2(v),s:3}),cell=(v,i,t)=>typeof v==='nu
  for(const t of R.tables){rows.push([]);if(t.name)rows.push([XB(t.name)]);rows.push(t.head.map((h,i)=>t.al[i]==='r'?XHR(h):XH(h)),...t.rows.map(r=>r.map(cell)),t.foot.map(v=>typeof v==='number'?XNB(r2(v)):v===''?'':XB(v)))}
  return[{name:R.title.slice(0,31),rows,widths:R.tables[0].head.map((_,i)=>i?18:34)}];}
 async function pdfReport(R){
- return pdfMake({shop:R.shop,title:R.title,short:R.period,lines:['Period: '+R.period,'Amounts in INR',...R.notes]},c=>{const fn=c.fn;let first=true;
+ return pdfMake({shop:R.shop,title:R.title,short:R.period,lines:['Period: '+R.period,...(R.tables.some(t=>t.head.filter((h,i)=>t.rows.some(r=>typeof r[i]==='number')||typeof t.foot[i]==='number').length>4)?['All amounts are in INR']:[]),...R.notes]},c=>{const fn=c.fn;let first=true;
   for(const t of R.tables){if(!first)c.gap(14);first=false;c.heading(t.name||R.title);
    const f=v=>typeof v==='number'?(v<0?'− '+fn(-v):fn(v)):v;
-   const k=770/t.widths.reduce((a,b)=>a+b,0);c.tbl(t.widths.map((w,i)=>({w:Math.floor(w*k*100)/100,al:t.al[i]==='r'?'r':undefined,wrap:t.wrapCols?t.wrapCols.includes(i):i===0})),t.head,t.rows.length?t.rows.map(r=>r.map(f)):[['None',...t.head.slice(1).map(()=>'')]],t.foot.map(f))}
+   const k=770/t.widths.reduce((a,b)=>a+b,0);c.tbl(t.widths.map((w,i)=>({w:Math.floor(w*k*100)/100,al:t.al[i]==='r'?'r':undefined,wrap:t.wrapCols?t.wrapCols.includes(i):i===0})),(()=>{const m=t.head.map((h,i)=>t.rows.some(r=>typeof r[i]==='number')||typeof t.foot[i]==='number'),n=m.filter(Boolean).length,f1=m.indexOf(true);return t.head.map((h,i)=>m[i]&&n<=4?h+' (\u20b9)':h)})(),t.rows.length?t.rows.map(r=>r.map(f)):[['None',...t.head.slice(1).map(()=>'')]],t.foot.map(f))}
  });}
 /* --- xlsx --- */
 function crc32(u){if(!crc32.t){crc32.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crc32.t[n]=c>>>0}}let c=-1;for(let i=0;i<u.length;i++)c=crc32.t[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0}
@@ -2119,8 +2119,11 @@ async function pdfMake(x,build){const W=842,H=595,MX=36,pages=[];let cs=null;con
  const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);
  const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
  const np=()=>{cs=[];pages.push(cs)};
- const text=(t,px,py,o={})=>{const z=o.size||9,b=o.bold;let xx=px;const w=sw(t,z,b);if(o.align==='right')xx=px-w;else if(o.align==='center')xx=px-w/2;
-  cs.push(`BT /${b?'F2':'F1'} ${z} Tf ${o.color?rgb(o.color):'0.1 0.11 0.13'} rg ${xx.toFixed(2)} ${(H-py).toFixed(2)} Td (${enc(t)}) Tj ET`)};
+ const text=(t,px,py,o={})=>{const z=o.size||9,b=o.bold,col=o.color?rgb(o.color):'0.1 0.11 0.13',segs=String(t).split('\u20b9'),adv=z*0.62;
+  const w=segs.reduce((a,g)=>a+sw(g,z,b),0)+(segs.length-1)*adv;let xx=px;if(o.align==='right')xx=px-w;else if(o.align==='center')xx=px-w/2;
+  segs.forEach((g,i)=>{if(i>0){const x0=xx+z*0.04,y0=H-py,u=z*0.7,X=a=>(x0+a*z*0.5).toFixed(2),Y=a=>(y0+a*u).toFixed(2);
+    cs.push(`${col} RG ${(z*0.075).toFixed(2)} w 0 J 0 j ${X(0)} ${Y(1)} m ${X(1)} ${Y(1)} l S ${X(0)} ${Y(0.78)} m ${X(1)} ${Y(0.78)} l S ${X(0.1)} ${Y(1)} m ${X(0.5)} ${Y(1)} l ${X(0.98)} ${Y(1)} ${X(0.98)} ${Y(0.5)} ${X(0.5)} ${Y(0.5)} c ${X(0.1)} ${Y(0.5)} l ${X(0.75)} ${Y(0)} l S`);xx+=adv}
+   if(g){cs.push(`BT /${b?'F2':'F1'} ${z} Tf ${col} rg ${xx.toFixed(2)} ${(H-py).toFixed(2)} Td (${enc(g)}) Tj ET`);xx+=sw(g,z,b)}})};
  const rect=(px,py,w,h,col)=>cs.push(`${rgb(col)} rg ${px.toFixed(2)} ${(H-py-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
  const hl=(py,x1,x2,col='#d9d6cc')=>cs.push(`${rgb(col)} RG 0.5 w ${x1} ${(H-py).toFixed(2)} m ${x2} ${(H-py).toFixed(2)} l S`);
  const wrap=(t,w,z,b)=>{const out=[];for(const para of String(t||'').split('\n')){let line='';for(const wd of para.split(/\s+/)){if(!wd)continue;const tr=line?line+' '+wd:wd;if(sw(tr,z,b)<=w)line=tr;else{if(line)out.push(line);let r=wd;while(sw(r,z,b)>w&&r.length>1){let k=r.length;while(k>1&&sw(r.slice(0,k),z,b)>w)k--;out.push(r.slice(0,k));r=r.slice(k)}line=r}}out.push(line)}return out.length?out:['']};
@@ -2162,17 +2165,17 @@ const dmy=d=>d.slice(8)+'-'+d.slice(5,7)+'-'+d.slice(0,4);
 function pdfBlob(x){const sm=x.sm,sum=k=>sm.rows.reduce((a,r)=>a+r[k],0),T=x.tot;
  return pdfMake({shop:x.shop,title:'Day book',short:x.label,lines:['Period: '+x.label,...(x.filt?['Filters: '+x.filt]:[])]},c=>{const fn=c.fn;
   c.boxes([['Entries',String(T.n),'#1d1f21'],['Money in',fn(T.ti),'#15803d'],['Money out',fn(T.to),'#b42318'],['Net movement',fn(T.ti-T.to),'#1d1f21'],['Gross profit',fn(T.tp),'#1d1f21']]);
-  c.heading('Account details (amounts in INR)');
+  c.heading('Account details (INR)');
   c.tbl([{w:230},{w:90},{w:112,al:'r'},{w:112,al:'r'},{w:112,al:'r'},{w:114,al:'r'}],['Account','Type','Opening','In','Out','Closing'],
    sm.rows.map(r=>[{t:r.name,dot:accColor(r.id)},r.kind==='cash'?'Cash':r.kind==='wallet'?'Wallet':'Bank',fn(r.open),fn(r.in),fn(r.out),fn(r.close)]),['Total','',fn(sum('open')),fn(sum('in')),fn(sum('out')),fn(sum('close'))]);
-  c.gap(22);c.heading('Transactions (amounts in INR)');
+  c.gap(22);c.heading('Transactions (INR)');
   c.tbl([{w:56},{w:64,wrap:1},{w:90,wrap:1},{w:206,wrap:1},{w:100,wrap:1},{w:82,al:'r'},{w:86,al:'r'},{w:86,al:'r'}],['Date','Type','Reference','Particulars','Account','Amount','In','Out'],
    x.rows.map(t=>{const r=exRow(t);return[dmy(r[0]),r[1],r[6],[r[2],r[3],r[7]].filter(Boolean).join(' · '),[r[4],r[5]].filter((v,i,a)=>v&&!(i===1&&String(v).trim().toLowerCase()===String(a[0]).trim().toLowerCase())).join(' · '),fn(r[8]),fn(r[9]),fn(r[10])]}),
    ['Total','','','','','',fn(T.ti),fn(T.to)])});}
 function pdfParty(x){const L=x.L;
- return pdfMake({shop:x.shop,title:'Party ledger',short:x.p.name,lines:[`Party: ${x.p.name} · ${x.kindLabel}${x.p.phone?' · '+x.p.phone:''}`,`Statement of all transactions up to ${fullD(today())}`,...(L.bal>0.004&&L.due&&L.due<today()?[`Overdue since ${fullD(L.due)}`]:[])]},c=>{const fn=c.fn,bt=b=>drcrT(b,fn);
+ return pdfMake({shop:x.shop,title:'Party ledger',short:x.p.name,lines:[`Party: ${x.p.name}${x.p.phone?' · '+x.p.phone:''}`,`Statement of all transactions up to ${fullD(today())}`,...(L.bal>0.004&&L.due&&L.due<today()?[`Overdue since ${fullD(L.due)}`]:[])]},c=>{const fn=c.fn,bt=b=>drcrT(b,fn);
   c.boxes([['Opening balance',bt(L.op),'#1d1f21'],['Total debit',fn(L.dr),'#1d1f21'],['Total credit',fn(L.cr),'#1d1f21'],[x.status,fn(Math.abs(L.bal)),x.status==='To receive'?'#15803d':x.status==='To pay'?'#b42318':'#1d1f21']]);
-  c.heading('Ledger (amounts in INR)');
+  c.heading('Ledger (INR)');
   c.tbl([{w:56},{w:66,wrap:1},{w:84,wrap:1},{w:226,wrap:1},{w:96,al:'r'},{w:96,al:'r'},{w:146,al:'r'}],['Date','Type','Reference','Particulars','Debit','Credit','Balance'],
    [['','Opening','','Opening balance',L.op>0?fn(L.op):'',L.op<0?fn(-L.op):'',bt(L.op)],
     ...L.lines.map(l=>[dmy(l.t.date),TYPES[l.t.type]?.label||l.t.type,l.t.ref||'',noteOf(l.t),l.d?fn(l.d):'',l.c?fn(l.c):'',bt(l.bal)])],
@@ -2232,7 +2235,7 @@ function qRowHtml(i,n,def){return`<div class="q-row"><input class="in-f" data-qi
 function drawQuote(keep){if(keep)readQuote();qEnsureBlank();const e=Q.e,def=String(e.tax||'').trim()||'0';
  const rows=e.items.map((i,n)=>qRowHtml(i,n,def)).join('');
  const xrows=e.xc.map((x,n)=>`<div class="q-xrow"><input class="in-f" data-qx="label" data-i="${n}" list="qxl" placeholder="Charge name" value="${esc(x.label||'')}"><input class="in-f" data-qx="amount" data-i="${n}" inputmode="decimal" placeholder="₹" value="${esc(x.amount??'')}"><button type="button" class="btn sm ghost danger" data-act="qxDel" data-i="${n}" aria-label="Remove charge">${IC_DEL}</button></div>`).join('');
- $('#modal').innerHTML=`<div class="modal-wrap pnl pnlf${stl()}" data-act="closeModalBg"><form class="modal" id="qf" autocomplete="off">
+ $('#modal').innerHTML=`<div class="modal-wrap ew${stl()}" data-act="closeModalBg"><form class="modal" id="qf" autocomplete="off">
  <header><h2>${Q.edit?'Edit quotation':'New quotation'}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></header>
  <div class="body">
   ${Q.edit?'':`<label class="fld"><span>Entry type</span><select aria-label="Entry type" data-act-change="qetype">${ENTRY_TYPES.map(k=>`<option value="${k}">${TYPES[k].label}</option>`).join('')}<option value="quote" selected>Quotation</option></select></label>`}

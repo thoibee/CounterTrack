@@ -923,6 +923,7 @@ const f0=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumF
 const f2=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
 const decMode=()=>{try{return localStorage.getItem('pcledger.devDec')||'auto'}catch(e){return'auto'}};
 const money=n=>{n=Math.round((+n||0)*100)/100;const m=decMode();if(m==='hide')return f0.format(Math.round(n));if(m==='show')return f2.format(n);return(Number.isInteger(n)?f0:f2).format(n)};
+const mn=n=>money(n).replace(/₹\s?/g,'');
 const num=v=>{const s=String(v??'').replace(/[,₹\s]/g,'');if(s==='')return NaN;const x=Number(s);return isFinite(x)?x:NaN};
 const r2=n=>Math.round(n*100)/100;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -1110,7 +1111,7 @@ const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const ROUTES=[['home','Dashboard'],['daybook','Day Book'],['quotes','Quotations'],['dues','Dues'],['parties','Parties'],['accounts','Accounts'],['reports','Reports'],['bin','Bin'],['tools','Settings'],['help','Help']];
 const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'home'};
 function shell(){const r=route();
- const bb=accBalances();$('#nav').innerHTML=ROUTES.map(([k,l])=>(k==='home'?'<p>Ledger</p>':k==='parties'?'<p>Books</p>':k==='bin'?'<p>System</p>':'')+`<a href="#${k}" class="${r===k?'on':''}" data-tip="${l}">${svg(k)}<span class="nl">${l}</span>${k==='bin'&&binItems().length+binQuotes().length?`<span class="cnt">${binItems().length+binQuotes().length}</span>`:''}</a>`).join('')+'<p>Balances</p>'+accList().map(([id,a])=>`<a href="#accounts" class="acc" data-tip="${esc(a.name)} · ${money(bb[id])}"><i style="background:${accColor(id)}"></i><span class="nl">${esc(a.name)}</span><em>${money(bb[id])}</em></a>`).join('');
+ const bb=accBalances();$('#nav').innerHTML=ROUTES.map(([k,l])=>(k==='home'?'<p>Ledger</p>':k==='parties'?'<p>Books</p>':k==='bin'?'<p>System</p>':'')+`<a href="#${k}" class="${r===k?'on':''}" data-tip="${l}">${svg(k)}<span class="nl">${l}</span>${k==='bin'&&binItems().length+binQuotes().length?`<span class="cnt">${binItems().length+binQuotes().length}</span>`:''}</a>`).join('')+'<p>Balances</p>'+accList().map(([id,a])=>`<a href="#accounts" class="acc" data-tip="${esc(a.name)} · ${mn(bb[id])}"><i style="background:${accColor(id)}"></i><span class="nl">${esc(a.name)}</span><em>${mn(bb[id])}</em></a>`).join('');
  bnavSync(r);
  $('#shopName').textContent=M().shop||'CounterTrack';
  const lg=M().logo,el=$('#logo');
@@ -1338,7 +1339,7 @@ const exp=r.cogs+r.expense;
  const bank=accList().find(([,a])=>a.kind==='bank');
  return`<div class="dash bold"><div class="crumb">${svg('home')}Overview</div><div class="top"><h1>${title}</h1><div class="frow">${dateFilter('dash')}</div><button class="btn pri newbtn" data-act="new">New entry</button></div>
  <div class="hero-row"><div class="card hero-bal"><div class="hb-l"><span>Total balance</span><b class="num ${total<0?'out':''}">${money(total)}</b>
-   <ul>${accs.map(([id,a])=>`<li style="--c:${accColor(id)}"><i></i>${esc(a.name)}<b class="num">${money(bal[id])}</b></li>`).join('')}</ul></div><div class="stack" aria-hidden="true">${stack}</div></div>
+   <ul>${accs.map(([id,a])=>`<li style="--c:${accColor(id)}"><i></i>${esc(a.name)}<b class="num">${mn(bal[id])}</b></li>`).join('')}</ul></div><div class="stack" aria-hidden="true">${stack}</div></div>
   <div class="stats">${stat('Income',inc,inc,pv?.inc,'',sp.i)}${stat('Expenses',exp,exp,pv?.exp,'',sp.e)}${stat('Gross profit',r.gp,r.gp,pv?.gp,r.gp<0?'out':'',sp.g)}</div></div>
  ${chartsSection(u.dFrom,u.dTo)}</div>`;}
 
@@ -1356,9 +1357,9 @@ function dbResults(){const u=S.ui,rows=dbRows();const x=dbTotals(rows);
  const shown=rows.slice((pg-1)*DB_PAGE,pg*DB_PAGE);
  const pager=pages>1?`<div class="pager"><button class="btn sm" data-act="pg" data-d="-1" ${pg<=1?'disabled':''}>← Previous</button><span class="sub">Page ${pg} of ${pages}</span><button class="btn sm" data-act="pg" data-d="1" ${pg>=pages?'disabled':''}>Next →</button></div>`:'';
  let last='';const body=shown.map(t=>{const f=rowFlow(t),p=profitOf(t),isT=t.type==='transfer'&&!u.acc;
-  let hd='';if(t.date!==last){last=t.date;const d=dbTotals(rows.filter(x=>x.date===t.date)),n=t.date===today()?'Today':t.date===addDays(today(),-1)?'Yesterday':fmtDate(t.date);hd=`<tr class="dg"><td colspan="8"><b>${n}</b><span>${d.ti?`<em class="in">+${money(d.ti)}</em>`:''}${d.to?`<em class="out">−${money(d.to)}</em>`:''}</span></td></tr>`}
+  let hd='';if(t.date!==last){last=t.date;const d=dbTotals(rows.filter(x=>x.date===t.date)),n=t.date===today()?'Today':t.date===addDays(today(),-1)?'Yesterday':fmtDate(t.date);hd=`<tr class="dg"><td colspan="8"><b>${n}</b><span>${d.ti?`<em class="in">+${mn(d.ti)}</em>`:''}${d.to?`<em class="out">−${mn(d.to)}</em>`:''}</span></td></tr>`}
   return hd+`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${TYPES[t.type].credit&&+t.paid===0&&t.paid!=null?'color-mix(in srgb,var(--muted) 45%,transparent)':accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'||t.type==='olddue'||(TYPES[t.type].credit&&+t.paid===0&&t.paid!=null)?'':(splitBreak(t)||atag(t.acc)+(t.mode&&M().accounts?.[t.acc]?.kind!=='cash'?`<div>${esc(t.mode)}</div>`:''))}</td>
-  <td class="n in">${f>0?money(f):''}${t.type==='sale'&&t.paid!=null&&+t.paid<(+t.amount||0)?`<div class="sub">of ${money(+t.amount||0)} bill</div>`:''}</td><td class="n out">${f<0?money(-f):''}${isT?`<span class="muted">↔ ${money(t.amount)}</span>`:''}</td><td class="n ${p<0?'out':'muted'}">${p!=null?money(p):''}</td>
+  <td class="n in">${f>0?mn(f):''}${t.type==='sale'&&t.paid!=null&&+t.paid<(+t.amount||0)?`<div class="sub">of ${mn(+t.amount||0)} bill</div>`:''}</td><td class="n out">${f<0?mn(-f):''}${isT?`<span class="muted">↔ ${mn(t.amount)}</span>`:''}</td><td class="n ${p<0?'out':'muted'}">${p!=null?mn(p):''}</td>
   <td class="acts">${icBtn('edit',esc(t.id))}${icBtn('del',esc(t.id),1)}</td></tr>`}).join('');
  return rows.length?`<div class="tw"><table class="mc dbt"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">In</th><th class="n">Out</th><th class="n">Gross Profit</th><th></th></tr></thead><tbody>${body}</tbody>
  </table></div>${pager}`
@@ -1436,11 +1437,11 @@ function partyResults(){const pb=partyBalances();const q=S.ui.pq.trim().toLowerC
  const rows=partyList().filter(([id,p])=>(!S.ui.pkind||partyRole(id)===S.ui.pkind||partyRole(id)==='both')&&(!q||(p.name+' '+(p.phone||'')).toLowerCase().includes(q)));
  if(!rows.length)return`<div class="empty">${partyList().length?'No parties match.':'No parties yet. They’re added automatically when you type a new name in an entry, or use Add party.'}</div>`;
  return`<div class="tw"><table class="mc mpar"><thead><tr><th>Name</th><th>Type</th><th>Phone</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(([id,p])=>{const b=pb[id],st=partyStatus(id,b),rl=partyRole(id);
-  return`<tr data-act="openParty" data-id="${esc(id)}" style="cursor:pointer"><td><b>${esc(p.name)}</b></td><td class="sub">${rl==='supplier'?'Vendor':rl==='both'?'Customer &amp; vendor':'Customer'}</td><td class="sub mono">${esc(p.phone||'')}</td><td class="n"><span class="num ${stCls(st.k)}">${money(st.amt)}</span><div class="sub">${st.label}</div></td><td class="acts"><span class="muted">›</span></td></tr>`}).join('')}</tbody></table></div>`;}
+  return`<tr data-act="openParty" data-id="${esc(id)}" style="cursor:pointer"><td><b>${esc(p.name)}</b></td><td class="sub">${rl==='supplier'?'Vendor':rl==='both'?'Customer &amp; vendor':'Customer'}</td><td class="sub mono">${esc(p.phone||'')}</td><td class="n"><span class="num ${stCls(st.k)}">${mn(st.amt)}</span><div class="sub">${st.label}</div></td><td class="acts"><span class="muted">›</span></td></tr>`}).join('')}</tbody></table></div>`;}
 function vStatement(pid){const p=M().parties[pid];const rows=live().filter(t=>t.party===pid).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
  let bal=+p.opening||0,dr=0,cr=0;const lines=rows.map(t=>{const amt=+t.amount||0,paid=t.paid==null?amt:+t.paid;let d=0,c=0;
   if(t.type==='sale'){d=amt;c=paid}else if(t.type==='purchase'){c=amt;d=paid}else if(t.type==='receipt'||t.type==='advance')c=amt;else if(t.type==='payment')d=amt;else if(t.type==='olddue'){if(t.owe==='me')c=amt;else d=amt}
-  bal+=d-c;dr+=d;cr+=c;return`<tr class="itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}</td><td>${typeTag(t)}</td><td>${t.ref?`<span class="refc">${esc(t.ref)}</span> `:''}${t.note?esc(t.note):'<span class="muted">—</span>'}${t.due&&paid<amt?`<div class="sub">due ${fmtDate(t.due)}</div>`:''}</td><td class="n">${d?money(d):''}</td><td class="n">${c?money(c):''}</td><td class="n"><b>${drcr(bal)}</b></td><td class="acts">${icBtn('edit',esc(t.id))}</td></tr>`}).join('');
+  bal+=d-c;dr+=d;cr+=c;return`<tr class="itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}</td><td>${typeTag(t)}</td><td>${t.ref?`<span class="refc">${esc(t.ref)}</span> `:''}${t.note?esc(t.note):'<span class="muted">—</span>'}${t.due&&paid<amt?`<div class="sub">due ${fmtDate(t.due)}</div>`:''}</td><td class="n">${d?mn(d):''}</td><td class="n">${c?mn(c):''}</td><td class="n"><b>${drcr(bal)}</b></td><td class="acts">${icBtn('edit',esc(t.id))}</td></tr>`}).join('');
  const {due}=partyDue(pid);const st=partyStatus(pid,bal),open=st.k==='receive'||st.k==='pay',od=due&&due<today()&&open,rl=partyRole(pid),isPay=rl==='supplier'||(rl==='both'&&bal<0);
  return`<div class="top"><button class="btn ghost" data-act="backParties">← Parties</button><h1>${esc(p.name)}</h1>${rl==='both'?'<span class="tag">Customer &amp; vendor</span>':''}
   ${st.k==='receive'?waLink(pid,bal):''}<button class="btn" data-act="exportParty" data-id="${esc(pid)}">Export ledger</button><button class="btn" data-act="partyForm" data-id="${esc(pid)}">Edit</button>
@@ -1450,9 +1451,9 @@ function vStatement(pid){const p=M().parties[pid];const rows=live().filter(t=>t.
   ${kpi('Phone',esc(p.phone||'—'),esc(p.note||''))}</div>
  <div class="card"><div class="card-h"><h2>Statement</h2></div>
  <div class="tw"><table class="mc mst"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th><th></th></tr></thead><tbody>
-<tr><td class="sub">—</td><td><span class="tag">Opening</span></td><td class="muted">Opening balance</td><td class="n">${+p.opening>0?money(p.opening):''}</td><td class="n">${+p.opening<0?money(-p.opening):''}</td><td class="n"><b>${drcr(+p.opening||0)}</b></td><td></td></tr>
+<tr><td class="sub">—</td><td><span class="tag">Opening</span></td><td class="muted">Opening balance</td><td class="n">${+p.opening>0?mn(p.opening):''}</td><td class="n">${+p.opening<0?mn(-p.opening):''}</td><td class="n"><b>${drcr(+p.opening||0)}</b></td><td></td></tr>
 ${lines}</tbody>
- <tfoot><tr><td colspan="3">Closing balance</td><td class="n">${money(dr+(+p.opening>0?+p.opening:0))}</td><td class="n">${money(cr+(+p.opening<0?-p.opening:0))}</td><td class="n">${drcr(bal)}</td><td></td></tr></tfoot></table></div></div>`;}
+ <tfoot><tr><td colspan="3">Closing balance</td><td class="n">${mn(dr+(+p.opening>0?+p.opening:0))}</td><td class="n">${mn(cr+(+p.opening<0?-p.opening:0))}</td><td class="n">${drcr(bal)}</td><td></td></tr></tfoot></table></div></div>`;}
 
 /* ---------- Dues ---------- */
 function vDues(){const t0=today(),B=duesBuckets();const sum=a=>a.reduce((x,y)=>x+y.v,0);const od=B.receive.filter(x=>x.due&&x.due<t0);
@@ -1460,7 +1461,7 @@ function vDues(){const t0=today(),B=duesBuckets();const sum=a=>a.reduce((x,y)=>x
   return`<div class="list-row"><div class="grow"><a href="#parties" data-act="openParty" data-id="${esc(d.id)}" style="color:inherit;text-decoration:none"><b>${esc(partyName(d.id))}</b></a>
   <div class="sub">${adv?(kind==='advpaid'?'Paid ahead · will offset your next bill from them':'Deposit held · will offset their next bill'):d.due?(late?`<span class="badge-od">${days} day${days===1?'':'s'} overdue</span> · was due ${fmtDate(d.due)}`:'Due '+fmtDate(d.due)):'No due date · open since '+fmtDate(d.since)}</div></div>
   ${kind==='receive'?waLink(d.id,d.v):''}${adv?'':`<button class="btn sm" data-act="new" data-type="${kind==='receive'?'receipt':'payment'}" data-party="${esc(d.id)}" data-amount="${d.v}">${kind==='receive'?'Receive':'Pay'}</button>`}
-  <b class="num ${stCls(kind)}" style="min-width:96px;text-align:right">${money(d.v)}</b></div>`}).join(''):`<div class="empty">Nothing here.</div>`;
+  <b class="num ${stCls(kind)}" style="min-width:96px;text-align:right">${mn(d.v)}</b></div>`}).join(''):`<div class="empty">Nothing here.</div>`;
  const sub=(t,arr,kind)=>arr.length?`<div class="subhead">${t}</div>${list(arr,kind)}`:'';
  return`<div class="top"><h1>Dues</h1><button class="btn pri newbtn" data-act="new" data-type="olddue">New entry</button></div>
  <div class="kpis">${kpi('To receive',`<span class="in">${money(sum(B.receive))}</span>`,B.receive.length+' customer'+(B.receive.length===1?'':'s')+'')}${kpi('Overdue',`<span class="out">${money(sum(od))}</span>`,od.length+' customer'+(od.length===1?'':'s'))}${kpi('To pay',`<span class="out">${money(sum(B.pay))}</span>`,B.pay.length+' vendor'+(B.pay.length===1?'':'s')+'')}${kpi('Net position',money(sum(B.receive)-sum(B.pay)),'receivable − payable')}</div>
@@ -1500,7 +1501,7 @@ function lineChart(labels,vals){const W=640,H=210,pad=30,n=vals.length,max=Math.
  return`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart">${g}</svg>`}
 function donut(items){const tot=items.reduce((a,b)=>a+b.val,0);if(!tot)return'<div class="empty">Nothing to show for this period yet.</div>';
  const C=2*Math.PI*57;let acc=0;const arcs=items.map(it=>{const len=C*it.val/tot;const s=`<circle cx="90" cy="90" r="57" fill="none" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 90 90)" style="stroke:${it.color}"><title>${esc(it.name)}: ${money(it.val)}</title></circle>`;acc+=len;return s}).join('');
- const lg=items.map(it=>`<div class="lg"><i style="background:${it.color}"></i><span class="grow">${esc(it.name)}</span><span class="num">${money(it.val)} <span class="muted">${(it.val/tot*100).toFixed(0)}%</span></span></div>`).join('');
+ const lg=items.map(it=>`<div class="lg"><i style="background:${it.color}"></i><span class="grow">${esc(it.name)}</span><span class="num">${mn(it.val)} <span class="muted">${(it.val/tot*100).toFixed(0)}%</span></span></div>`).join('');
  return`<div class="donut"><svg class="dn" viewBox="0 0 180 180" role="img" aria-label="Donut chart">${arcs}<text x="90" y="95" text-anchor="middle" style="font-size:12px;font-weight:600;fill:var(--ink)">${money(tot)}</text></svg><div class="lgs">${lg}</div></div>`}
 function chartCard(id,body){const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden.includes(k)),n=vis.indexOf(id),sz=chSz(id);
  return`<div class="card chw ${sz}"><div class="card-h"><h2>${CH_DEF[id]}</h2><div class="chx">
@@ -1511,14 +1512,14 @@ function chartCard(id,body){const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden
 function agePanel(){const t0=today(),R=duesBuckets().receive,days=d=>Math.round((new Date(t0+'T00:00:00')-new Date(d+'T00:00:00'))/864e5);
  const B=[{n:'No due date',c:'var(--muted)',f:x=>!x.due},{n:'Not yet due',c:'var(--in)',f:x=>x.due&&x.due>=t0},{n:'1–7 days late',c:'var(--warn)',f:x=>x.due&&x.due<t0&&days(x.due)<=7},{n:'8–30 days late',c:'#d9822b',f:x=>x.due&&x.due<t0&&days(x.due)>7&&days(x.due)<=30},{n:'Over 30 days late',c:'var(--out)',f:x=>x.due&&x.due<t0&&days(x.due)>30}].map(b=>{const L=R.filter(b.f);return{...b,L,v:r2(L.reduce((a,x)=>a+x.v,0))}});
  const tot=r2(B.reduce((a,b)=>a+b.v,0)),mx=Math.max(1,...B.map(b=>b.v));if(!tot)return'<div class="empty">Nobody owes you anything right now.</div>';
- return`<div class="agel">${B.map(b=>`<div class="ager"><span class="agen">${b.n}</span><span class="agebar"><i style="width:${(b.v/mx*100).toFixed(1)}%;background:${b.c}"></i></span><b class="num">${money(b.v)}</b><span class="sub agec">${b.L.length?b.L.length+' customer'+(b.L.length===1?'':'s'):'—'}</span></div>`).join('')}<div class="sub" style="margin-top:8px">Total to receive <b class="num">${money(tot)}</b> · <a href="#dues">Open Dues →</a></div></div>`}
+ return`<div class="agel">${B.map(b=>`<div class="ager"><span class="agen">${b.n}</span><span class="agebar"><i style="width:${(b.v/mx*100).toFixed(1)}%;background:${b.c}"></i></span><b class="num">${mn(b.v)}</b><span class="sub agec">${b.L.length?b.L.length+' customer'+(b.L.length===1?'':'s'):'—'}</span></div>`).join('')}<div class="sub" style="margin-top:8px">Total to receive <b class="num">${money(tot)}</b> · <a href="#dues">Open Dues →</a></div></div>`}
 function topPanel(from,to){const m={};
  for(const t of live()){if(t.type!=='sale'||t.date<from||t.date>to||!Array.isArray(t.items))continue;
   for(const i of t.items){const q=+i.qty||0,c=+i.cost,pr=+i.price;if(!q||!(c>0)||!(pr>=0)||!i.name)continue;const k=String(i.name).trim().toUpperCase(),o=m[k]||(m[k]={n:k,p:0,q:0});o.p+=q*(pr-c);o.q+=q}}
  const L=Object.values(m).filter(x=>x.p>0).sort((a,b)=>b.p-a.p).slice(0,6);
  if(!L.length)return'<div class="empty">No sales with item costs in this period yet.</div>';
  const mx=Math.max(1,...L.map(x=>x.p));
- return`<div class="agel">${L.map(x=>`<div class="ager"><span class="agen" title="${esc(x.n)}">${esc(x.n.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()))}</span><span class="agebar"><i style="width:${(x.p/mx*100).toFixed(1)}%;background:var(--in)"></i></span><b class="num">${money(r2(x.p))}</b><span class="sub agec">${x.q} sold</span></div>`).join('')}</div>`}
+ return`<div class="agel">${L.map(x=>`<div class="ager"><span class="agen" title="${esc(x.n)}">${esc(x.n.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()))}</span><span class="agebar"><i style="width:${(x.p/mx*100).toFixed(1)}%;background:var(--in)"></i></span><b class="num">${mn(r2(x.p))}</b><span class="sub agec">${x.q} sold</span></div>`).join('')}</div>`}
 function chartsSection(from,to){const c=chartPrefs(),early=new Set(live().map(t=>t.date.slice(0,7))).size<3,vis=c.order.filter(k=>!c.hidden.includes(k)&&!(early&&(k==='rev'||k==='gp')));
  const ms=[];let m=monthStart(today());for(let i=0;i<12;i++){ms.unshift(m);m=monthStart(addDays(m,-1))}
  const P=ms.map(x=>pl(x,monthEnd(x)));const labs=ms.map(x=>new Date(x+'T00:00:00').toLocaleDateString('en-IN',{month:'short'}));
@@ -1537,23 +1538,23 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
  const chips=[['This month',monthStart(t0),t0],['Last month',monthStart(addDays(monthStart(t0),-1)),addDays(monthStart(t0),-1)],['Last 3 months',monthStart(addDays(monthStart(addDays(monthStart(addDays(monthStart(t0),-1)),-1)),0)),t0],['This FY',(()=>{const y=+t0.slice(0,4),m=+t0.slice(5,7);return(m>=4?y:y-1)+'-04-01'})(),t0]];
  const cats=Object.entries(r.byCat).sort((a,b)=>b[1]-a[1]);const cmax=Math.max(1,...cats.map(c=>c[1]));
  const yr=t0.slice(0,4);const months=[];for(let i=1;i<=12;i++)months.push(`${yr}-${PAD(i)}-01`);
- const mrows=months.map(m=>{const x=pl(m,monthEnd(m));if(![x.sales,x.gp,x.income,x.expense,x.net].some(Boolean))return'';return`<tr><td>${monthName(m)}</td><td class="n">${money(x.sales)}</td><td class="n">${money(x.gp)}</td><td class="n">${money(x.income)}</td><td class="n out">${money(x.expense)}</td><td class="n"><b class="${x.net<0?'out':''}">${money(x.net)}</b></td></tr>`}).join('');
+ const mrows=months.map(m=>{const x=pl(m,monthEnd(m));if(![x.sales,x.gp,x.income,x.expense,x.net].some(Boolean))return'';return`<tr><td>${monthName(m)}</td><td class="n">${mn(x.sales)}</td><td class="n">${mn(x.gp)}</td><td class="n">${mn(x.income)}</td><td class="n out">${mn(x.expense)}</td><td class="n"><b class="${x.net<0?'out':''}">${mn(x.net)}</b></td></tr>`}).join('');
  const margin=r.gpSales?(r.gp/r.gpSales*100).toFixed(1)+'%':'—';
  return`<div class="top"><h1>Reports</h1></div>
  <div class="frow" style="margin-bottom:16px">${dateFilter('rep',true)}</div>
  <div class="cols"><div class="card"><div class="card-h"><h2>Profit &amp; loss · ${fmtDate(u.rFrom)} – ${fmtDate(u.rTo)}</h2><button class="btn sm" data-act="exportReport" data-sec="pnl">Export</button></div>
   <table class="pl"><tbody>
-   <tr><td>Revenue <span class="sub">${r.n} bills</span></td><td class="n gain">${money(r.sales)}</td></tr>
-   <tr><td>Cost of goods sold</td><td class="n loss">− ${money(r.cogs)}</td></tr>
+   <tr><td>Revenue <span class="sub">${r.n} bills</span></td><td class="n gain">${mn(r.sales)}</td></tr>
+   <tr><td>Cost of goods sold</td><td class="n loss">− ${mn(r.cogs)}</td></tr>
    ${r.noCostN?`<tr><td class="sub" colspan="2" style="color:var(--warn)">${r.noCostN} sale(s) worth ${money(r.noCost)} have no cost price, so they are left out of gross profit. Edit them to add cost.</td></tr>`:''}
-   <tr><td>Gross profit <span class="sub">margin ${margin}</span></td><td class="n gain">${money(r.gp)}</td></tr>
-   <tr><td>Other income</td><td class="n gain">${money(r.income)}</td></tr>${(()=>{const L=Object.values(r.xcBy).sort((a,b)=>b.v-a.v);if(!L.length)return'';const rest=r2(r.income-r.xchg);const rw=(n,v)=>`<tr><td class="sub" style="padding:6px 10px 6px 34px">${esc(n)}</td><td class="n sub" style="padding-top:6px;padding-bottom:6px">${money(v)}</td></tr>`;return L.map(x=>rw(x.l,r2(x.v))).join('')+(rest>0?rw('Other income entries',rest):'')})()}
-   <tr><td>Expenses</td><td class="n loss">− ${money(r.expense)}</td></tr>
+   <tr><td>Gross profit <span class="sub">margin ${margin}</span></td><td class="n gain">${mn(r.gp)}</td></tr>
+   <tr><td>Other income</td><td class="n gain">${mn(r.income)}</td></tr>${(()=>{const L=Object.values(r.xcBy).sort((a,b)=>b.v-a.v);if(!L.length)return'';const rest=r2(r.income-r.xchg);const rw=(n,v)=>`<tr><td class="sub" style="padding:6px 10px 6px 34px">${esc(n)}</td><td class="n sub" style="padding-top:6px;padding-bottom:6px">${mn(v)}</td></tr>`;return L.map(x=>rw(x.l,r2(x.v))).join('')+(rest>0?rw('Other income entries',rest):'')})()}
+   <tr><td>Expenses</td><td class="n loss">− ${mn(r.expense)}</td></tr>
    <tr class="hl2"><td>Net profit</td><td class="n gain" style="font-size:17px">${money(r.net)}</td></tr>
-   <tr><td class="sub">Stock purchases in this period (not an expense — profit uses each sale’s cost price)</td><td class="n sub">${money(r.purchases)}</td></tr>
+   <tr><td class="sub">Stock purchases in this period (not an expense — profit uses each sale’s cost price)</td><td class="n sub">${mn(r.purchases)}</td></tr>
   </tbody></table></div>
   <div class="card"><div class="card-h"><h2>Expenses by category</h2><button class="btn sm" data-act="exportReport" data-sec="cat">Export</button></div>
-   ${cats.length?cats.map(([k,v])=>`<div class="list-row" ${k?`data-act="catOpen" data-id="${esc(k)}" style="cursor:pointer" title="Open this category in the Day Book"`:''}><div class="grow">${esc(catName(k)||'Uncategorised')}<div class="bar" style="margin-top:5px"><i style="width:${(v/cmax*100).toFixed(1)}%"></i></div></div><span class="num">${money(v)}</span></div>`).join(''):`<div class="empty">No expenses in this period.</div>`}
+   ${cats.length?cats.map(([k,v])=>`<div class="list-row" ${k?`data-act="catOpen" data-id="${esc(k)}" style="cursor:pointer" title="Open this category in the Day Book"`:''}><div class="grow">${esc(catName(k)||'Uncategorised')}<div class="bar" style="margin-top:5px"><i style="width:${(v/cmax*100).toFixed(1)}%"></i></div></div><span class="num">${mn(v)}</span></div>`).join(''):`<div class="empty">No expenses in this period.</div>`}
   </div></div>
  <div class="card" style="margin-bottom:10px"><div class="card-h"><h2>Profit ledger</h2><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="exportReport" data-sec="lsale">Per sale</button><button class="btn sm" data-act="exportReport" data-sec="litem">Per item</button><button class="btn sm" data-act="exportReport" data-sec="lday">Per day</button><button class="btn sm" data-act="exportReport" data-sec="lmon">Per month</button></span></div><p class="hint" style="margin:0;padding:0 20px 18px">Export what you earned on each sale, item, day or month for ${fmtDate(u.rFrom)} – ${fmtDate(u.rTo)}, as PDF, Excel or CSV.</p></div>
  <div class="card"><div class="card-h"><h2>Monthly · ${yr}</h2><button class="btn sm" data-act="exportReport" data-sec="mon">Export</button></div><div class="tw"><table><thead><tr><th>Month</th><th class="n">Sales</th><th class="n">Gross profit</th><th class="n">Other income</th><th class="n">Expenses</th><th class="n">Net profit</th></tr></thead><tbody>${mrows||'<tr><td colspan="6" class="muted">No entries this year yet.</td></tr>'}</tbody></table></div></div>`;}
@@ -1562,7 +1563,7 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
 function vBin(){const items=binItems(),bq=binQuotes(),tot=items.length+bq.length;
  return`<div class="top"><h1>Bin</h1>${tot?`<button class="btn dng big2" data-act="emptyBin">Empty Bin (${tot})</button>`:''}</div>
  <div class="card"><div class="card-h"><h2>Deleted entries</h2></div>
- ${items.length?`<div class="tw"><table class="mc mac"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">Amount</th><th></th></tr></thead><tbody>${items.map(t=>`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}${t.deletedAt?`<div>deleted ${fmtDate(iso(new Date(t.deletedAt)))}</div>`:''}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'?'':(splitBreak(t)||atag(t.acc))}</td><td class="n">${money(t.amount)}</td><td class="acts"><button class="btn sm" data-act="undel" data-id="${esc(t.id)}">Restore</button><button class="btn sm ghost danger" data-act="purge" data-id="${esc(t.id)}">Delete forever</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><b>Your Bin is empty</b><p>Deleted entries and quotations wait here until you restore them.</p></div>`}
+ ${items.length?`<div class="tw"><table class="mc mac"><thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Account</th><th class="n">Amount</th><th></th></tr></thead><tbody>${items.map(t=>`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}${t.deletedAt?`<div>deleted ${fmtDate(iso(new Date(t.deletedAt)))}</div>`:''}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'?'':(splitBreak(t)||atag(t.acc))}</td><td class="n">${mn(t.amount)}</td><td class="acts"><button class="btn sm" data-act="undel" data-id="${esc(t.id)}">Restore</button><button class="btn sm ghost danger" data-act="purge" data-id="${esc(t.id)}">Delete forever</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><b>Your Bin is empty</b><p>Deleted entries and quotations wait here until you restore them.</p></div>`}
  </div>${bq.length?`<div class="card"><div class="card-h"><h2>Deleted quotations</h2></div><div class="tw"><table class="mc mac"><thead><tr><th>Date</th><th>No.</th><th>Customer</th><th></th></tr></thead><tbody>${bq.map(q=>`<tr><td class="sub" style="white-space:nowrap">${fmtDate(q.date)}${q.deletedAt?`<div>deleted ${fmtDate(iso(new Date(q.deletedAt)))}</div>`:''}</td><td>${esc(q.no)}</td><td>${esc(q.cust)}</td><td class="acts"><button class="btn sm" data-act="qundel" data-id="${esc(q.id)}">Restore</button><button class="btn sm ghost danger" data-act="qpurge" data-id="${esc(q.id)}">Delete forever</button></td></tr>`).join('')}</tbody></table></div></div>`:''}`;}
 function emptyBinNow(){const by={};for(const t of binItems()){(by[t._b]=by[t._b]||{})[t.id]=null}for(const [b,pt] of Object.entries(by))writeDoc(b,{txns:pt});const qb={};for(const q of binQuotes()){(qb[q._b]=qb[q._b]||{})[q.id]=null}for(const [b,pt] of Object.entries(qb))writeDoc(b,{q:pt});toast('Bin emptied')}
 function swatches(name,cur,mode){const sel=PAL.includes(cur)?cur:'';
@@ -1800,7 +1801,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
  let itemProfit=0,anyItemCost=false;
  const rows=items.map((i,n)=>{const q=+i.qty||1,pr=+i.price||0,bill=r2(q*pr),hc=i.cost!=null&&i.cost!=='',uc=hc?+i.cost:null,lc=hc?r2(q*uc):null,lp=lc==null?null:r2(bill-lc);
   if(lp!=null){itemProfit+=lp;anyItemCost=true}
-  return`<tr><td>${esc(i.name||'Item '+(n+1))}</td><td class="n">${q}</td><td class="n">${uc==null?'—':money(uc)}</td><td class="n">${money(pr)}</td><td class="n">${money(bill)}</td><td class="n ${lp==null?'muted':lp<0?'out':'in'}">${lp==null?'—':money(lp)}</td></tr>`}).join('');
+  return`<tr><td>${esc(i.name||'Item '+(n+1))}</td><td class="n">${q}</td><td class="n">${uc==null?'—':mn(uc)}</td><td class="n">${mn(pr)}</td><td class="n">${mn(bill)}</td><td class="n ${lp==null?'muted':lp<0?'out':'in'}">${lp==null?'—':mn(lp)}</td></tr>`}).join('');
  const xs=t.type==='sale'?xcSum(t.xc):0,dsc=+t.disc>0?+t.disc:0,profit=t.type!=='sale'?null:cost!=null?r2(amt-xs-cost):(anyItemCost?r2(itemProfit-dsc):null);
  const pc=profit==null?'muted':profit<0?'out':'in';
  const g=(l,v)=>`<div><span class="sub">${l}</span><br>${v}</div>`,dash='<span class="muted">—</span>';
@@ -1828,7 +1829,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
   ${t.note?`<p class="sub" style="margin:12px 0 0">${esc(t.note)}</p>`:''}
   ${items.length?`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Cost (each)</th><th class="n">Price (each)</th><th class="n">Bill</th><th class="n">Profit</th></tr></thead>
   <tbody>${rows}</tbody>
-  <tfoot><tr><td colspan="4">Total</td><td class="n">${money(items.reduce((a,i)=>a+(+i.qty||1)*(+i.price||0),0))}</td><td class="n ${pc}">${profit==null?'—':money(profit)}</td></tr></tfoot></table></div>`:''}
+  <tfoot><tr><td colspan="4">Total</td><td class="n">${mn(items.reduce((a,i)=>a+(+i.qty||1)*(+i.price||0),0))}</td><td class="n ${pc}">${profit==null?'—':mn(profit)}</td></tr></tfoot></table></div>`:''}
   <div class="kpis" style="margin-top:14px">${k.join('')}</div>
  </div>
  ${t.deleted?'':`<footer><button class="btn ghost danger icb" data-act="del" data-id="${esc(id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>${t.type==='sale'?`<button class="btn" data-act="billPdf" data-id="${esc(id)}">Bill PDF</button>`:''}<button class="btn pri" data-act="edit" data-id="${esc(id)}">Edit</button></footer>`}</div></div>`;}
@@ -2252,7 +2253,7 @@ function qInput(ev){const el=ev.target,d=el.dataset;
  else if(el.name==='tax')document.querySelectorAll('#qf [data-qi=gst]').forEach(x=>x.placeholder=el.value.trim()||'0');
  qHints()}
 function qHints(){const f=$('#qf');if(!f)return;const c=quoteCalc({items:Q.e.items,xc:Q.e.xc,disc:discOf(f.disc.value),tax:discOf(f.tax.value),incl:f.incl.value==='1'});
- document.querySelectorAll('#qf [data-qa]').forEach(el=>{const i=Q.e.items[+el.dataset.qa];el.textContent=i&&+i.price>0?money(r2((+i.qty||1)*(+i.price||0))):''});
+ document.querySelectorAll('#qf [data-qa]').forEach(el=>{const i=Q.e.items[+el.dataset.qa];el.textContent=i&&+i.price>0?mn(r2((+i.qty||1)*(+i.price||0))):''});
  $('#qTot').innerHTML=c.pre>0?`Items ${money(c.sub)}${c.xs>0?` + charges ${money(c.xs)}`:''}${!c.incl&&c.gst>0?` + GST ${money(c.gst)}`:''}${c.disc>0?` − discount ${money(c.disc)}`:''} = <b>Total ${money(c.total)}</b>${c.incl&&c.gst>0?` · includes GST ${money(c.gst)}`:''}`:''}
 function saveQuote(pdf,next){readQuote();const e=Q.e,err=m=>{$('#qerr').textContent=m;return false};
  if(!e.no.trim())return err('Enter a quotation number.');
@@ -2286,7 +2287,7 @@ function shopForm(){const i=M().shopInfo||{};
 function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const c=quoteCalc(q),hasG=c.byRate.length>0,st=(QST.find(x=>x[0]===q.status)||['',q.status])[1],ex=qExpired(q);
  const g=(l,v)=>`<div><span class="sub">${l}</span><br>${v}</div>`,dash='<span class="muted">—</span>';
  const cells=[g('Date',`<b>${fmtDate(q.date)}</b>`),g('Valid until',q.valid?`<b>${fmtDate(q.valid)}</b>${ex?' <span class="badge-od">Expired</span>':''}`:dash),g('Customer',`<b>${esc(q.cust)}</b>${q.phone?`<div class="sub">${esc(q.phone)}</div>`:''}${q.addr?`<div class="sub">${esc(q.addr)}</div>`:''}`),g('Status',`<span class="tag">${esc(st)}</span>`)];
- const rows=c.items.map(i=>`<tr><td>${esc(i.name||'Item')}</td><td class="n">${+i.qty||1}</td><td class="n">${money(hasG?i.rateEx:+i.price||0)}</td>${hasG?`<td class="n">${i.rate>0?i.rate+'%':'—'}</td><td class="n">${i.rate>0?money(i.gst0):'—'}</td>`:''}<td class="n">${money(hasG?i.tot:i.amt)}</td></tr>`).join('');
+ const rows=c.items.map(i=>`<tr><td>${esc(i.name||'Item')}</td><td class="n">${+i.qty||1}</td><td class="n">${mn(hasG?i.rateEx:+i.price||0)}</td>${hasG?`<td class="n">${i.rate>0?i.rate+'%':'—'}</td><td class="n">${i.rate>0?mn(i.gst0):'—'}</td>`:''}<td class="n">${mn(hasG?i.tot:i.amt)}</td></tr>`).join('');
  const k=hasG?[kpi('Subtotal (excl. GST)',money(c.exSub))]:[kpi('Items',money(c.sub))];
  if(hasG){for(const r of c.byRate)k.push(kpi('GST '+r.rate+'%',money(r.gst)));for(const x of c.exCh)k.push(kpi(esc(x.label),money(x.ex)));if(c.disc>0)k.push(kpi('Discount','<span class="out">− '+money(c.disc)+'</span>'))}
  else{for(const x of (q.xc||[]))k.push(kpi(esc(x.label),money(+x.amount||0)));if(c.disc>0)k.push(kpi('Discount','<span class="out">− '+money(c.disc)+'</span>'))}

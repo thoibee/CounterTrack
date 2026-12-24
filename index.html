@@ -74,12 +74,12 @@ aside{overscroll-behavior:contain}
  .bnav .bm::after{content:'';display:block;height:1px;background:var(--line);margin:6px 6px 0}
  #bscrim{display:none;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.3)}#bscrim.on{display:block;animation:rise .2s}
  #view{touch-action:pan-y}
- #view.swL{animation:swl .3s cubic-bezier(.2,.8,.2,1)}#view.swR{animation:swr .3s cubic-bezier(.2,.8,.2,1)}
+ #view.swL{animation:swl var(--sd,.26s) cubic-bezier(.3,0,.2,1)}#view.swR{animation:swr var(--sd,.26s) cubic-bezier(.3,0,.2,1)}html.swing{overflow-x:hidden}
 }
 @keyframes btpop{0%{transform:scale(1)}35%{transform:scale(.86)}100%{transform:scale(1)}}
 @keyframes bmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes swl{from{opacity:0;transform:translateX(44px)}to{opacity:1;transform:none}}
-@keyframes swr{from{opacity:0;transform:translateX(-44px)}to{opacity:1;transform:none}}
+@keyframes swl{from{transform:translateX(var(--sw,60px))}to{transform:none}}
+@keyframes swr{from{transform:translateX(var(--sw,-60px))}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.bnav *,#view{animation:none!important;transition:none!important}}
 .setsec{margin:26px 2px 10px;font-size:13px;font-weight:600;color:var(--muted)}.top+.setsec{margin-top:6px}
 
@@ -106,6 +106,7 @@ aside{overscroll-behavior:contain}
 #view.pgIn{animation:pgIn .22s cubic-bezier(.2,.7,.2,1)}
 .skel{display:grid;gap:12px}.sk-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .sk{display:block;height:92px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--ink) 9%,transparent) 50%,transparent 70%) 0 0/250% 100%,color-mix(in srgb,var(--surface) 70%,transparent);animation:skm 1.3s ease-in-out infinite}
+.sk-hero{height:150px}.sk-tile{height:88px}.sk-bar{height:46px;border-radius:12px}.sk-acc{height:130px}.sk-rows{display:grid;gap:8px}.sk-r{height:58px;border-radius:12px}
 .sk-t{height:34px;width:55%;border-radius:10px}.sk-w{height:220px}
 @keyframes skm{from{background-position:150% 0,0 0}to{background-position:-50% 0,0 0}}
 @media(prefers-reduced-motion:reduce){#view.pgIn,.sk{animation:none}}
@@ -817,7 +818,8 @@ const fmtDate=s=>{if(!s)return'';const d=new Date(s+'T00:00:00');return d.toLoca
 const monthName=s=>new Date(s.slice(0,7)+'-01T00:00:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'});
 const f0=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
 const f2=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
-const money=n=>{n=Math.round((+n||0)*100)/100;return(Number.isInteger(n)?f0:f2).format(n)};
+const decMode=()=>{try{return localStorage.getItem('pcledger.devDec')||'auto'}catch(e){return'auto'}};
+const money=n=>{n=Math.round((+n||0)*100)/100;const m=decMode();if(m==='hide')return f0.format(Math.round(n));if(m==='show')return f2.format(n);return(Number.isInteger(n)?f0:f2).format(n)};
 const num=v=>{const s=String(v??'').replace(/[,₹\s]/g,'');if(s==='')return NaN;const x=Number(s);return isFinite(x)?x:NaN};
 const r2=n=>Math.round(n*100)/100;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -855,7 +857,7 @@ const accColor=id=>{const a=M().accounts?.[id];if(a&&HEX.test(a.color||''))retur
 const atag=id=>`<span class="atag" style="--c:${accColor(id)}">${esc(accName(id))}</span>`;
 function splitBreak(t){const sp=Array.isArray(t.splits)?t.splits.filter(x=>+x.amount):[];if(sp.length<2)return null;
  return sp.map(x=>x.mode==='Set-Off'?`<div class="splb"><span class="tag">Set-Off</span><b class="num">${money(+x.amount)}</b></div>`:`<div class="splb">${atag(x.acc)}<b class="num">${money(+x.amount)}</b>${x.mode&&x.mode!=='Cash'&&M().accounts?.[x.acc]?.kind!=='cash'?`<span class="sub">${esc(x.mode)}</span>`:''}</div>`).join('')}
-const apill=(id,v)=>`<span class="atag apill" style="--c:${accColor(id)}">${esc(accName(id))}<b class="num ${v<0?'out':''}">${f2.format(v)}</b></span>`;
+const apill=(id,v)=>`<span class="atag apill" style="--c:${accColor(id)}">${esc(accName(id))}<b class="num ${v<0?'out':''}">${(decMode()==='hide'?f0:f2).format(v)}</b></span>`;
 const binQuotes=()=>quoteList(true).filter(q=>q.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
 const binItems=()=>Object.values(S.txns).filter(t=>t.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)||sortTx(a,b));
 const partyList=()=>Object.entries(M().parties||{}).filter(([,p])=>p&&!p.deleted).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name)));
@@ -1032,7 +1034,17 @@ addEventListener('touchmove',e=>{if(bmOpen&&e.cancelable)e.preventDefault()},{pa
 addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.btn,.fab,.seg button,.chip,.sbtn,.icb,.mood,.swb,.nav a,.dd-m button,.fr,.bnav .bnew');if(!el)return;el.classList.add('pressed');const t0=performance.now();let done=false;const off=()=>{if(done)return;done=true;removeEventListener('pointerup',off,true);removeEventListener('pointercancel',off,true);setTimeout(()=>el.classList.remove('pressed'),Math.max(0,140-(performance.now()-t0)))};addEventListener('pointerup',off,true);addEventListener('pointercancel',off,true);setTimeout(off,4000)},{passive:true,capture:true});
 const hapOn=()=>devGet('devHaptic')!=='off';
 addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!hapOn()||!navigator.vibrate)return;if(e.target.closest&&e.target.closest('.btn,.fab,.seg button,.chip,.sbtn,.icb,.mood,.bnav a,.bnav button,.nav a'))try{navigator.vibrate(8)}catch(_){}},{passive:true});
-const skelHtml=()=>`<div class="skel" aria-label="Loading"><i class="sk sk-t"></i><div class="sk-g"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div><i class="sk sk-w"></i></div>`;
+const skelHtml=(r)=>{r=r||(typeof route==='function'?route():'home');const k=n=>'<i class="sk"></i>'.repeat(n),rows=n=>`<div class="sk-rows">${'<i class="sk sk-r"></i>'.repeat(n)}</div>`,t='<i class="sk sk-t"></i>',tiles=n=>`<div class="sk-g">${'<i class="sk sk-tile"></i>'.repeat(n)}</div>`;
+ const L={home:t+'<i class="sk sk-hero"></i>'+tiles(4)+'<i class="sk sk-w"></i>',
+ daybook:t+'<i class="sk sk-bar"></i>'+tiles(2)+rows(8),
+ dues:t+tiles(4)+'<i class="sk sk-bar"></i>'+rows(4),
+ parties:t+'<i class="sk sk-bar"></i>'+rows(9),
+ quotes:t+'<i class="sk sk-bar"></i>'+rows(7),
+ accounts:t+'<div class="sk-g">'+'<i class="sk sk-acc"></i>'.repeat(4)+'</div>',
+ reports:t+'<i class="sk sk-bar"></i>'+tiles(4)+'<i class="sk sk-w"></i>',
+ bin:t+rows(6),
+ tools:t+'<i class="sk sk-w"></i><i class="sk sk-w"></i>'};
+ return `<div class="skel" aria-label="Loading">${L[r]||L.home}</div>`};
 (()=>{let sy=0,sx=0,on=false,act=false,d=0,busy=false,armed=false;const TH=70,v=()=>$('#view');
  const rb=x=>Math.min(125,x*.55*(1-Math.min(.45,x/1000)));
  const rstv=()=>{const e=v();if(e){e.style.transition='';e.style.transform=''}};
@@ -1053,7 +1065,7 @@ function render(){
  saveFilters();
  const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.f,sel=fk&&ae.selectionStart;
  shell();$('#banner').innerHTML=bannerHtml();status();
- if(!S.docs.meta){$('#view').innerHTML=skelHtml();return}
+ if(!S.docs.meta){$('#view').innerHTML=skelHtml(route());return}
  const r=route();$('#view').innerHTML=({home:vHome,daybook:vDaybook,parties:vParties,quotes:vQuotes,dues:vDues,accounts:vAccounts,reports:vReports,bin:vBin,tools:vTools}[r])();
  {const v=$('#view');if(!v.querySelector('.crumb')){const g={quotes:'Ledger',dues:'Ledger',parties:'Books',accounts:'Books',reports:'Books',bin:'System',tools:'System'}[r];if(g)v.insertAdjacentHTML('afterbegin',`<div class="crumb">${svg(r)}${g}</div>`)}}
  if(FLASHP.size){const ps=[...FLASHP];FLASHP.clear();if(r==='dues'||r==='parties')ps.forEach(id=>document.querySelectorAll(`#view [data-act=openParty][data-id="${id.replace(/"/g,'')}"]`).forEach(el=>{const row=el.closest('.list-row,tr')||el;row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash')}))}
@@ -1108,15 +1120,15 @@ function bmSet(on){bmOpen=!!on;const bn=$('#bnav');if(!bn)return;bn.classList.to
  document.addEventListener('touchmove',e=>{if(!ok)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(!lock){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.6)lock=true;else{if(Math.abs(dy)>12)ok=false;return}}
   const i=TAB.indexOf(route()),n=i+(dx<0?1:-1),has=n>=0&&n<TAB.length,el=$('#view');
-  el.style.transition='none';el.style.transform=`translateX(${has?dx*.75:dx*.22}px)`;el.style.opacity=has?String(1-Math.min(.55,Math.abs(dx)/420)):'1'},{passive:true});
+  el.style.transition='none';el.style.transform=`translateX(${has?dx*.75:dx*.22}px)`;el.style.opacity='1'},{passive:true});
  document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,dt=Math.max(1,Date.now()-st),el=$('#view');
   if(!lock){return}lock=false;
   const i=TAB.indexOf(route()),n=i+(dx<0?1:-1),go=n>=0&&n<TAB.length&&Math.abs(dy)<Math.abs(dx)*.7&&(Math.abs(dx)>90||(Math.abs(dx)>40&&Math.abs(dx)/dt>.5));
   if(!go){el.style.transition='transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s';el.style.transform='translateX(0)';el.style.opacity='1';setTimeout(()=>rst(el),300);return}
   const r=el.getBoundingClientRect(),c=el.cloneNode(true);c.removeAttribute('id');c.classList.remove('swL','swR');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
   c.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden;margin:0;pointer-events:none;z-index:20;transition:none;transform:${el.style.transform||'none'};opacity:${el.style.opacity||1}`;
-  document.body.appendChild(c);c.getBoundingClientRect();c.style.transition='transform .26s cubic-bezier(.3,0,.7,1),opacity .26s ease-out';c.style.transform=`translateX(${dx<0?-90:90}px)`;c.style.opacity='0';setTimeout(()=>c.remove(),300);
-  el.style.transition='none';el.style.opacity='0';swDir=dx<0?'swL':'swR';location.hash='#'+TAB[n]},{passive:true});
+  document.documentElement.classList.add('swing');document.body.appendChild(c);c.getBoundingClientRect();const W=r.width+16,sp=Math.abs(dx)/dt>1.2?.2:.26;c.style.transition=`transform ${sp}s cubic-bezier(.3,0,.2,1)`;c.style.transform=`translateX(${dx<0?-W:W}px)`;setTimeout(()=>{c.remove();document.documentElement.classList.remove('swing')},sp*1000+60);
+  el.style.transition='none';el.style.setProperty('--sw',(dx<0?W+dx:-W+dx)+'px');el.style.setProperty('--sd',sp+'s');swDir=dx<0?'swL':'swR';location.hash='#'+TAB[n]},{passive:true});
  document.addEventListener('touchcancel',()=>{if(lock){lock=false;ok=false;const el=$('#view');el.style.transition='transform .25s,opacity .25s';el.style.transform='translateX(0)';el.style.opacity='1';setTimeout(()=>rst(el),280)}},{passive:true})})();
 function openSide(){if($('#side').classList.contains('open')){closeSide();return}$('#side').classList.add('open');$('#scrim').classList.add('on')}
 document.addEventListener('touchmove',e=>{const a=e.target.closest&&e.target.closest('aside.open');if(a&&a.scrollHeight<=a.clientHeight+1)e.preventDefault()},{passive:false});
@@ -1461,6 +1473,7 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
     <p class="hint" style="margin:8px 0 0">Theme and colour apply to this device only.${myAccent()?' <button class="btn sm ghost" data-act="accentReset">Reset to default</button>':''}</p></div>
    <div class="fld"><span>Mood</span><div class="moods"><button type="button" class="mood ${MOOD()?'':'on'}" data-act="mood" data-k=""><i style="background:linear-gradient(135deg,var(--sunk),var(--line))"></i>Plain</button>${Object.entries(MOODS).map(([k,m])=>`<button type="button" class="mood ${devGet('devMood')===k?'on':''}" data-act="mood" data-k="${k}"><i style="background:linear-gradient(135deg,${m.accent},${m.wash2})"></i>${m.n}</button>`).join('')}</div></div>
    <div class="fld" style="margin-bottom:0"><span>Surface</span><div class="moods"><button type="button" class="mood ${devGet('devSurface')==='solid'?'on':''}" data-act="surface" data-k="solid">Solid</button><button type="button" class="mood ${(devGet('devSurface')||'glass')==='glass'?'on':''}" data-act="surface" data-k="glass">Glass</button></div></div>
+      <div class="fld" style="margin:14px 0 0"><span>Paise (decimals)</span><div class="moods">${[['auto','Auto'],['show','Show'],['hide','Hide']].map(([k,l])=>`<button type="button" class="mood ${decMode()===k?'on':''}" data-act="dec" data-k="${k}">${l}</button>`).join('')}</div><p class="hint" style="margin:6px 0 0">Only changes what you see on screen. Saved amounts stay exact.</p></div>
    <div class="fld" style="margin:14px 0 0"><span>Vibrate on tap</span><div class="moods"><button type="button" class="mood ${hapOn()?'on':''}" data-act="haptic" data-k="on">On</button><button type="button" class="mood ${hapOn()?'':'on'}" data-act="haptic" data-k="off">Off</button></div><p class="hint" style="margin:6px 0 0">Works on Android phones.</p></div></div>
  </div>
  <p class="setsec">Accounts and categories</p>
@@ -2241,6 +2254,7 @@ const ACT={
  setAccent:d=>{devSet('devAccent',d.c);applyTheme();render()},
  accentReset:()=>{devSet('devAccent','');applyTheme();render()},
  surface:d=>{devSet('devSurface',d.k);applyTheme();render()},
+ dec:d=>{devSet('devDec',d.k);render()},
  haptic:d=>{devSet('devHaptic',d.k);if(d.k==='on'&&navigator.vibrate)try{navigator.vibrate(12)}catch(_){}render()},
  mood:d=>{devSet('devMood',d.k||'');if(d.k)devSet('devAccent','');applyTheme();render()},
  logoPick:()=>$('#logoIn').click(),

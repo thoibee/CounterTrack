@@ -548,7 +548,6 @@ tr.itm-click:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
  /* filters: search on top, the rest swipes sideways */
  .frow .fscroll{display:flex;gap:8px;flex:1 0 100%;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
  .frow .fscroll::-webkit-scrollbar{display:none}
- .frow .fscroll .ddm{position:fixed;left:12px;right:12px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60}
  .frow .fscroll>*{flex:0 0 auto}
  .frow>.grow{flex:1 0 100%}
  /* dashboard: three tiles in one row, account pills swipe */
@@ -764,6 +763,8 @@ th,td{padding:var(--s3) var(--s4)}
 html,body{max-width:100%;overflow-x:clip}
 @media (max-width:600px){.modal footer{flex-wrap:wrap}.modal footer .btn{flex:1 1 auto;justify-content:center}.modal footer .btn.icb{flex:0 0 auto}}
 @media (max-width:860px){main{padding:var(--s4) var(--s3) 112px}.modal header{padding:var(--s4) var(--s4) var(--s2)}.modal .body,#ef.modal .body,#qf.modal .body,#rpm.modal .body{padding:var(--s2) var(--s4)}.modal footer{padding:var(--s3) var(--s4) var(--s4)}}
+.clrx{position:absolute;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;z-index:2;padding:0}.clrx[hidden]{display:none}
+@media (max-width:600px){#gf.qset footer .btn{flex:0 0 auto}}
 </style>
 <style id="dash-layout">
 /* Dashboard layout: big balance hero, a row of three number tiles under it, chart controls only on hover */
@@ -2334,7 +2335,7 @@ function saveQuote(pdf,next){readQuote();const e=Q.e,err=m=>{$('#qerr').textCont
  if(pdf)setTimeout(()=>quotePdf(id,true),50);if(next)setTimeout(()=>openQuote(),60);return true}
 const SHOPF=[['addr','Address'],['phone','Phone'],['email','E-mail'],['gst','GSTIN'],['web','Website'],['pay','Bank / UPI payment details']];
 function shopLines(){const i=M().shopInfo||{},out=[];if(i.gst)out.push('GSTIN: '+i.gst);for(const l of String(i.addr||'').split('\n'))if(l.trim())out.push(l.trim());
- const pe=[i.phone?'Phone: '+i.phone:'',i.email?'Email: '+i.email:''].filter(Boolean).join('   ');if(pe)out.push(pe);if(i.web)out.push(i.web);
+ if(i.phone)out.push('Phone: '+i.phone);if(i.email)out.push('Email: '+i.email);if(i.web)out.push(i.web);
  for(const l of String(M().qHead||'').split('\n'))if(l.trim())out.push(l.trim());return out}
 function shopForm(){const i=M().shopInfo||{};
  formModal('Shop details',`<p class="sub" style="margin-top:0">Printed at the top of your quotations. Leave out anything you don’t want shown.</p>
@@ -2364,7 +2365,7 @@ function quoteSettings(){const m=M();
  <label class="fld"><span>Quotation number prefix</span><input name="pre" value="${esc(m.qPre||'QT-')}" maxlength="12"></label>
  <label class="fld"><textarea name="note" aria-label="Default note" rows="3" placeholder="Default note (pre-filled in every new quotation, e.g. delivery time or warranty)">${esc(m.qNotes||'')}</textarea></label>
 <label class="fld"><textarea name="terms" aria-label="Default terms &amp; conditions" placeholder="Default terms &amp; conditions" rows="4">${esc(m.qTerms??QTERMS)}</textarea></label>`,
- f=>{const gg=f.gst.value.trim()===''?18:num(f.gst.value);if(!isFinite(gg)||gg<0||gg>100)return'GST must be a percentage between 0 and 100.';writeDoc('meta',{qGst:gg,qIncl:f.incl.value==='1',qHead:f.head?f.head.value.trim():(m.qHead||''),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim(),qNotes:f.note.value.trim()});toast('Quotation details saved')})}
+ f=>{const gg=f.gst.value.trim()===''?18:num(f.gst.value);if(!isFinite(gg)||gg<0||gg>100)return'GST must be a percentage between 0 and 100.';writeDoc('meta',{qGst:gg,qIncl:f.incl.value==='1',qHead:f.head?f.head.value.trim():(m.qHead||''),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim(),qNotes:f.note.value.trim()});toast('Quotation details saved')});$('#gf').classList.add('qset')}
 async function pdfQuote(q,K={title:'QUOTATION',no:'Quotation no.',to:'QUOTATION FOR',word:'Quotation'}){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=[];let cs=null,y=0;
  const mc=document.createElement('canvas').getContext('2d'),sw=(t,z,b)=>{mc.font=`${b?'bold ':''}${z}px Arial, Helvetica, sans-serif`;return mc.measureText(t).width};
  const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/₹/g,'Rs.').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);
@@ -2551,6 +2552,30 @@ if(window.Platform)Platform.start(boot);else boot();
 
 /*pnlclose*/document.addEventListener('click',e=>{const w=document.querySelector('.modal-wrap.pnl:not(.pnlf)');if(!w||e.target.closest('.modal')||e.target.closest('[data-act=detail]'))return;try{closeModal()}catch(_){}},true);window.addEventListener('hashchange',()=>{if(document.querySelector('.modal-wrap.pnl:not(.pnlf)')){try{closeModal()}catch(_){}}});
 
+/*ddplace: date menu always drops from its button and stays on screen*/(function(){const place=()=>{const m=document.querySelector('.ddm');if(!m){const v=document.querySelector('#view');if(v&&v.dataset.ddroom){v.style.paddingBottom='';delete v.dataset.ddroom}return}if(m.dataset.pl)return;const b=m.parentElement.querySelector('.dd-b');if(!b)return;m.dataset.pl=1;
+ const s=m.style;s.animation='none';s.position='fixed';s.right=s.bottom='auto';s.margin='0';s.zIndex=60;s.left=s.top='0px';
+ const w=m.offsetWidth,H=m.scrollHeight+2,nav=document.querySelector('.bnav'),floor=(nav&&nav.offsetHeight?nav.getBoundingClientRect().top:innerHeight)-8;
+ /* short of room underneath: move the page up first so the list can still drop down */
+ let r=b.getBoundingClientRect();const short=Math.ceil(H-(floor-r.bottom-4))+2;if(short>0){const v=document.querySelector('#view'),room=document.documentElement.scrollHeight-innerHeight-scrollY;if(v&&short>room){v.dataset.ddroom=1;v.style.paddingBottom=Math.ceil(short-room)+'px'}scrollBy({top:Math.min(short,Math.max(0,r.top-12)),behavior:'instant'});r=b.getBoundingClientRect()}
+ m._b=b;m._y=r.top;m._x=r.left;const o=m.getBoundingClientRect();
+ const below=floor-r.bottom-4,above=r.top-12,up=below<180&&above>below,hh=Math.min(H,Math.max(120,up?above:below));
+ const left=Math.max(8,Math.min(r.left+w>innerWidth-8?r.right-w:r.left,innerWidth-w-8)),top=up?r.top-4-hh:r.bottom+4;
+ /* o is where 0,0 really lands: a blurred or animated parent can shift it */
+ s.left=(left-o.left)+'px';s.top=(top-o.top)+'px';s.maxHeight=hh+'px';s.overflowY='auto';s.animation=''};
+ const shut=e=>{if(!S.ui.dd||(e&&e.target.closest&&e.target.closest('.ddm')))return;const m=document.querySelector('.ddm');if(e&&m&&m._b){const r=m._b.getBoundingClientRect();if(Math.abs(r.top-m._y)<6&&Math.abs(r.left-m._x)<6)return}S.ui.dd=null;document.querySelector('.ddm')?.remove()};
+ new MutationObserver(place).observe(document.body,{childList:true,subtree:true});addEventListener('scroll',shut,true);addEventListener('resize',()=>shut())})();
+/*backclose: the phone's back gesture closes the open window instead of leaving the page*/(function(){let pushed=false,skip=false;
+ const isOpen=()=>!!($('#modal').children.length||document.getElementById('find'));
+ const sync=()=>{if(skip)return;const o=isOpen();if(o&&!pushed){history.pushState({ctWin:1},'');pushed=true}else if(!o&&pushed){pushed=false;if(history.state&&history.state.ctWin){skip=true;history.back()}}};
+ addEventListener('popstate',()=>{if(skip){skip=false;sync();return}if(!pushed)return;pushed=false;document.getElementById('find')?.remove();closeModal();sync()});
+ new MutationObserver(sync).observe(document.body,{childList:true,subtree:true})})();
+/*clearx: an X inside every search box*/(function(){const Q='input[placeholder^="Search"]';
+ const fit=i=>{const x=i._x;if(!x||!i.isConnected)return;x.hidden=!i.value||!i.offsetWidth;x.style.left=(i.offsetLeft+i.offsetWidth-34)+'px';x.style.top=(i.offsetTop+(i.offsetHeight-28)/2)+'px'};
+ const scan=()=>document.querySelectorAll(Q).forEach(i=>{if(!i._x||!i._x.isConnected){const x=document.createElement('button');x.type='button';x.className='clrx';x.textContent='✕';x.setAttribute('aria-label','Clear search');
+  x.addEventListener('pointerdown',e=>e.preventDefault());x.addEventListener('click',e=>{e.stopPropagation();i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus();fit(i)});
+  if(getComputedStyle(i.parentElement).position==='static')i.parentElement.style.position='relative';i.style.paddingRight='38px';i.after(x);i._x=x}fit(i)});
+ document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches(Q))fit(e.target)});addEventListener('resize',scan);
+ new MutationObserver(m=>{if(m.every(r=>[...r.addedNodes].every(n=>n.className==='clrx')&&!r.removedNodes.length))return;scan()}).observe(document.body,{childList:true,subtree:true});scan()})();
 /*ddsel*/(function(){const enh=sel=>{if(sel.dataset.dd)return;sel.dataset.dd=1;sel.style.display='none';const w=document.createElement('div');w.className='psw ddw'+(sel.classList.contains('in-f')?' ddf':'');w.style.flex=getComputedStyle(sel).flex;w.innerHTML='<button type="button" class="dd-btn"></button><div class="sugg"></div>';sel.after(w);const btn=w.firstChild,box=w.lastChild;
  const lab=()=>{btn.textContent=sel.options[sel.selectedIndex]?.text||''};lab();
  const close=()=>{box.innerHTML='';w.classList.remove('open');removeEventListener('scroll',onScr,true);removeEventListener('resize',close)};

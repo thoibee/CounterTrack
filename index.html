@@ -1375,7 +1375,7 @@ function dbRows(){const u=S.ui;const q=u.q.trim().toLowerCase();
   (!q||[t.note,t.ref,partyName(t.party),catName(t.cat),TYPES[t.type]?.label,String(t.amount)].join(' ').toLowerCase().includes(q))).sort(sortTx);}
 function dbTotals(rows){let ti=0,to=0,tp=0;for(const t of rows){const f=rowFlow(t);f>0?ti+=f:to-=f;const p=profitOf(t);if(p!=null)tp+=p}return{n:rows.length,ti,to,tp}}
 function dbSummary(){const x=dbTotals(dbRows());return`<b>${x.n}</b> entr${x.n===1?'y':'ies'}`}
-const DB_PAGE=10;
+const DB_PAGE=15;
 function dbResults(){const u=S.ui,rows=dbRows();const x=dbTotals(rows);
  const sig=[u.from,u.to,u.q,u.type,u.acc,u.cat,u.bPre].join('|');if(S.ui.pgSig!==sig){S.ui.pgSig=sig;S.ui.pg=1}
  const pages=Math.max(1,Math.ceil(rows.length/DB_PAGE));const pg=Math.min(Math.max(1,S.ui.pg||1),pages);S.ui.pg=pg;

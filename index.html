@@ -29,6 +29,7 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
 .in{color:var(--in)}.out{color:var(--out)}.muted{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/*hdal*/.q-cols span:nth-child(2),.q-cols span:nth-child(3),.q-cols span:nth-child(4){text-align:right;padding-right:12px;white-space:nowrap}.spl-cols .r{padding-right:10px}
 </style>
 <style id="perf">
 /* smoother scrolling: blur only where it is cheap (sidebar and pop-ups), none on every card */
@@ -1508,18 +1509,18 @@ function chartCard(id,body){const c=chartPrefs(),vis=c.order.filter(k=>!c.hidden
   <select class="in-f chsel" data-act-change="chSz" data-id="${id}" aria-label="Chart size">${CH_SZL.map(([k,l])=>`<option value="${k}" ${sz===k?'selected':''}>${l}</option>`).join('')}</select>
   <button class="btn sm ghost" data-act="chMove" data-id="${id}" data-d="-1" ${n<=0?'disabled':''} aria-label="Move up">↑</button>
   <button class="btn sm ghost" data-act="chMove" data-id="${id}" data-d="1" ${n>=vis.length-1?'disabled':''} aria-label="Move down">↓</button>
-  <button class="btn sm ghost" data-act="chHide" data-id="${id}">Hide</button></div></div><div class="chb">${body}</div></div>`}
+  ${id==='top'?'<button class="btn sm ghost" data-act="topExpand">Expand</button>':''}<button class="btn sm ghost" data-act="chHide" data-id="${id}">Hide</button></div></div><div class="chb">${body}</div></div>`}
 function agePanel(){const t0=today(),R=duesBuckets().receive,days=d=>Math.round((new Date(t0+'T00:00:00')-new Date(d+'T00:00:00'))/864e5);
  const B=[{n:'No due date',c:'var(--muted)',f:x=>!x.due},{n:'Not yet due',c:'var(--in)',f:x=>x.due&&x.due>=t0},{n:'1–7 days late',c:'var(--warn)',f:x=>x.due&&x.due<t0&&days(x.due)<=7},{n:'8–30 days late',c:'#d9822b',f:x=>x.due&&x.due<t0&&days(x.due)>7&&days(x.due)<=30},{n:'Over 30 days late',c:'var(--out)',f:x=>x.due&&x.due<t0&&days(x.due)>30}].map(b=>{const L=R.filter(b.f);return{...b,L,v:r2(L.reduce((a,x)=>a+x.v,0))}});
  const tot=r2(B.reduce((a,b)=>a+b.v,0)),mx=Math.max(1,...B.map(b=>b.v));if(!tot)return'<div class="empty">Nobody owes you anything right now.</div>';
  return`<div class="agel">${B.map(b=>`<div class="ager"><span class="agen">${b.n}</span><span class="agebar"><i style="width:${(b.v/mx*100).toFixed(1)}%;background:${b.c}"></i></span><b class="num">${mn(b.v)}</b><span class="sub agec">${b.L.length?b.L.length+' customer'+(b.L.length===1?'':'s'):'—'}</span></div>`).join('')}<div class="sub" style="margin-top:8px">Total to receive <b class="num">${money(tot)}</b> · <a href="#dues">Open Dues →</a></div></div>`}
-function topPanel(from,to){const m={};
+function topPanel(from,to,all){const m={};
  for(const t of live()){if(t.type!=='sale'||t.date<from||t.date>to||!Array.isArray(t.items))continue;
-  for(const i of t.items){const q=+i.qty||0,c=+i.cost,pr=+i.price;if(!q||!(c>0)||!(pr>=0)||!i.name)continue;const k=String(i.name).trim().toUpperCase(),o=m[k]||(m[k]={n:k,p:0,q:0});o.p+=q*(pr-c);o.q+=q}}
- const L=Object.values(m).filter(x=>x.p>0).sort((a,b)=>b.p-a.p).slice(0,6);
+  for(const i of t.items){const q=+i.qty||0,c=+i.cost,pr=+i.price;if(!q||!(c>0)||!(pr>=0)||!i.name)continue;const nm0=String(i.name).trim(),k=nm0.toUpperCase(),o=m[k]||(m[k]={n:nm0,p:0,q:0});o.p+=q*(pr-c);o.q+=q}}
+ const L=Object.values(m).filter(x=>x.p>0).sort((a,b)=>b.p-a.p).slice(0,all?500:6);
  if(!L.length)return'<div class="empty">No sales with item costs in this period yet.</div>';
  const mx=Math.max(1,...L.map(x=>x.p));
- return`<div class="agel">${L.map(x=>`<div class="ager"><span class="agen" title="${esc(x.n)}">${esc(x.n.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()))}</span><span class="agebar"><i style="width:${(x.p/mx*100).toFixed(1)}%;background:var(--in)"></i></span><b class="num">${mn(r2(x.p))}</b><span class="sub agec">${x.q} sold</span></div>`).join('')}</div>`}
+ return`<div class="agel">${L.map(x=>`<div class="ager"><span class="agen" title="${esc(x.n)}">${esc(x.n)}</span><span class="agebar"><i style="width:${(x.p/mx*100).toFixed(1)}%;background:var(--in)"></i></span><b class="num">${mn(r2(x.p))}</b><span class="sub agec">${x.q} sold</span></div>`).join('')}</div>`}
 function chartsSection(from,to){const c=chartPrefs(),early=new Set(live().map(t=>t.date.slice(0,7))).size<3,vis=c.order.filter(k=>!c.hidden.includes(k)&&!(early&&(k==='rev'||k==='gp')));
  const ms=[];let m=monthStart(today());for(let i=0;i<12;i++){ms.unshift(m);m=monthStart(addDays(m,-1))}
  const P=ms.map(x=>pl(x,monthEnd(x)));const labs=ms.map(x=>new Date(x+'T00:00:00').toLocaleDateString('en-IN',{month:'short'}));
@@ -2427,6 +2428,7 @@ const ACT={
  export:()=>exportModal('book'),
  rptSend:()=>reportModal(),rpCopy,rpSend,
  exportReport:d=>exportModal('report',d.sec),
+ topExpand:()=>{const u=S.ui;$('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal" style="max-width:640px"><header><h2>Top earners</h2><button class="btn ghost" data-act="closeModal">✕</button></header><div class="body"><p class="sub" style="margin-top:0">Profit by item · ${fmtDate(u.from)} – ${fmtDate(u.to)}</p><div style="max-height:60vh;overflow:auto">${topPanel(u.from,u.to,true)}</div></div></div></div>`},
  exportParty:d=>exportModal('party',d.id),
  accMove:d=>{const vis=accList().map(x=>x[0]),i=vis.indexOf(d.id),j=i+(+d.d);if(i<0||j<0||j>=vis.length)return;const all=accList(true).map(x=>x[0]);const a=all.indexOf(vis[i]),b=all.indexOf(vis[j]);[all[a],all[b]]=[all[b],all[a]];const pt={};all.forEach((id,n)=>pt[id]={order:n});writeDoc('meta',{accounts:pt});render()},
  resetData:()=>resetModal(),

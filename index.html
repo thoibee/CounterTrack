@@ -1660,7 +1660,7 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="logoPick">${m.logo?'Change logo':'Upload logo'}</button>${m.logo?`<button class="btn danger" data-act="logoDel">Remove</button>`:''}</div></div>
 </div>
    <label class="fld"><input aria-label="Shop name" placeholder="Shop name" value="${esc(m.shop)}" data-act-change="shop"></label>
-   <div class="fld">${(()=>{const l=shopLines();return l.length?`<div class="sub" style="line-height:1.55;margin-bottom:8px">${l.map(esc).join('<br>')}${(m.shopInfo||{}).pay?'<br><b>Payment details</b> added':''}</div>`:`<div class="sub" style="margin-bottom:8px">No address, phone or GSTIN added yet.</div>`})()}<button class="btn" data-act="shopForm">${(m.shopInfo&&Object.values(m.shopInfo).some(Boolean))?'Edit shop details':'Add shop details'}</button></div>
+   <div class="fld">${(()=>{const l=shopLines();return l.length?`<div class="sub" style="line-height:1.55;margin-bottom:8px">${l.map(esc).join('<br>')}</div>`:`<div class="sub" style="margin-bottom:8px">No address, phone or GSTIN added yet.</div>`})()}<button class="btn" data-act="shopForm">${(m.shopInfo&&Object.values(m.shopInfo).some(Boolean))?'Edit shop details':'Add shop details'}</button></div>
    <label class="fld"><span>Theme</span><select data-act-change="theme" ${MOOD()?'disabled title="Set by your mood"':''}>${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,l])=>`<option value="${k}" ${myTheme()===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <div class="fld"><span>App accent colour</span>${swatches('accent',HEX.test(myAccent())?myAccent():'#0f766e','app')}
     ${myAccent()?'<p class="hint" style="margin:8px 0 0"><button class="btn sm ghost" data-act="accentReset">Reset to default</button></p>':''}</div>
@@ -2339,16 +2339,14 @@ function saveQuote(pdf,next){readQuote();const e=Q.e,err=m=>{$('#qerr').textCont
  if(terms!==(M().qTerms??''))writeDoc('meta',{qTerms:terms});
  const was=Q.edit;closeModal();render();toast(was?'Quotation updated':'Quotation saved');
  if(pdf)setTimeout(()=>quotePdf(id,true),50);if(next)setTimeout(()=>openQuote(),60);return true}
-const SHOPF=[['addr','Address'],['phone','Phone'],['email','E-mail'],['gst','GSTIN'],['web','Website'],['pay','Bank / UPI payment details']];
+const SHOPF=[['addr','Address'],['phone','Phone'],['email','E-mail'],['gst','GSTIN'],['web','Website']];
 function shopLines(){const i=M().shopInfo||{},out=[];if(i.gst)out.push('GSTIN: '+i.gst);for(const l of String(i.addr||'').split('\n'))if(l.trim())out.push(l.trim());
  if(i.phone)out.push('Phone: '+i.phone);if(i.email)out.push('Email: '+i.email);if(i.web)out.push(i.web);
  for(const l of String(M().qHead||'').split('\n'))if(l.trim())out.push(l.trim());return out}
 function shopForm(){const i=M().shopInfo||{};
- formModal('Shop details',`<p class="sub" style="margin-top:0">Printed at the top of your quotations. Leave out anything you don’t want shown.</p>
- <label class="fld"><textarea name="addr" aria-label="Address" rows="3" placeholder="Address (shop no., street, city, PIN)">${esc(i.addr||'')}</textarea></label>
+ formModal('Shop details',` <label class="fld"><textarea name="addr" aria-label="Address" rows="3" placeholder="Address">${esc(i.addr||'')}</textarea></label>
  <div class="g2"><label class="fld"><input name="phone" aria-label="Phone" inputmode="tel" value="${esc(i.phone||'')}" placeholder="Phone"></label><label class="fld"><input name="email" aria-label="E-mail" value="${esc(i.email||'')}" placeholder="E-mail"></label></div>
- <div class="g2"><label class="fld"><input name="gst" aria-label="GSTIN" value="${esc(i.gst||'')}" maxlength="20" style="text-transform:uppercase" placeholder="GSTIN"></label><label class="fld"><input name="web" aria-label="Website" value="${esc(i.web||'')}" placeholder="Website"></label></div>
- <label class="fld"><textarea name="pay" aria-label="Bank / UPI payment details" rows="3" placeholder="Bank / UPI payment details (account name, number, IFSC, UPI ID…)">${esc(i.pay||'')}</textarea></label><p class="hint">Shown at the bottom of quotations so customers know where to pay.</p>`,
+ <div class="g2"><label class="fld"><input name="gst" aria-label="GSTIN" value="${esc(i.gst||'')}" maxlength="20" style="text-transform:uppercase" placeholder="GSTIN"></label><label class="fld"><input name="web" aria-label="Website" value="${esc(i.web||'')}" placeholder="Website"></label></div>`,
  f=>{const em=f.email.value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em))return'Enter a valid e-mail address.';const o={};for(const [k] of SHOPF)o[k]=(f[k].value||'').trim();o.gst=o.gst.toUpperCase();writeDoc('meta',{shopInfo:o});toast('Shop details saved')})}
 function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const c=quoteCalc(q),hasG=c.byRate.length>0,st=(QST.find(x=>x[0]===q.status)||['',q.status])[1],ex=qExpired(q);
  const g=(l,v)=>`<div><span class="sub">${l}</span><br>${v}</div>`,dash='<span class="muted">—</span>';
@@ -2404,7 +2402,7 @@ async function pdfQuote(q,K={title:'QUOTATION',no:'Quotation no.',to:'QUOTATION 
  y+=2;rect(lx-8,y-8,238,24,'#e3f1ef');text('Total (INR)',lx,y+8,{size:10,bold:true});text(nm(c.total),MX+tw-6,y+8,{size:11,bold:true,align:'right'});y+=30;
  for(const [k,v] of memo){text(k,lx,y+4,{size:8.5,color:'#6a6e74'});text(v,MX+tw-6,y+4,{size:8.5,color:'#6a6e74',align:'right'});y+=13}
  y+=12;
- for(const [t,body] of [['Payment details',(M().shopInfo||{}).pay],['Notes',q.notes],['Terms & conditions',q.terms]]){if(!String(body||'').trim())continue;const ls=wrap(body,tw,8.5);room(26);text(t,MX,y,{size:9,bold:true});y+=13;for(const l of ls){room(13);text(l,MX,y,{size:8.5,color:'#44484f'});y+=11.5}y+=10}
+ for(const [t,body] of [['Notes',q.notes],['Terms & conditions',q.terms]]){if(!String(body||'').trim())continue;const ls=wrap(body,tw,8.5);room(26);text(t,MX,y,{size:9,bold:true});y+=13;for(const l of ls){room(13);text(l,MX,y,{size:8.5,color:'#44484f'});y+=11.5}y+=10}
  const n=pages.length;pages.forEach((pg,i)=>{cs=pg;text(shop,MX,H-24,{size:8,color:'#6a6e74'});text(`Page ${i+1} of ${n}`,W-MX,H-24,{size:8,color:'#6a6e74',align:'right'})});
  const B=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
  const out=[],offs=[];let pos=0;const push=u=>{out.push(u);pos+=u.length};const ni=imgs.length,N=4+ni+pages.length*2;
@@ -2582,6 +2580,22 @@ if(window.Platform)Platform.start(boot);else boot();
   if(getComputedStyle(i.parentElement).position==='static')i.parentElement.style.position='relative';i.style.paddingRight='38px';i.after(x);i._x=x}fit(i)});
  document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches(Q))fit(e.target)});addEventListener('resize',scan);
  new MutationObserver(m=>{if(m.every(r=>[...r.addedNodes].every(n=>n.className==='clrx')&&!r.removedNodes.length))return;scan()}).observe(document.body,{childList:true,subtree:true});scan()})();
+/*closeanim: windows glide away however they are closed*/(function(){const host=$('#modal');let ghost=null;
+ addEventListener('scroll',e=>{if(e.target.nodeType===1)e.target._st=e.target.scrollTop},true);
+ new MutationObserver(list=>{if(host.children.length){if(ghost){ghost.remove();ghost=null}return}
+  const w=list.flatMap(r=>[...r.removedNodes]).reverse().find(n=>n.classList&&n.classList.contains('modal-wrap'));
+  if(!w||!w.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const box=w.querySelector('.modal');w.inert=true;w.style.animation='none';w.style.pointerEvents='none';
+  /* keep the leaving window cheap to draw: blur and big shadows stutter on phones */
+  const lite=el=>{for(const p of ['backdrop-filter','-webkit-backdrop-filter','box-shadow'])el.style.setProperty(p,'none','important');el.style.willChange='transform,opacity'};
+  if(box){box.style.animation='none';box.style.pointerEvents='none';lite(box);box.style.setProperty('background','var(--surface)','important')}
+  w.style.willChange='opacity';document.body.appendChild(w);ghost=w;w.querySelectorAll('*').forEach(n=>{if(n._st)n.scrollTop=n._st});
+  const phone=innerWidth<=600,side=w.classList.contains('pnl'),done=()=>{w.remove();if(ghost===w)ghost=null};
+  /* start only after the page behind has redrawn, so that work does not eat the first frames */
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!w.isConnected)return;const o={duration:phone?420:300,easing:'cubic-bezier(.45,0,.4,1)',fill:'forwards'};
+   /* slide first and fade late, so the movement is easy to see */
+   if(box)box.animate([{transform:'translate3d(0,0,0)',opacity:1},{opacity:.9,offset:.55},{transform:side?'translate3d(100%,0,0)':phone?'translate3d(0,100%,0)':'translate3d(0,36px,0) scale(.97)',opacity:0}],o);
+   w.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}],o).onfinish=done;setTimeout(done,800)}))}).observe(host,{childList:true})})();
 /*ddsel*/(function(){const enh=sel=>{if(sel.dataset.dd)return;sel.dataset.dd=1;sel.style.display='none';const w=document.createElement('div');w.className='psw ddw'+(sel.classList.contains('in-f')?' ddf':'');w.style.flex=getComputedStyle(sel).flex;w.innerHTML='<button type="button" class="dd-btn"></button><div class="sugg"></div>';sel.after(w);const btn=w.firstChild,box=w.lastChild;
  const lab=()=>{btn.textContent=sel.options[sel.selectedIndex]?.text||''};lab();
  const close=()=>{box.innerHTML='';w.classList.remove('open');removeEventListener('scroll',onScr,true);removeEventListener('resize',close)};

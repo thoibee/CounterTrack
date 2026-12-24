@@ -865,6 +865,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(titlebar-
 @media (min-width:601px){:root:root #view :is(.st,.kpi,.atile,.stat){padding:18px 20px!important}:root:root #view .top{margin-bottom:20px!important}}
 @media (max-width:600px){:root:root #view :is(.st,.kpi,.atile){padding:12px 14px!important}:root:root #view .dash .stat{padding:12px 10px!important}:root:root #view .top{margin-bottom:16px!important}}
 /*notip*/#sidetip,#sidetip *,#side .nav a,#side .nav a *{-webkit-user-select:none;user-select:none;caret-color:transparent;cursor:default}#side .nav a{cursor:pointer}
+/*lblin*/.modal .fld:not(.qtyw)>span:first-child,.modal .fld:not(.qtyw)>span:first-child{padding-left:13px}.modal .q-cols span:first-child,.modal .q-cols span:first-child{padding-left:13px}
 </style>
 
 
@@ -1555,6 +1556,7 @@ function vReports(){syncRange('rep');const u=S.ui,t0=today();const r=pl(u.rFrom,
   <div class="card"><div class="card-h"><h2>Expenses by category</h2><button class="btn sm" data-act="exportReport" data-sec="cat">Export</button></div>
    ${cats.length?cats.map(([k,v])=>`<div class="list-row" ${k?`data-act="catOpen" data-id="${esc(k)}" style="cursor:pointer" title="Open this category in the Day Book"`:''}><div class="grow">${esc(catName(k)||'Uncategorised')}<div class="bar" style="margin-top:5px"><i style="width:${(v/cmax*100).toFixed(1)}%"></i></div></div><span class="num">${money(v)}</span></div>`).join(''):`<div class="empty">No expenses in this period.</div>`}
   </div></div>
+ <div class="card" style="margin-bottom:10px"><div class="card-h"><h2>Profit ledger</h2><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="exportReport" data-sec="lsale">Per sale</button><button class="btn sm" data-act="exportReport" data-sec="litem">Per item</button><button class="btn sm" data-act="exportReport" data-sec="lday">Per day</button><button class="btn sm" data-act="exportReport" data-sec="lmon">Per month</button></span></div><p class="hint" style="margin:0;padding:0 20px 18px">Export what you earned on each sale, item, day or month for ${fmtDate(u.rFrom)} – ${fmtDate(u.rTo)}, as PDF, Excel or CSV.</p></div>
  <div class="card"><div class="card-h"><h2>Monthly · ${yr}</h2><button class="btn sm" data-act="exportReport" data-sec="mon">Export</button></div><div class="tw"><table><thead><tr><th>Month</th><th class="n">Sales</th><th class="n">Gross profit</th><th class="n">Other income</th><th class="n">Expenses</th><th class="n">Net profit</th></tr></thead><tbody>${mrows||'<tr><td colspan="6" class="muted">No entries this year yet.</td></tr>'}</tbody></table></div></div>`;}
 
 /* ---------- Bin ---------- */
@@ -1997,6 +1999,28 @@ async function doExport(k){const say=t=>{const m=$('#expMsg');if(m)m.textContent
   const b=await pdfBlob(x);closeModal();return offerFile(base+'.pdf',b);
  }catch(e){console.error(e);say('Couldn’t prepare that file. Try CSV instead.')}}
 /* --- reports export (one report per file) --- */
+function profitLedger(from,to,mode){
+ const sales=live().filter(t=>t.type==='sale'&&t.date>=from&&t.date<=to).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
+ const nm=t=>partyName(t.party)||t.cust||'',its=t=>(t.items||[]).map(i=>`${i.name||'Item'}${(+i.qty||1)!==1?' ×'+i.qty:''}`).join(', ')||noteOf(t);
+ const hasC=t=>t.cost!=null&&t.cost!=='',gOf=t=>r2((+t.amount||0)-xcSum(t.xc)),pOf=t=>hasC(t)?r2(gOf(t)-(+t.cost)):null;
+ const mg=(p,g)=>g?(p/g*100).toFixed(1)+'%':'';
+ const noC=sales.filter(t=>!hasC(t));
+ const notes=['Profit = sale amount (without extra charges) − cost price. Extra charges and discounts are handled as in the Profit & Loss report.'];
+ if(noC.length)notes.push(noC.length+' sale'+(noC.length>1?'s have':' has')+' no cost price, so '+(noC.length>1?'they are':'it is')+' shown without profit and left out of the profit totals.');
+ let o;
+ if(mode==='sale'){let G=0,C=0,P=0,GC=0;
+  const rows=sales.map(t=>{const g=gOf(t),pr=pOf(t);G+=g;if(pr!=null){C+=+t.cost;P+=pr;GC+=g}return[dmy(t.date),t.ref||'',nm(t),its(t),g,pr==null?'—':r2(+t.cost),pr==null?'—':pr,pr==null?'':mg(pr,g)]});
+  o={title:'Profit Ledger · Per Sale',fileKey:'per-sale',head:['Date','Bill','Name','Items','Sale','Cost','Profit','Margin'],al:['l','l','l','l','r','r','r','r'],widths:[70,70,130,230,90,90,90,60],wrapCols:[1,2,3],rows,foot:['Total','','','',r2(G),r2(C),r2(P),mg(P,GC)]}}
+ else if(mode==='item'){let Q=0,C=0,G=0,P=0,skipped=0;const rows=[];
+  for(const t of sales){for(const i of (t.items||[])){const q=+i.qty||1,pr=+i.price||0;if(i.cost==null||i.cost===''){skipped++;continue}const c=+i.cost,g=r2(q*pr),cc=r2(q*c),p=r2(g-cc);Q+=q;G+=g;C+=cc;P+=p;rows.push([dmy(t.date),t.ref||'',i.name||'Item',nm(t),String(q),r2(c),r2(pr),p])}}
+  if(skipped)notes.push(skipped+' item line'+(skipped>1?'s have':' has')+' no cost price and '+(skipped>1?'are':'is')+' left out.');
+  notes.push('Item profit = quantity × (selling price − cost price). Bill-level discounts are not shared across items.');
+  o={title:'Profit Ledger · Per Item',fileKey:'per-item',head:['Date','Bill','Item','Name','Qty','Cost each','Price each','Profit'],al:['l','l','l','l','r','r','r','r'],widths:[70,70,230,130,50,80,80,90],wrapCols:[1,2,3],rows,foot:['Total','','','',String(Q),'','',r2(P)]}}
+ else{const key=mode==='day'?t=>t.date:t=>t.date.slice(0,7),map=new Map();
+  for(const t of sales){const k=key(t),o2=map.get(k)||{n:0,g:0,c:0,p:0,gc:0};o2.n++;o2.g+=gOf(t);const pr=pOf(t);if(pr!=null){o2.c+=+t.cost;o2.p+=pr;o2.gc+=gOf(t)}map.set(k,o2)}
+  let N=0,G=0,C=0,P=0,GC=0;const rows=[...map.entries()].map(([k,v])=>{N+=v.n;G+=v.g;C+=v.c;P+=v.p;GC+=v.gc;return[mode==='day'?dmy(k):monthName(k+'-01'),String(v.n),r2(v.g),r2(v.c),r2(v.p),mg(v.p,v.gc)]});
+  o={title:'Profit Ledger · Per '+(mode==='day'?'Day':'Month'),fileKey:'per-'+mode,head:[mode==='day'?'Date':'Month','Bills','Sales','Cost','Profit','Margin'],al:['l','r','r','r','r','r'],widths:[170,80,140,140,140,100],rows,foot:['Total',String(N),r2(G),r2(C),r2(P),mg(P,GC)]}}
+ o.notes=notes;return o}
 function reportSec(sec){const u=S.ui,from=u.rFrom,to=u.rTo,shop=M().shop||'Shop',per=`${fmtDate(from)} – ${fmtDate(to)}`,t0=today();let o;
  if(sec==='pnl'){const r=pl(from,to),mg=r.gpSales?(r.gp/r.gpSales*100).toFixed(1)+'%':'—';
   o={title:'Profit & Loss Statement',file:`profit-and-loss-${from}-to-${to}`,period:per,notes:['Gross profit margin: '+mg+' · Owner Funds are excluded from profit'],
@@ -2007,6 +2031,8 @@ function reportSec(sec){const u=S.ui,from=u.rFrom,to=u.rTo,shop=M().shop||'Shop'
   o={title:'Receivables & Payables',file:`receivables-and-payables-${t0}`,period:'As of '+fmtDate(t0),notes:['Net position (receivable − payable): '+nf2.format(sum(B.receive)-sum(B.pay))],
    tables:[{name:'Receivables from customers',head:['Customer','Due date','Amount'],al:['l','l','r'],widths:[420,196,196],rows:mk(B.receive),foot:['Total to receive','',sum(B.receive)]},
     {name:'Payables to vendors',head:['Vendor','Due date','Amount'],al:['l','l','r'],widths:[420,196,196],rows:mk(B.pay),foot:['Total to pay','',sum(B.pay)]}]}}
+ else if(/^l(sale|item|day|mon)$/.test(sec)){const L=profitLedger(from,to,sec.slice(1));
+  o={title:L.title,file:`profit-ledger-${L.fileKey}-${from}-to-${to}`,period:per,notes:L.notes,tables:[{head:L.head,al:L.al,widths:L.widths,wrapCols:L.wrapCols,rows:L.rows,foot:L.foot}]}}
  else{const yr=t0.slice(0,4),rows=[],T=[0,0,0,0,0];
   for(let i=1;i<=12;i++){const m=`${yr}-${PAD(i)}-01`,x=pl(m,monthEnd(m)),v=[x.sales,x.gp,x.income,x.expense,x.net];v.forEach((n,j)=>T[j]+=n);rows.push([monthName(m),...v])}
   o={title:'Monthly Breakdown',file:`monthly-breakdown-${yr}`,period:'January – December '+yr,notes:[],tables:[{head:['Month','Revenue','Gross profit','Other income','Expenses','Net profit'],al:['l','r','r','r','r','r'],widths:[152,138,138,138,120,126],rows,foot:['Total',...T]}]}}
@@ -2021,7 +2047,7 @@ async function pdfReport(R){
  return pdfMake({shop:R.shop,title:R.title,short:R.period,lines:['Period: '+R.period,'Amounts in INR',...R.notes]},c=>{const fn=c.fn;let first=true;
   for(const t of R.tables){if(!first)c.gap(14);first=false;c.heading(t.name||R.title);
    const f=v=>typeof v==='number'?(v<0?'− '+fn(-v):fn(v)):v;
-   const k=770/t.widths.reduce((a,b)=>a+b,0);c.tbl(t.widths.map((w,i)=>({w:Math.floor(w*k*100)/100,al:t.al[i]==='r'?'r':undefined,wrap:i===0})),t.head,t.rows.length?t.rows.map(r=>r.map(f)):[['None',...t.head.slice(1).map(()=>'')]],t.foot.map(f))}
+   const k=770/t.widths.reduce((a,b)=>a+b,0);c.tbl(t.widths.map((w,i)=>({w:Math.floor(w*k*100)/100,al:t.al[i]==='r'?'r':undefined,wrap:t.wrapCols?t.wrapCols.includes(i):i===0})),t.head,t.rows.length?t.rows.map(r=>r.map(f)):[['None',...t.head.slice(1).map(()=>'')]],t.foot.map(f))}
  });}
 /* --- xlsx --- */
 function crc32(u){if(!crc32.t){crc32.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crc32.t[n]=c>>>0}}let c=-1;for(let i=0;i<u.length;i++)c=crc32.t[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0}
@@ -2126,14 +2152,14 @@ function pdfBlob(x){const sm=x.sm,sum=k=>sm.rows.reduce((a,r)=>a+r[k],0),T=x.tot
   c.tbl([{w:230},{w:90},{w:112,al:'r'},{w:112,al:'r'},{w:112,al:'r'},{w:114,al:'r'}],['Account','Type','Opening','In','Out','Closing'],
    sm.rows.map(r=>[{t:r.name,dot:accColor(r.id)},r.kind==='cash'?'Cash':r.kind==='wallet'?'Wallet':'Bank',fn(r.open),fn(r.in),fn(r.out),fn(r.close)]),['Total','',fn(sum('open')),fn(sum('in')),fn(sum('out')),fn(sum('close'))]);
   c.gap(22);c.heading('Transactions (amounts in INR)');
-  c.tbl([{w:56},{w:58},{w:78},{w:226,wrap:1},{w:104,wrap:1},{w:80,al:'r'},{w:84,al:'r'},{w:84,al:'r'}],['Date','Type','Reference','Particulars','Account','Amount','In','Out'],
+  c.tbl([{w:56},{w:64,wrap:1},{w:90,wrap:1},{w:206,wrap:1},{w:100,wrap:1},{w:82,al:'r'},{w:86,al:'r'},{w:86,al:'r'}],['Date','Type','Reference','Particulars','Account','Amount','In','Out'],
    x.rows.map(t=>{const r=exRow(t);return[dmy(r[0]),r[1],r[6],[r[2],r[3],r[7]].filter(Boolean).join(' · '),[r[4],r[5]].filter((v,i,a)=>v&&!(i===1&&String(v).trim().toLowerCase()===String(a[0]).trim().toLowerCase())).join(' · '),fn(r[8]),fn(r[9]),fn(r[10])]}),
    ['Total','','','','','',fn(T.ti),fn(T.to)])});}
 function pdfParty(x){const L=x.L;
  return pdfMake({shop:x.shop,title:'Party ledger',short:x.p.name,lines:[`Party: ${x.p.name} · ${x.kindLabel}${x.p.phone?' · '+x.p.phone:''}`,`Statement of all transactions up to ${fullD(today())}`,...(L.bal>0.004&&L.due&&L.due<today()?[`Overdue since ${fullD(L.due)}`]:[])]},c=>{const fn=c.fn,bt=b=>drcrT(b,fn);
   c.boxes([['Opening balance',bt(L.op),'#1d1f21'],['Total debit',fn(L.dr),'#1d1f21'],['Total credit',fn(L.cr),'#1d1f21'],[x.status,fn(Math.abs(L.bal)),x.status==='To receive'?'#15803d':x.status==='To pay'?'#b42318':'#1d1f21']]);
   c.heading('Ledger (amounts in INR)');
-  c.tbl([{w:56},{w:62},{w:78},{w:236,wrap:1},{w:96,al:'r'},{w:96,al:'r'},{w:146,al:'r'}],['Date','Type','Reference','Particulars','Debit','Credit','Balance'],
+  c.tbl([{w:56},{w:66,wrap:1},{w:84,wrap:1},{w:226,wrap:1},{w:96,al:'r'},{w:96,al:'r'},{w:146,al:'r'}],['Date','Type','Reference','Particulars','Debit','Credit','Balance'],
    [['','Opening','','Opening balance',L.op>0?fn(L.op):'',L.op<0?fn(-L.op):'',bt(L.op)],
     ...L.lines.map(l=>[dmy(l.t.date),TYPES[l.t.type]?.label||l.t.type,l.t.ref||'',noteOf(l.t),l.d?fn(l.d):'',l.c?fn(l.c):'',bt(l.bal)])],
    ['Closing balance','','','',fn(L.dr),fn(L.cr),bt(L.bal)])});}

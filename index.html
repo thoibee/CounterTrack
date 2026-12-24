@@ -890,6 +890,35 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(titlebar-
 .ddf .sugg{left:0;right:auto;min-width:100%;width:max-content;max-width:320px}.ddf .sugg.fl{left:auto;right:0}.ddw .sugg.up{top:auto;bottom:100%;margin:0 0 4px}.ddf .sg{white-space:nowrap}
 .ddm button.on{background:var(--sunk);color:var(--ink);font-weight:inherit}
 /*gsth*/.q-cols span:nth-child(4){padding:0;text-align:center}:root:root .q-row input[data-qi=gst]{text-align:center}
+/*sidesm*/@keyframes sidein{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+#side .brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.side-e:not(.side-c) #side .brand b,html.side-e:not(.side-c) #side .nl,html.side-e:not(.side-c) #side .nav .cnt,html.side-e:not(.side-c) #side .nav a.acc em,html.side-e:not(.side-c) #side .sync span:not(.dot){animation:sidein .24s cubic-bezier(.2,.7,.3,1) .12s backwards}
+:root:root #side{transition:padding .3s cubic-bezier(.4,0,.2,1),border-radius .3s cubic-bezier(.4,0,.2,1)}
+@media(prefers-reduced-motion:reduce){html:not(.side-c) #side .brand b,html:not(.side-c) #side .nl,html:not(.side-c) #side .nav .cnt,html:not(.side-c) #side .nav a.acc em,html:not(.side-c) #side .sync span:not(.dot){animation:none}}
+/*findanim*/@keyframes findbg{from{background:rgba(0,0,0,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}to{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}}
+@keyframes findbox{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
+:root:root #find{background:rgba(8,10,13,.5);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);animation:fade .16s ease-out}
+:root:root #find .fbox{animation:mrise .2s cubic-bezier(.2,.8,.3,1) both}
+@media(prefers-reduced-motion:reduce){#find,#find .fbox{animation:none}}
+html.side-x #side .brand b,html.side-x #side .nl,html.side-x #side .nav .cnt,html.side-x #side .nav a.acc em,html.side-x #side .sync span:not(.dot){opacity:0!important;transition:opacity .1s ease-out!important;animation:none!important}
+/*smoothall*/@keyframes mrise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes mpnl{from{opacity:0;transform:translateX(64px)}to{opacity:1;transform:none}}
+@keyframes lpop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+:root:root .modal-wrap{animation:fade .16s ease-out}
+:root:root .modal-wrap:not(.pnl) .modal{animation:mrise .2s cubic-bezier(.2,.8,.3,1) both}
+:root:root .modal-wrap.pnl .modal{animation:mpnl .24s cubic-bezier(.2,.8,.3,1) both}
+:root:root .ddm,:root:root .sugg{transform-origin:top center}
+:root:root .ddm{animation:lpop .2s cubic-bezier(.2,.8,.3,1) both}
+:root:root .ddw.open .sugg,:root:root .psw .sugg:not(:empty){animation:lpop .2s cubic-bezier(.2,.8,.3,1) both}
+@media(prefers-reduced-motion:reduce){:root:root .modal-wrap,:root:root .modal-wrap .modal,:root:root .ddm,:root:root .sugg,:root:root #view>*{animation:none}}
+/*sidesm2*/:root:root .app{transition:grid-template-columns .36s cubic-bezier(.4,0,.2,1)}
+:root:root #side{transition:padding .36s cubic-bezier(.4,0,.2,1),border-radius .36s cubic-bezier(.4,0,.2,1)}
+:root:root #side .nav a{width:100%;height:40px;box-sizing:border-box;transition:width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1),padding .36s cubic-bezier(.4,0,.2,1),border-radius .36s cubic-bezier(.4,0,.2,1),transform .26s cubic-bezier(.34,1.56,.64,1),background-color .15s,border-color .15s,box-shadow .15s}
+:root:root #side .nav a.acc{height:auto}
+:root:root #side .sbtn{box-sizing:border-box;transition:width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1),padding .36s cubic-bezier(.4,0,.2,1),margin .36s cubic-bezier(.4,0,.2,1),border-radius .36s cubic-bezier(.4,0,.2,1),background-color .15s,border-color .15s,box-shadow .22s,transform .26s cubic-bezier(.34,1.56,.64,1)}
+html:not(.side-c):root:root #side .sbtn{width:100%;height:40px}
+html.side-c:root:root #side .nav a{width:44px;height:44px}:root:root #side .nav a{flex-shrink:0}html.side-c:root:root #side .nav a.acc{height:30px}
 </style>
 
 
@@ -2540,7 +2569,7 @@ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
 </script>
 <script>/*ctSide*/(function(){var K='ct.sideC',H=document.documentElement;try{if(localStorage.getItem(K)==='1')H.classList.add('side-c')}catch(e){}
 var tip=document.createElement('div');tip.id='sidetip';document.body.appendChild(tip);
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#sideT');if(!b)return;H.classList.toggle('side-c');tip.classList.remove('on');try{localStorage.setItem(K,H.classList.contains('side-c')?'1':'0')}catch(x){}});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#sideT');if(!b)return;tip.classList.remove('on');if(H.classList.contains('side-x'))return;var save=function(){try{localStorage.setItem(K,H.classList.contains('side-c')?'1':'0')}catch(x){}};if(!H.classList.contains('side-c')){H.classList.add('side-x');setTimeout(function(){H.classList.remove('side-x');H.classList.add('side-c');save()},100)}else{H.classList.add('side-e');H.classList.remove('side-c');save();setTimeout(function(){H.classList.remove('side-e')},650)}});
 function hide(){tip.classList.remove('on')}
 document.addEventListener('mouseover',function(e){if(!H.classList.contains('side-c'))return;var a=e.target.closest&&e.target.closest('#side [data-tip]');if(!a){hide();return}var t=a.getAttribute('data-tip');if(a.id==='syncBox'){var s=document.getElementById('syncText');t=s?s.textContent:t}var r=a.getBoundingClientRect();tip.textContent=t;tip.style.left=(r.right+12)+'px';tip.style.top=(r.top+r.height/2-14)+'px';tip.classList.add('on')});
 document.addEventListener('mouseout',function(e){if(!e.relatedTarget||!(e.relatedTarget.closest&&e.relatedTarget.closest('#side [data-tip]')))hide()});

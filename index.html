@@ -167,7 +167,7 @@ main{padding:22px 28px 110px;min-width:0;width:100%;max-width:1700px;margin-inli
 
 @media (min-width:861px){
 .app{grid-template-columns:256px minmax(0,1fr);transition:grid-template-columns .3s cubic-bezier(.4,0,.2,1)}
-html.side-c .app{grid-template-columns:92px minmax(0,1fr)}
+html.side-c .app{grid-template-columns:78px minmax(0,1fr)}
 :root:root aside#side{position:sticky;top:12px;height:calc(100dvh - 24px);margin:12px 0 12px 12px;border:1px solid var(--line);border-radius:26px;overflow:visible;padding:16px 12px;background:color-mix(in srgb,var(--surface) 70%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.5)!important;backdrop-filter:blur(24px) saturate(1.5)!important;box-shadow:0 24px 60px -24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
 :root[data-surface=solid]:root aside#side{background:var(--surface)}
 #side .nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}#side .nav::-webkit-scrollbar{display:none}
@@ -176,14 +176,20 @@ html.side-c .app{grid-template-columns:92px minmax(0,1fr)}
 #side .brand b,#side .nav p,#side .sync span:not(.dot){transition:opacity .18s}
 .sidet{position:absolute;top:22px;right:-12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;z-index:3;color:#222;background:#fff;border:1px solid rgba(0,0,0,.12);box-shadow:0 4px 12px -2px rgba(0,0,0,.35)}
 .sidet svg{width:14px;height:14px;transition:transform .3s}html.side-c .sidet svg{transform:rotate(180deg)}
-html.side-c #side{padding:16px 10px}
+html.side-c #side{padding:16px 9px;border-radius:34px}
 html.side-c #side .brand{justify-content:center;padding:4px 0 14px}
 html.side-c #side .brand b,html.side-c #side .nl,html.side-c #side .sbtn kbd,html.side-c #side .nav .cnt,html.side-c #side .nav a.acc em,html.side-c #side .sync span:not(.dot){display:none}
-html.side-c #side .sbtn{width:44px;height:44px;padding:0;justify-content:center;margin:0 auto 6px}
-html.side-c #side .nav a{justify-content:center;gap:0;padding:0;height:42px;width:44px;margin:0 auto}
-html.side-c #side .nav a.acc{height:30px}
+html.side-c #side .sbtn{width:44px;height:44px;padding:0;justify-content:center;margin:0 auto 6px;border-radius:50%}
+html.side-c #side .nav a{justify-content:center;gap:0;padding:0;height:44px;width:44px;margin:0 auto 2px;border-radius:50%}
+html.side-c #side .logo{border-radius:50%}
+html.side-c #side .nav{margin:0 -7px;padding:0 7px}
+html.side-c:root:root #side .sbtn,html.side-c:root:root[data-theme] #side .sbtn{background:none!important;border-color:transparent!important;box-shadow:none!important;color:var(--muted)}
+html.side-c:root:root #side .sbtn:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)!important;color:var(--ink)}
+html.side-c:root:root[data-theme] #side .sbtn.pressed,html.side-c:root:root[data-theme] #side .sbtn:active{background:color-mix(in srgb,var(--ink) 12%,transparent)!important;box-shadow:none!important;transform:scale(.94)}
+html.side-c #side .nav a.acc{height:30px;border-radius:50%}
 html.side-c #side .nav p{font-size:0;height:1px;margin:10px 10px;background:var(--line);padding:0}
 html.side-c #side .sync{justify-content:center;padding:10px 0}
+@media (hover:hover){#side .nav a svg,#side .sbtn svg{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}#side .nav a:hover svg,#side .sbtn:hover svg{transform:scale(1.22)}}
 #sidetip{position:fixed;z-index:200;pointer-events:none;opacity:0;transform:translateX(-4px);transition:opacity .12s,transform .12s;padding:6px 11px;border-radius:10px;font:600 12.5px/1.2 inherit;white-space:nowrap;color:var(--ink);background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
 #sidetip.on{opacity:1;transform:none}
 }
@@ -1030,11 +1036,11 @@ const IC={
  parties:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.8 3 2.6 3.5 5.2"/>',
  dues:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  accounts:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
- reports:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ reports:'<path d="M5 21v-6M12 21V3M19 21V9"/>',
  bin:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  quotes:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
- tools:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+ tools:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.8M12 17.2v.1"/>',
  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;

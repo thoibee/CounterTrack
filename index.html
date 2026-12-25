@@ -452,7 +452,7 @@ tfoot td{background:color-mix(in srgb,var(--sunk) 80%,transparent);border-top:1p
 .q-xrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 34px;gap:8px;align-items:center;margin:6px 0}.q-xrow input[data-qx=amount]{text-align:right}.q-xc{margin:10px 0}
 .q-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media (max-width:600px){.q-g3{grid-template-columns:1fr 1fr}}
 .qtot{margin:2px 0 12px;font-size:13.5px;color:var(--muted)}.qtot b{color:var(--ink);font-size:15px}
-@media (max-width:600px){.q-row{grid-template-columns:minmax(0,1fr) 44px 74px 46px 34px}.q-row .q-amt,.q-cols span:nth-child(5){display:none}}
+@media (max-width:600px){.q-row{grid-template-columns:minmax(0,1fr) 40px 74px 56px 28px}.q-row .q-amt,.q-cols span:nth-child(5){display:none}}
 .hint:empty{display:none} .rp-g{margin:8px 0 4px}.rp-g>b{font-size:12.5px;font-weight:500;color:var(--muted)}.rp-c{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 6px}.rp-c label{display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}#rpT{width:100%;resize:vertical;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.disc-l{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}#discIn{width:110px;text-align:right}
 .advbox{padding:10px 12px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px;background:var(--soft)}.advbox .fld{margin:0}
 .chw .card-h{flex-wrap:nowrap;align-items:center}.chw .card-h h2{min-width:0;margin-right:auto}.chw .chx{flex-wrap:nowrap;flex-shrink:0}
@@ -899,7 +899,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(titlebar-
 .ddf .dd-btn{padding-top:7px;padding-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ddw{min-width:0}
 .ddf .sugg{left:0;right:auto;min-width:100%;width:max-content;max-width:320px}.ddf .sugg.fl{left:auto;right:0}.ddw .sugg.up{top:auto;bottom:100%;margin:0 0 4px}.ddf .sg{white-space:nowrap}
 .ddm button.on{background:var(--sunk);color:var(--ink);font-weight:inherit}
-/*gsth*/.q-cols span:nth-child(4){padding:0;text-align:center}:root:root .q-row input[data-qi=gst]{text-align:center}
+/*gsth*/.q-cols span:nth-child(4){padding:0 12px 0 0;text-align:right}:root:root .q-row input[data-qi=gst]{text-align:right}
 /*sidesm*/@keyframes sidein{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 #side .brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.side-e:not(.side-c) #side .brand b,html.side-e:not(.side-c) #side .nl,html.side-e:not(.side-c) #side .nav .cnt,html.side-e:not(.side-c) #side .nav a.acc em,html.side-e:not(.side-c) #side .sync span:not(.dot){animation:sidein .24s cubic-bezier(.2,.7,.3,1) .12s backwards}
@@ -2304,7 +2304,7 @@ function drawQuote(keep){if(keep)readQuote();qEnsureBlank();const e=Q.e,def=Stri
   <label class="fld"><textarea name="terms" aria-label="Terms &amp; conditions" placeholder="Terms &amp; conditions" rows="3">${esc(e.terms||'')}</textarea></label>
   <div class="err" id="qerr"></div>
  </div>
- <footer>${Q.edit?`<button type="button" class="btn ghost danger icb" data-act="qdelFromModal" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:''}<button type="button" class="btn" data-act="closeModal">Cancel</button><button type="button" class="btn" data-act="qsavePdf">Save &amp; Bill PDF</button>${Q.edit?'':'<button type="button" class="btn" data-act="qsaveNext">Save &amp; add another</button>'}<button class="btn pri" type="submit">Save</button></footer>
+ <footer>${Q.edit?`<button type="button" class="btn ghost danger icb" data-act="qdelFromModal" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:''}<button type="button" class="btn" data-act="closeModal">Cancel</button><button type="button" class="btn" data-act="qsavePdf">Save &amp; Bill PDF</button><button class="btn pri" type="submit">Save</button></footer>
  </form></div>`;
  const f=$('#qf');f.addEventListener('submit',ev=>{ev.preventDefault();saveQuote(false)});f.addEventListener('input',qInput);f.addEventListener('change',qInput);f.addEventListener('mousedown',qPick);f.addEventListener('focusout',()=>setTimeout(()=>{const b=$('#qsug');if(b&&document.activeElement!==f.cust)b.innerHTML=''},150));f.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#qsug')?.innerHTML){ev.stopPropagation();$('#qsug').innerHTML=''}});qHints();
  setTimeout(()=>{const n=Q&&!Q.edit?document.querySelector('#qf [data-qi=name]'):null;n&&n.focus()},30)}
@@ -2325,7 +2325,7 @@ function qInput(ev){const el=ev.target,d=el.dataset;
 function qHints(){const f=$('#qf');if(!f)return;const c=quoteCalc({items:Q.e.items,xc:Q.e.xc,disc:discOf(f.disc.value),tax:discOf(f.tax.value),incl:f.incl.value==='1'});
  document.querySelectorAll('#qf [data-qa]').forEach(el=>{const i=Q.e.items[+el.dataset.qa];el.textContent=i&&+i.price>0?mn(r2((+i.qty||1)*(+i.price||0))):''});
  $('#qTot').innerHTML=c.pre>0?`Items ${money(c.sub)}${c.xs>0?` + charges ${money(c.xs)}`:''}${!c.incl&&c.gst>0?` + GST ${money(c.gst)}`:''}${c.disc>0?` − discount ${money(c.disc)}`:''} = <b>Total ${money(c.total)}</b>${c.incl&&c.gst>0?` · includes GST ${money(c.gst)}`:''}`:''}
-function saveQuote(pdf,next){readQuote();const e=Q.e,err=m=>{$('#qerr').textContent=m;return false};
+function saveQuote(pdf){readQuote();const e=Q.e,err=m=>{$('#qerr').textContent=m;return false};
  if(!e.no.trim())return err('Enter a quotation number.');
  if(!e.date)return err('Pick a date.');
  if(e.valid&&e.valid<e.date)return err('“Valid until” can’t be before the quotation date.');
@@ -2342,7 +2342,7 @@ function saveQuote(pdf,next){readQuote();const e=Q.e,err=m=>{$('#qerr').textCont
  writeDoc(b,{q:{[id]:body}});
  if(terms!==(M().qTerms??''))writeDoc('meta',{qTerms:terms});
  const was=Q.edit;closeModal();render();toast(was?'Quotation updated':'Quotation saved');
- if(pdf)setTimeout(()=>quotePdf(id,true),50);if(next)setTimeout(()=>openQuote(),60);return true}
+ if(pdf)setTimeout(()=>quotePdf(id,true),50);return true}
 const SHOPF=[['addr','Address'],['phone','Phone'],['email','E-mail'],['gst','GSTIN'],['web','Website']];
 function shopLines(){const i=M().shopInfo||{},out=[];if(i.gst)out.push('GSTIN: '+i.gst);for(const l of String(i.addr||'').split('\n'))if(l.trim())out.push(l.trim());
  if(i.phone)out.push('Phone: '+i.phone);if(i.email)out.push('Email: '+i.email);if(i.web)out.push(i.web);
@@ -2447,7 +2447,7 @@ const ACT={
  chShow:d=>{const c=chartPrefs();c.hidden=c.hidden.filter(x=>x!==d.id);saveCharts();render()},
  billPick:()=>$('#billFile')?.click(),
  qnew:()=>{if(!S.docs.meta)return;closeSide();openQuote()},
- qedit:d=>{closeModal();openQuote(d.id)},qview:d=>quoteView(d.id),qset:()=>quoteSettings(),shopForm:()=>shopForm(),qpdf:d=>quotePdf(d.id),qdup:d=>quoteDup(d.id),qsavePdf:()=>{if(Q)saveQuote(true)},qsaveNext:()=>{if(Q)saveQuote(false,true)},
+ qedit:d=>{closeModal();openQuote(d.id)},qview:d=>quoteView(d.id),qset:()=>quoteSettings(),shopForm:()=>shopForm(),qpdf:d=>quotePdf(d.id),qdup:d=>quoteDup(d.id),qsavePdf:()=>{if(Q)saveQuote(true)},
  qitemDel:d=>{if(!Q)return;readQuote();Q.e.items.splice(+d.i,1);drawQuote()},
  qxAdd:d=>{if(!Q)return;readQuote();Q.e.xc.push({label:(d&&d.label)||'',amount:''});drawQuote();setTimeout(()=>{const r=document.querySelectorAll('#qf [data-qx=amount]');r[r.length-1]?.focus()},40)},
  qxDel:d=>{if(!Q)return;readQuote();Q.e.xc.splice(+d.i,1);drawQuote()},

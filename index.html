@@ -2526,7 +2526,7 @@ const ACT={
  accMove:d=>{const vis=accList().map(x=>x[0]),i=vis.indexOf(d.id),j=i+(+d.d);if(i<0||j<0||j>=vis.length)return;const all=accList(true).map(x=>x[0]);const a=all.indexOf(vis[i]),b=all.indexOf(vis[j]);[all[a],all[b]]=[all[b],all[a]];const pt={};all.forEach((id,n)=>pt[id]={order:n});writeDoc('meta',{accounts:pt});render()},
  resetData:()=>resetModal(),
  exp:d=>doExport(d.k),
- ddtoggle:d=>{S.ui.dd=S.ui.dd===d.t?null:d.t;render()},
+ ddtoggle:d=>{S.ui.dd=S.ui.dd===d.t?null:d.t;const y=document.querySelector('#dbr>.tw')?.scrollTop;render();const t=document.querySelector('#dbr>.tw');if(t&&y)t.scrollTop=y},
  ddpick:d=>{S.ui[FT[d.t].p]=d.p;S.ui.dd=null;syncRange(d.t);render()},
  catMove:d=>{const c=M().cats[d.id];if(!c)return;const l=catList(c.kind).map(x=>x[0]),i=l.indexOf(d.id),j=i+(+d.d);if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];const pt={};l.forEach((id,n)=>pt[id]={order:n});writeDoc('meta',{cats:pt});render()},
  csvAll:()=>offerFile(`ledger-all-entries-${today()}.csv`,toCsv(live().sort(sortTx).reverse())),
@@ -2594,7 +2594,7 @@ if(window.Platform)Platform.start(boot);else boot();
  const left=Math.max(8,Math.min(r.left+w>innerWidth-8?r.right-w:r.left,innerWidth-w-8)),top=up?r.top-4-hh:r.bottom+4;
  /* o is where 0,0 really lands: a blurred or animated parent can shift it */
  s.left=(left-o.left)+'px';s.top=(top-o.top)+'px';s.maxHeight=hh+'px';s.overflowY='auto';s.animation=''};
- const shut=e=>{if(!S.ui.dd||(e&&e.target.closest&&e.target.closest('.ddm')))return;const m=document.querySelector('.ddm');if(e&&m&&m._b){const r=m._b.getBoundingClientRect();if(Math.abs(r.top-m._y)<6&&Math.abs(r.left-m._x)<6)return}S.ui.dd=null;document.querySelector('.ddm')?.remove()};
+ const shut=e=>{if(!S.ui.dd||(e&&e.target.closest&&e.target.closest('.ddm')))return;const m=document.querySelector('.ddm');if(e&&m&&e.target.nodeType===1&&!e.target.contains(m.parentElement))return;if(e&&m&&m._b){const r=m._b.getBoundingClientRect();if(Math.abs(r.top-m._y)<6&&Math.abs(r.left-m._x)<6)return}S.ui.dd=null;document.querySelector('.ddm')?.remove()};
  new MutationObserver(place).observe(document.body,{childList:true,subtree:true});addEventListener('scroll',shut,true);addEventListener('resize',()=>shut())})();
 /*backclose: the phone's back gesture closes the open window instead of leaving the page*/(function(){let pushed=false,skip=false;
  const isOpen=()=>!!($('#modal').children.length||document.querySelector('#find:not([data-bye])'));

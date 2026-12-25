@@ -726,7 +726,7 @@ tfoot td{border-top:3px double color-mix(in srgb,var(--ink) 35%,transparent)!imp
 .fr:hover,.fr.on{background:var(--sunk);border-color:var(--line)}
 </style>
 <style>
-.dbt tr.dg td{background:var(--sunk);padding:8px 12px}.dbt tr.dg b{font-weight:600}.dbt tr.dg span{float:right}.dbt tr.dg em{font-style:normal;margin-left:14px}
+.dbt tr.dg td{background:var(--sunk);padding:8px 12px}.dbt tr.dg b{font-weight:600}.dbt tr.dg span{float:right}.dbt tr.dg em{font-style:normal;margin-left:14px}.dbt tr.dg em.gp{white-space:nowrap;font-weight:600}.dbt tr.dg em{white-space:nowrap}
 .empty b{display:block;color:var(--ink);font-size:16px;font-weight:600}.empty p{margin:4px 0 14px}.empty{padding:36px 18px}
 a.btn{text-decoration:none;color:var(--ink)}@media (max-width:600px){
  .mc.dbt tr.dg{display:block;padding:8px 14px;background:var(--sunk)}.mc.dbt tr.dg td{display:block;background:none}
@@ -1441,7 +1441,7 @@ function dbResults(){const u=S.ui,rows=dbRows();const x=dbTotals(rows);
  const shown=rows.slice((pg-1)*DB_PAGE,pg*DB_PAGE);
  const pager=pages>1?`<div class="pager"><button class="btn sm" data-act="pg" data-d="-1" ${pg<=1?'disabled':''}>← Previous</button><span class="sub">Page ${pg} of ${pages}</span><button class="btn sm" data-act="pg" data-d="1" ${pg>=pages?'disabled':''}>Next →</button></div>`:'';
  let last='';const body=shown.map(t=>{const f=rowFlow(t),p=profitOf(t),isT=t.type==='transfer'&&!u.acc;
-  let hd='';if(t.date!==last){last=t.date;const d=dbTotals(rows.filter(x=>x.date===t.date)),n=t.date===today()?'Today':t.date===addDays(today(),-1)?'Yesterday':fmtDate(t.date);hd=`<tr class="dg"><td colspan="8"><b>${n}</b><span>${d.ti?`<em class="in">+${mn(d.ti)}</em>`:''}${d.to?`<em class="out">−${mn(d.to)}</em>`:''}</span></td></tr>`}
+  let hd='';if(t.date!==last){last=t.date;const d=dbTotals(rows.filter(x=>x.date===t.date)),n=t.date===today()?'Today':t.date===addDays(today(),-1)?'Yesterday':fmtDate(t.date);hd=`<tr class="dg"><td colspan="8"><b>${n}</b><span>${d.ti?`<em class="in">+${mn(d.ti)}</em>`:''}${d.to?`<em class="out">−${mn(d.to)}</em>`:''}${d.tp?`<em class="gp${d.tp<0?' out':''}">Profit ${d.tp<0?'−':''}${mn(Math.abs(d.tp))}</em>`:''}</span></td></tr>`}
   return hd+`<tr class="rc itm-click" data-act="detail" data-id="${esc(t.id)}" title="View details" style="--c:${TYPES[t.type].credit&&+t.paid===0&&t.paid!=null?'color-mix(in srgb,var(--muted) 45%,transparent)':accColor(t.acc)}"><td class="sub" style="white-space:nowrap">${fmtDate(t.date)}</td><td>${typeTag(t)}</td><td>${particulars(t)}</td><td class="sub">${t.type==='transfer'||t.type==='olddue'||(TYPES[t.type].credit&&+t.paid===0&&t.paid!=null)?'':(splitBreak(t)||atag(t.acc)+(t.mode&&M().accounts?.[t.acc]?.kind!=='cash'?`<div>${esc(t.mode)}</div>`:''))}</td>
   <td class="n in">${f>0?mn(f):''}${t.type==='sale'&&t.paid!=null&&+t.paid<(+t.amount||0)?`<div class="sub">of ${mn(+t.amount||0)} bill</div>`:''}</td><td class="n out">${f<0?mn(-f):''}${isT?`<span class="muted">↔ ${mn(t.amount)}</span>`:''}</td><td class="n ${p<0?'out':'muted'}">${p!=null?mn(p):''}</td>
   <td class="acts">${icBtn('edit',esc(t.id))}${icBtn('del',esc(t.id),1)}</td></tr>`}).join('');

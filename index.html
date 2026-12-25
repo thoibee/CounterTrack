@@ -92,7 +92,7 @@ aside{overscroll-behavior:contain}
  #view{touch-action:pan-y}
  #view.swL{animation:swl var(--sd,.26s) cubic-bezier(.3,0,.2,1)}#view.swR{animation:swr var(--sd,.26s) cubic-bezier(.3,0,.2,1)}html.swing{overflow-x:hidden}
 }
-@keyframes btpop{0%{transform:scale(1)}35%{transform:scale(.86)}100%{transform:scale(1)}}
+@keyframes btpop{0%{transform:scale(1)}35%{transform:scale(.95)}100%{transform:scale(1)}}
 @keyframes bmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes swl{from{transform:translateX(var(--sw,60px))}to{transform:none}}
 @keyframes swr{from{transform:translateX(var(--sw,-60px))}to{transform:none}}
@@ -942,6 +942,15 @@ html.side-c:root:root #side .nav a{width:44px;height:44px}:root:root #side .nav 
 :root:root:root[data-theme=dark] :is(.btn.pri,.btn.dng,.fab,.seg button.on,.chip.on):not(.ghost):not(#_):is(:active,.pressed){box-shadow:inset 0 0 0 100px rgba(0,0,0,.18)!important}
 /* the date filter lights up while open, like the other filters */
 :root:root:root .dd:has(>.ddm)>.btn.dd-b:not(:active):not(.pressed){border-color:var(--accent)!important;box-shadow:var(--glow)!important;background:var(--surface)!important}
+/* bottom bar: the same quiet press as the rest */
+:root:root:root .bnav .bm a{transition:transform .12s ease-out}
+:root:root:root .bnav .bm a:is(:active,.pressed){transform:scale(.97)!important}
+@media(prefers-reduced-motion:reduce){:root:root:root .bnav .bm a:is(:active,.pressed){transform:none!important}}
+:root:root:root .bnav .bt.tap svg,:root:root:root .bnav .bnew.tap b{animation:none!important}
+:root:root:root .bnav .bt:not(.bnew):active{transform:scale(.97)!important}
+:root:root:root .bnav .bt:not(.bnew):active svg{transform:none!important}
+:root:root:root .bnav .bnew:is(:active,.pressed) b{transform:scale(.97)!important;filter:brightness(.92)!important;box-shadow:0 2px 6px rgba(0,0,0,.18)!important}
+@media(prefers-reduced-motion:reduce){:root:root:root .bnav .bt:active,:root:root:root .bnav .bnew:is(:active,.pressed) b{transform:none!important}}
 @media(prefers-reduced-motion:reduce){:root:root:root :is(.btn,.fab,.seg button,.chip,.sbtn,.icb,.mood,.swb,.nav a,.dd-btn,.dd-m button,.ddm button,#pmenu button,.sg):is(:active,.pressed){transform:none!important}}
 </style>
 
@@ -1305,7 +1314,7 @@ function bmSet(on){bmOpen=!!on;const bn=$('#bnav');if(!bn)return;bn.classList.to
 (function(){const bn=$('#bnav');if(!bn)return;
  bn.addEventListener('pointerdown',e=>{const b=e.target.closest('.bt');if(!b)return;b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap')});
  bn.addEventListener('animationend',e=>{const b=e.target.closest&&e.target.closest('.bt');if(b)b.classList.remove('tap')});
- bn.addEventListener('click',e=>{if(e.target.closest('.bm a'))bmSet(false)});
+ bn.addEventListener('click',e=>{const a=e.target.closest('.bm a');if(!a)return;e.preventDefault();a.classList.add('pressed');setTimeout(()=>{a.classList.remove('pressed');bmSet(false);location.hash=a.getAttribute('href')},150)});
  const TAB=BTABS.map(x=>x[0]);let sx=0,sy=0,st=0,ok=false;
  const blocked=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)||n.isContentEditable)return true;const cs=getComputedStyle(n);if(/(auto|scroll)/.test(cs.overflowX)&&n.scrollWidth>n.clientWidth+2)return true}return false};
  let lock=false;const rst=el=>{el.style.transition='';el.style.transform='';el.style.opacity=''};

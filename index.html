@@ -933,6 +933,17 @@ html.side-x #side .brand b,html.side-x #side .nl,html.side-x #side .nav .cnt,htm
 html:not(.side-c):root:root #side .sbtn{width:100%;height:40px}
 html.side-c:root:root #side .nav a{width:44px;height:44px}:root:root #side .nav a{flex-shrink:0}html.side-c:root:root #side .nav a.acc{height:30px}
 </style>
+<style>/*press: one gentle press everywhere. Buttons dip a little and deepen their own colour; list rows only tint. The bottom bar keeps its own.*/
+:root:root:root :is(.btn,.fab,.seg button,.chip,.sbtn,.icb,.mood,.swb,.nav a,.dd-btn,.dd-m button,.ddm button,#pmenu button,.sg):is(:active,.pressed){transform:scale(.97)!important;box-shadow:inset 0 0 0 100px color-mix(in srgb,var(--ink) 9%,transparent)!important;filter:none!important;transition:transform .09s ease-out,box-shadow .09s ease-out!important}
+:root:root:root :is(.btn,.seg button,.chip,.sbtn):is(:active,.pressed)>*{transform:none!important;opacity:1!important}
+:root:root:root :is(tr[data-act],tr.itm-click):active>td,:root:root:root tr:has(>td[data-act]:active)>td,:root:root:root :is(.list-row[data-act],.fr):is(:active,.pressed){box-shadow:inset 0 0 0 100px color-mix(in srgb,var(--ink) 6%,transparent)!important;transform:none!important}
+/* dark theme: ink is pale there, so shade with black or a press would look lighter */
+:root:root:root[data-theme=dark] :is(.btn,.fab,.seg button,.chip,.sbtn,.icb,.mood,.swb,.nav a,.dd-btn,.dd-m button,.ddm button,#pmenu button,.sg):is(:active,.pressed){box-shadow:inset 0 0 0 100px rgba(0,0,0,.34)!important}
+:root:root:root[data-theme=dark] :is(.btn.pri,.btn.dng,.fab,.seg button.on,.chip.on):not(.ghost):not(#_):is(:active,.pressed){box-shadow:inset 0 0 0 100px rgba(0,0,0,.18)!important}
+/* the date filter lights up while open, like the other filters */
+:root:root:root .dd:has(>.ddm)>.btn.dd-b:not(:active):not(.pressed){border-color:var(--accent)!important;box-shadow:var(--glow)!important;background:var(--surface)!important}
+@media(prefers-reduced-motion:reduce){:root:root:root :is(.btn,.fab,.seg button,.chip,.sbtn,.icb,.mood,.swb,.nav a,.dd-btn,.dd-m button,.ddm button,#pmenu button,.sg):is(:active,.pressed){transform:none!important}}
+</style>
 
 
 <div id="modal"></div>
@@ -1207,7 +1218,7 @@ function countUp(root){
 addEventListener('contextmenu',e=>{if(matchMedia('(pointer:coarse)').matches&&e.target.closest&&e.target.closest('a,button,.btn,.fab,.chip,.seg,.sbtn,.mood,.icb,.nav,.bnav,[data-act]')&&!e.target.closest('input,textarea,select'))e.preventDefault()});
 addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('a,button'))e.preventDefault()});
 addEventListener('touchmove',e=>{if(bmOpen&&e.cancelable)e.preventDefault()},{passive:false});
-addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.btn,.fab,.seg button,.chip,.sbtn,.icb,.mood,.swb,.nav a,.dd-m button,.fr,.bnav .bnew');if(!el)return;el.classList.add('pressed');const t0=performance.now();let done=false;const off=()=>{if(done)return;done=true;removeEventListener('pointerup',off,true);removeEventListener('pointercancel',off,true);setTimeout(()=>el.classList.remove('pressed'),Math.max(0,140-(performance.now()-t0)))};addEventListener('pointerup',off,true);addEventListener('pointercancel',off,true);setTimeout(off,4000)},{passive:true,capture:true});
+addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.btn,.fab,.seg button,.chip,.sbtn,.icb,.mood,.swb,.nav a,.dd-m button,.ddm button,.dd-btn,#pmenu button,.sg,.bnav .bnew');if(!el)return;el.classList.add('pressed');const t0=performance.now();let done=false;const off=()=>{if(done)return;done=true;removeEventListener('pointerup',off,true);removeEventListener('pointercancel',off,true);setTimeout(()=>el.classList.remove('pressed'),Math.max(0,140-(performance.now()-t0)))};addEventListener('pointerup',off,true);addEventListener('pointercancel',off,true);setTimeout(off,4000)},{passive:true,capture:true});
 const skelHtml=(r)=>{r=r||(typeof route==='function'?route():'home');
  const B=(h,w,x)=>`<i class="sk${x?' '+x:''}" style="height:${h}px${w?';width:'+w+(typeof w==='number'?'px':''):''}"></i>`,
  top=(tw,bs)=>`${B(20,90,'sk-c')}<div class="sk-top">${B(39,tw)}<span style="display:flex;gap:8px">${(bs||[]).map(w=>B(37,w)).join('')}</span></div>`,

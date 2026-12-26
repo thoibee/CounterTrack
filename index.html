@@ -243,6 +243,7 @@ html:root:root[data-theme] footer .btn[data-act=closeModal]:not(.ghost):not(.pri
 .qtyw{display:flex;align-items:center;gap:6px;cursor:text}.qtyw span{font-size:12px;color:var(--muted);flex:none}.qtyw input{all:unset;min-width:0;width:100%;text-align:right;font:inherit;color:var(--ink)}.qtyw input::placeholder{color:var(--muted);opacity:.7}.qtyw:focus-within{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 :root:root .itm-row{grid-template-columns:minmax(0,2fr) 60px minmax(66px,1fr) minmax(66px,1fr) 28px}.qtyw span{font-size:11px}
 /*boot: same logo as the phone's start screen, so opening looks like one screen*/.boot{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;background:var(--bg)}.boot img{width:min(45vw,190px);height:auto;transform:translateY(-12px)}:root[data-theme=dark] .boot{background:#111112}body:has(.boot) :is(.bnav,.fab,aside){visibility:hidden}
+/* installed on a phone: size and spot measured from the phone's own start screen */@media (display-mode:standalone) and (max-width:600px){.boot img{width:45.65vw;transform:translate(1.02vw,calc(1.2vw - 12px))}}
 </style>
 <div class="app">
  <aside id="side">

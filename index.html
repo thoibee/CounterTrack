@@ -142,6 +142,15 @@ aside{overscroll-behavior:contain}
 @media(prefers-reduced-motion:reduce){.pulse{animation:none}}
 html,body{overscroll-behavior-y:contain}
 @media(prefers-reduced-motion:reduce){:root:root :is(.btn,.fab,.seg button,.chip,.sbtn,.icb,.mood,.swb,.nav a,.dd-m button,.fr):active{transform:none}}
+/*pdfview*/#pdfv{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:var(--bg);animation:rise .2s var(--ease)}
+#pdfv header{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--surface);border-bottom:1px solid var(--line)}
+#pdfv h2{font-size:15px;margin:0 auto 0 4px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pdfv .pvb{flex:1;overflow:auto;padding:12px;overscroll-behavior:contain}
+#pdfv .pvp{--z:1;width:calc(min(100%,920px)*var(--z));margin:0 auto}
+#pdfv .pvpg{background:#fff;margin-bottom:12px;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+#pdfv canvas{display:block;width:100%;height:100%}
+#pdfv .pvz{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px -8px rgba(0,0,0,.4)}
+#pdfv .pvz button{width:44px;height:40px;border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -2054,13 +2063,40 @@ function setBal(id){const cur=accBalances()[id];
   saveTxn({id:'t'+uid(),type:'adjust',date:f.d.value,amount:diff,acc:id,note:`Balance set to ${money(v)}`,ts:Date.now(),deleted:false});toast('Balance adjusted by '+money(diff));});}
 
 /* ---------- export / backup ---------- */
-async function offerFile(name,data){
+async function offerFile(name,data,direct){
+ if(!direct&&/\.pdf$/i.test(name)&&typeof data!=='string')return viewPdf(name,data instanceof Blob?data:new Blob([data],{type:'application/pdf'}));
  if(S.dl){try{await S.dl.save({filename:name,data});toast('File ready: '+name);return}catch(e){if(e&&e.code==='declined')return;if(!['unavailable','not_granted','capability_disabled','capability_removed','host_unavailable'].includes(e?.code)){toast('Couldn’t save the file ('+(e?.code||'error')+').');return}}}
  try{const mime={csv:'text/csv;charset=utf-8',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf'}[String(name).split('.').pop().toLowerCase()]||'application/octet-stream';
   const blob=data instanceof Blob?data:new Blob([data],{type:mime});const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=name;el.style.display='none';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('Downloaded: '+name);return}catch(e){}
  if(typeof data!=='string'){toast('Downloads aren’t available in this view.');return}
  $('#modal').innerHTML=`<div class="modal-wrap${stl()}" data-act="closeModalBg"><div class="modal"><header><h2>${esc(name)}</h2><button class="btn ghost" data-act="closeModal">✕</button></header><div class="body"><p class="sub">Downloads aren’t available here. Copy the text below and save it as <b>${esc(name)}</b>.</p><textarea id="cpy" style="width:100%;height:240px;font:12px ui-monospace,monospace" readonly></textarea></div><footer><button class="btn pri" data-act="copyTa">Copy</button></footer></div></div>`;
  $('#cpy').value=data;}
+/* look at a PDF inside the app first; download or share from there */
+let pvDone=null;
+function closePdf(){const w=document.getElementById('pdfv');if(!w)return;pvDone?.();pvDone=null;w.remove()}
+async function viewPdf(name,blob){
+ closePdf();let doc,task;
+ try{const lib=await loadPdfjs();task=lib.getDocument({data:await blob.arrayBuffer()});doc=await task.promise}catch(e){console.error(e);return offerFile(name,blob,true)}
+ const file=new File([blob],name,{type:'application/pdf'}),canShare=!S.dl&&navigator.canShare&&navigator.canShare({files:[file]});
+ const w=document.createElement('div');w.id='pdfv';w.setAttribute('role','dialog');w.setAttribute('aria-label',name);
+ w.innerHTML=`<header><button class="btn ghost" data-v="x" aria-label="Close">✕</button><h2>${esc(name.replace(/\.pdf$/i,''))}</h2>${canShare?'<button class="btn" data-v="share">Share</button>':''}<button class="btn pri" data-v="dl">Download</button></header><div class="pvb"><div class="pvp"></div></div><div class="pvz"><button data-v="out" aria-label="Zoom out">−</button><button data-v="in" aria-label="Zoom in">+</button></div>`;
+ document.body.appendChild(w);
+ const box=w.querySelector('.pvb'),list=w.querySelector('.pvp');let zoom=1,dead=false;
+ /* only the pages near the screen are drawn, so long books stay light on a phone */
+ const draw=async el=>{if(el._on)return;el._on=true;try{const pg=await doc.getPage(+el.dataset.p),v=pg.getViewport({scale:1}),px=Math.min(2200,Math.max(1400,Math.round(el.clientWidth*(window.devicePixelRatio||1))));
+   const vp=pg.getViewport({scale:px/v.width}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(el._on&&!dead)el.replaceChildren(c)}catch(e){el._on=false}};
+ const io=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting)draw(x.target);else{x.target._on=false;x.target.replaceChildren()}}),{root:box,rootMargin:'100% 100%'});
+ pvDone=()=>{dead=true;io.disconnect();task.destroy()};
+ for(let n=1;n<=doc.numPages;n++){const v=(await doc.getPage(n)).getViewport({scale:1});if(dead)return;const el=document.createElement('div');el.className='pvpg';el.dataset.p=n;el.style.aspectRatio=v.width+'/'+v.height;list.appendChild(el);io.observe(el)}
+ w.addEventListener('click',async e=>{const k=e.target.closest('[data-v]')?.dataset.v;if(!k)return;
+  if(k==='x')closePdf();
+  else if(k==='dl')offerFile(name,blob,true);
+  else if(k==='share'){try{await navigator.share({files:[file]})}catch(err){if(err&&err.name!=='AbortError')offerFile(name,blob,true)}}
+  else{const old=zoom;zoom=Math.min(3,Math.max(1,zoom+(k==='in'?.5:-.5)));const mid=(box.scrollLeft+box.clientWidth/2)/old,top=box.scrollTop/old;list.style.setProperty('--z',zoom);box.scrollLeft=mid*zoom-box.clientWidth/2;box.scrollTop=top*zoom}});
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('pdfv')){e.stopImmediatePropagation();e.preventDefault();closePdf()}},true);
+addEventListener('hashchange',()=>closePdf());
 const csvCell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s)&&isNaN(+s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 function toCsv(rows){const head=['Date','Type','Party','Category','Account','To account','Mode','Reference','Particulars','Amount','Received/Paid','Due date','In','Out','Cost','Profit'];
  return[head,...rows.map(t=>{const f=t.type==='transfer'?0:flowIO(t);const p=profitOf(t);return[t.date,TYPES[t.type]?.label,partyName(t.party),catName(t.cat),accName(t.acc),t.toAcc?accName(t.toAcc):'',t.mode||'',t.ref||'',noteOf(t),t.amount,t.paid??'',t.due||'',f>0?r2(f):'',f<0?r2(-f):'',t.cost??'',p??'']})].map(r=>r.map(csvCell).join(',')).join('\n');}
@@ -2459,10 +2495,9 @@ async function pdfQuote(q,K={title:'QUOTATION',no:'Quotation no.',to:'QUOTATION 
 function billData(t){const p=M().parties?.[t.party],xs=xcSum(t.xc),disc=+t.disc>0?+t.disc:0,amt=+t.amount||0,paid=(t.paid==null?amt:+t.paid)+(+t.adv||0),due=Math.max(0,r2(amt-paid));
  const items=(t.items||[]).length?t.items.map(i=>({name:i.name||'Item',qty:+i.qty||1,price:+i.price||0})):[{name:t.note||'Sale',qty:1,price:r2(amt-xs+disc)}];
  return{no:t.ref||'B-'+t.date.replace(/-/g,'').slice(2)+'-'+String(t.id).slice(-4).toUpperCase(),date:t.date,cust:p?.name||'Walk-in customer',phone:p?.phone||'',items,xc:t.xc||[],disc,notes:'Received: '+money(r2(amt-due))+(due?'. Balance due: '+money(due):'. Paid in full.'),amt,due}}
-async function sharePdf(name,b){const file=new File([b],name,{type:'application/pdf'});if(!S.dl&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}offerFile(name,b)}
 async function billPdf(id){const t=S.txns[id];if(!t)return;try{const d=billData(t),b=await pdfQuote(d,{title:'BILL',no:'Bill no.',to:'BILL TO',word:'Bill'}),name=fnClean('Bill '+d.no+' '+d.cust)+'.pdf';
-  await sharePdf(name,b)}catch(e){toast('Couldn’t make the bill.')}}
-async function quotePdf(id,share){const q=quoteList().find(x=>x.id===id);if(!q)return;try{const b=await pdfQuote(q);(share?sharePdf:offerFile)(fnClean('Quotation '+q.no+' '+q.cust)+'.pdf',b)}catch(e){toast('Couldn’t make the PDF.')}}
+  await offerFile(name,b)}catch(e){toast('Couldn’t make the bill.')}}
+async function quotePdf(id,share){const q=quoteList().find(x=>x.id===id);if(!q)return;try{const b=await pdfQuote(q);await offerFile(fnClean('Quotation '+q.no+' '+q.cust)+'.pdf',b)}catch(e){toast('Couldn’t make the PDF.')}}
 function quoteDup(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const n='q'+uid(),t=today(),b=qBucket(t),body={...q};delete body._b;delete body.id;
  Object.assign(body,{no:quoteNo(),date:t,valid:q.valid?addDays(t,Math.max(1,Math.round((new Date(q.valid)-new Date(q.date))/864e5))):'',status:'draft',ts:Date.now(),deleted:false});
  body.disc=body.disc??null;body.tax=body.tax??null;body.xc=body.xc??null;writeDoc(b,{q:{[n]:body}});toast('Copied as '+body.no);}
@@ -2598,7 +2633,7 @@ if(window.Platform)Platform.start(boot);else boot();
 /* keep a copy on the device: opens fast and without internet */
 if('serviceWorker'in navigator&&(location.hostname==='thoibee.github.io'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
-/*pnlclose*/document.addEventListener('click',e=>{const w=document.querySelector('.modal-wrap.pnl:not(.pnlf)');if(!w||e.target.closest('.modal')||e.target.closest('[data-act=detail]'))return;try{closeModal()}catch(_){}},true);window.addEventListener('hashchange',()=>{if(document.querySelector('.modal-wrap.pnl:not(.pnlf)')){try{closeModal()}catch(_){}}});
+/*pnlclose*/document.addEventListener('click',e=>{const w=document.querySelector('.modal-wrap.pnl:not(.pnlf)');if(!w||e.target.closest('.modal')||e.target.closest('#pdfv')||e.target.closest('[data-act=detail]'))return;try{closeModal()}catch(_){}},true);window.addEventListener('hashchange',()=>{if(document.querySelector('.modal-wrap.pnl:not(.pnlf)')){try{closeModal()}catch(_){}}});
 
 /*ddplace: date menu always drops from its button and stays on screen*/(function(){const place=()=>{const m=document.querySelector('.ddm');if(!m){const v=document.querySelector('#view');if(v&&v.dataset.ddroom){v.style.paddingBottom='';delete v.dataset.ddroom}return}if(m.dataset.pl)return;const b=m.parentElement.querySelector('.dd-b');if(!b)return;m.dataset.pl=1;
  const s=m.style;s.animation='none';s.position='fixed';s.right=s.bottom='auto';s.margin='0';s.zIndex=60;s.left=s.top='0px';
@@ -2613,9 +2648,9 @@ if('serviceWorker'in navigator&&(location.hostname==='thoibee.github.io'||locati
  const shut=e=>{if(!S.ui.dd||(e&&e.target.closest&&e.target.closest('.ddm')))return;const m=document.querySelector('.ddm');if(e&&m&&e.target.nodeType===1&&!e.target.contains(m.parentElement))return;if(e&&m&&m._b){const r=m._b.getBoundingClientRect();if(Math.abs(r.top-m._y)<6&&Math.abs(r.left-m._x)<6)return}S.ui.dd=null;document.querySelector('.ddm')?.remove()};
  new MutationObserver(place).observe(document.body,{childList:true,subtree:true});addEventListener('scroll',shut,true);addEventListener('resize',()=>shut())})();
 /*backclose: the phone's back gesture closes the open window instead of leaving the page*/(function(){let pushed=false,skip=false;
- const isOpen=()=>!!($('#modal').children.length||document.querySelector('#find:not([data-bye])'));
+ const isOpen=()=>!!($('#modal').children.length||document.getElementById('pdfv')||document.querySelector('#find:not([data-bye])'));
  const sync=()=>{if(skip)return;const o=isOpen();if(o&&!pushed){history.pushState({ctWin:1},'');pushed=true}else if(!o&&pushed){pushed=false;if(history.state&&history.state.ctWin){skip=true;history.back()}}};
- addEventListener('popstate',()=>{if(skip){skip=false;sync();return}if(!pushed)return;pushed=false;document.getElementById('find')?.remove();closeModal();sync()});
+ addEventListener('popstate',()=>{if(skip){skip=false;sync();return}if(!pushed)return;pushed=false;if(document.getElementById('pdfv'))closePdf();else{document.getElementById('find')?.remove();closeModal()}sync()});
  new MutationObserver(sync).observe(document.body,{childList:true,subtree:true})})();
 /*clearx: an X inside every search box*/(function(){const Q='input[placeholder^="Search"]';
  const fit=i=>{const x=i._x;if(!x||!i.isConnected)return;x.hidden=!i.value||!i.offsetWidth;x.style.left=(i.offsetLeft+i.offsetWidth-34)+'px';x.style.top=(i.offsetTop+(i.offsetHeight-28)/2)+'px'};

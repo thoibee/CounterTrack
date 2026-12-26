@@ -1,8 +1,8 @@
 /* CounterTrack — keeps a copy of the app on the device so it opens quickly and without internet.
    Pages and code: newest from the internet, the saved copy if that is slow or missing (so updates still arrive at once).
    Icons, libraries and fonts: saved copy first. Data (Supabase, Google) is never touched. */
-const CACHE = 'ct-v1';
-const APP = ['./', 'index.html', 'config.js', 'platform.js', 'manifest.webmanifest', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/logo.png'];
+const CACHE = 'ct-v2';
+const APP = ['./', 'index.html', 'config.js', 'platform.js', 'manifest.webmanifest', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/logo.png', 'lib/pdf.min.mjs', 'lib/pdf.worker.min.mjs'];
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const STATIC = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

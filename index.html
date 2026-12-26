@@ -1,10 +1,12 @@
 <!DOCTYPE html>
+<!-- CounterTrack. © 2026 thoibee. all rights reserved. No copying or reuse without written permission. -->
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CounterTrack</title>
 <meta name="theme-color" content="#111315">
+<script>/* never run inside another website's frame */if(self!==top&&location.hostname==='thoibee.github.io'){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>
 <script>
 /* Apply the saved look before the first paint so the page never flashes the default colours. */
 try{var B=JSON.parse(localStorage.getItem('ctboot')||'null');if(B){var h=document.documentElement,st=h.style;h.dataset.theme=B.th;h.dataset.surface=B.sf;h.dataset.mood=B.md;if(B.ac){st.setProperty('--accent',B.ac);st.setProperty('--accent-ink',B.ai)}if(B.v)for(var k in B.v)st.setProperty('--'+k,B.v[k]);if(B.tc)document.querySelector('meta[name=theme-color]').content=B.tc}}catch(e){}
@@ -231,6 +233,7 @@ html:root:root[data-theme] footer .btn[data-act=closeModal]:not(.ghost):not(.pri
 :root:root[data-theme=dark]:not([data-surface=solid]) .dash :is(.card,.kpi){background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)),rgba(255,255,255,.02);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px -14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
 .qtyw{display:flex;align-items:center;gap:6px;cursor:text}.qtyw span{font-size:12px;color:var(--muted);flex:none}.qtyw input{all:unset;min-width:0;width:100%;text-align:right;font:inherit;color:var(--ink)}.qtyw input::placeholder{color:var(--muted);opacity:.7}.qtyw:focus-within{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 :root:root .itm-row{grid-template-columns:minmax(0,2fr) 60px minmax(66px,1fr) minmax(66px,1fr) 28px}.qtyw span{font-size:11px}
+/*boot: same logo as the phone's start screen, so opening looks like one screen*/.boot{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;background:var(--bg)}.boot img{width:min(45vw,190px);height:auto;transform:translateY(-12px)}:root[data-theme=dark] .boot{background:#111112}body:has(.boot) :is(.bnav,.fab,aside){visibility:hidden}
 </style>
 <div class="app">
  <aside id="side">
@@ -242,7 +245,7 @@ html:root:root[data-theme] footer .btn[data-act=closeModal]:not(.ghost):not(.pri
  <div class="scrim" id="scrim" data-act="closeSide"></div>
  <main>
   <div id="banner"></div>
-  <div id="view"><p class="muted">Opening your ledger…</p></div>
+  <div id="view"><div class="boot"><img src="icons/icon-512.png?v=2" alt="Opening your ledger"></div></div>
  </main>
 </div>
 <nav class="bnav" id="bnav"></nav>
@@ -942,6 +945,7 @@ html.side-c:root:root #side .nav a{width:44px;height:44px}:root:root #side .nav 
 :root:root:root[data-theme=dark] :is(.btn.pri,.btn.dng,.fab,.seg button.on,.chip.on):not(.ghost):not(#_):is(:active,.pressed){box-shadow:inset 0 0 0 100px rgba(0,0,0,.18)!important}
 /* the date filter lights up while open, like the other filters */
 :root:root:root .dd:has(>.ddm)>.btn.dd-b:not(:active):not(.pressed){border-color:var(--accent)!important;box-shadow:var(--glow)!important;background:var(--surface)!important}
+@media (max-width:600px){html:root:root #ef.modal footer{flex-wrap:nowrap;gap:6px;padding-inline:12px}html:root:root #ef.modal footer .btn{white-space:nowrap;padding-inline:11px}html:root:root[data-theme] #ef.modal footer .btn[data-act=closeModal]:not(.ghost){padding-inline:6px}}
 /* bottom bar: the same quiet press as the rest */
 :root:root:root .bnav .bm a{transition:transform .12s ease-out}
 :root:root:root .bnav .bm a:is(:active,.pressed){transform:scale(.97)!important}
@@ -1108,7 +1112,9 @@ function pl(from,to){const OF=ownerFundsId();const r={xchg:0,xcBy:{},sales:0,cog
 function flowIO(t){ if(t.type==='transfer') return 0; return eff(t).a.reduce((s,x)=>s+x[1],0);}
 
 /* ---------- storage ---------- */
-function saveLocal(){try{localStorage.setItem('pcledger.docs',JSON.stringify(S.docs))}catch(e){}}
+function saveLocal(){let bad=false;try{localStorage.setItem('pcledger.docs',JSON.stringify(S.docs))}catch(e){bad=true}
+ if(bad!==!!S.saveFail){S.saveFail=bad;const b=$('#banner');if(b)b.innerHTML=bannerHtml()}
+ if(bad)setTimeout(()=>toast('Couldn’t save on this device. Download a backup from Settings.'),50)}
 function writeDoc(id,patch){
  S.docs[id]=deepMerge(S.docs[id]||{},patch); derive();
  if(S.mode!=='cloud'){saveLocal();if(window.Platform&&Platform.changed)Platform.changed(id,patch);return Promise.resolve()}
@@ -1208,6 +1214,7 @@ function shell(){const r=route();
  if(lg&&/^data:image\//.test(lg)){if(el.dataset.src!==lg){el.className='logo has';el.textContent='';const im=document.createElement('img');im.src=lg;im.alt='';el.append(im);el.dataset.src=lg}}
  else{el.className='logo';el.dataset.src='';el.textContent=((M().shop||'S').trim().charAt(0)||'S').toUpperCase()}}
 function bannerHtml(){
+ if(S.saveFail)return`<div class="banner warn"><b>Couldn’t save on this device.</b> Its storage may be full. Keep the app open and download a backup from <a href="#tools">Settings</a>.</div>`;
  if(S.mode==='local'&&window.Platform&&Platform.syncActive&&Platform.syncActive())return'';
  if(S.mode==='local')return`<div class="banner warn"><b>Saved on this device.</b> To use your ledger on another device, back it up to Google Drive from <a href="#tools">Settings</a> (or download a JSON backup), then restore it there.</div>`;
  if(S.stale)return`<div class="banner warn">Can’t reach the cloud right now — figures may be out of date. New entries will sync once the connection returns.</div>`;
@@ -1419,11 +1426,11 @@ function flowChart(end,half){const ms=[];let m=monthStart(end);for(let i=0;i<6;i
  ${ms.map((d,i)=>`<g><title>${monthName(d)}: ${ac.map((x,j)=>esc(x[1].name)+' in '+money(inn[j][i])+', out '+money(out[j][i])).join('; ')}</title><rect x="${X(i)-70}" y="0" width="140" height="${H}" fill="transparent"/><text x="${X(i)}" y="${H+20}" text-anchor="middle">${nm(d)}</text></g>`).join('')}</svg>`}
 function vHome(){syncRange('dash');const u=S.ui,t0=today();
  const r=pl(u.dFrom,u.dTo),inc=r.sales+r.income;
-const exp=r.cogs+r.expense;
+const exp=r.expense;
  const bal=accBalances(addDays(u.dTo,1)),accs=accList(true).filter(([id,a])=>!a.archived||Math.abs(accBalances(addDays(u.dTo,1))[id])>0.004),total=accList(true).reduce((x,[id])=>x+bal[id],0);
- let pv=null;if(u.dPre==='month'){const e=addDays(u.dFrom,-1),f=monthStart(e),d=f.slice(0,8)+u.dTo.slice(8);const x=pl(f,d<e?d:e);pv={inc:x.sales+x.income,exp:x.cogs+x.expense,gp:x.gp}}
+ let pv=null;if(u.dPre==='month'){const e=addDays(u.dFrom,-1),f=monthStart(e),d=f.slice(0,8)+u.dTo.slice(8);const x=pl(f,d<e?d:e);pv={inc:x.sales+x.income,exp:x.expense,gp:x.gp}}
  const ch=(now,old)=>old>0?`<small>${now>=old?'+':'−'}${Math.abs(Math.round((now-old)/old*100))}% vs same days last month</small>`:`<small>${rangeText(u.dFrom,u.dTo)}</small>`;
- const sp=(()=>{const a=new Date(u.dFrom+'T00:00:00'),z=new Date(u.dTo+'T00:00:00'),n=Math.max(1,Math.round((z-a)/864e5)+1),k=Math.min(n,30),o={i:[],e:[],g:[]};for(let j=0;j<k;j++){const f=addDays(u.dFrom,Math.floor(j*n/k)),t=addDays(u.dFrom,Math.floor((j+1)*n/k)-1),x=pl(f,t);o.i.push(x.sales+x.income);o.e.push(x.cogs+x.expense);o.g.push(x.gp)}return o})();
+ const sp=(()=>{const a=new Date(u.dFrom+'T00:00:00'),z=new Date(u.dTo+'T00:00:00'),n=Math.max(1,Math.round((z-a)/864e5)+1),k=Math.min(n,30),o={i:[],e:[],g:[]};for(let j=0;j<k;j++){const f=addDays(u.dFrom,Math.floor(j*n/k)),t=addDays(u.dFrom,Math.floor((j+1)*n/k)-1),x=pl(f,t);o.i.push(x.sales+x.income);o.e.push(x.expense);o.g.push(x.gp)}return o})();
  const line=a=>{if(a.length<2)return'';const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1;return`<svg class="spk" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${a.map((v,i)=>(i/(a.length-1)*120).toFixed(1)+','+(30-(v-mn)/r*28).toFixed(1)).join(' ')}"/></svg>`};
  const stat=(l,v,n,o,cls='',tr=[])=>`<div class="card stat"><span>${l}</span><b class="num ${cls}">${money(v)}</b>${ch(n,pv?o:0)}${line(tr)}</div>`;
  const B=duesBuckets(),od=B.receive.filter(x=>x.due&&x.due<t0),sum=a=>a.reduce((x,y)=>x+y.v,0);
@@ -1565,7 +1572,7 @@ function vAccounts(){const bal=accBalances();const arch=accList(true).filter(([,
  const card=([id,a])=>`<div class="card pad" style="--c:${accColor(id)};border-top:4px solid var(--c)"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">${atag(id)}</b><span class="tag">${a.kind==='cash'?'Cash':a.kind==='wallet'?'Wallet':'Bank'}</span></div>
   <div class="num ${bal[id]<0?'out':''}" style="font-size:24px;font-weight:600;margin:8px 0 2px">${money(bal[id])}</div><div class="sub">Opening ${money(a.opening||0)}</div>
   <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><button class="btn sm" data-act="setBal" data-id="${esc(id)}">Set balance</button><button class="btn sm" data-act="accForm" data-id="${esc(id)}">Edit</button><button class="btn sm ghost" data-act="accView" data-id="${esc(id)}">Entries</button>${a.archived?`<button class="btn sm" data-act="accArch" data-id="${esc(id)}" data-v="0">Restore</button>`:''}</div></div>`;
- return`<div class="top"><h1>Accounts</h1><button class="btn" data-act="new" data-type="transfer">Transfer<span class="wide"> between accounts</span></button><button class="btn pri" data-act="accForm">Add account</button></div>
+ return`<div class="top"><h1>Accounts</h1><button class="btn" data-act="new" data-type="transfer">Transfer<span class="wide">between accounts</span></button><button class="btn pri" data-act="accForm">Add account</button></div>
  <div class="grid-acc">${accList().map(card).join('')}</div>
  ${arch.length?`<h3 style="margin:22px 0 10px;font-size:14px" class="muted">Archived</h3><div class="grid-acc">${arch.map(card).join('')}</div>`:''}`;}
 
@@ -1618,7 +1625,7 @@ function chartsSection(from,to){const c=chartPrefs(),early=new Set(live().map(t=
  const cats=Object.entries(pl(from,to).byCat).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);const AB=accBalances();
  const bodies={
   flow:()=>`<div class="chl">${accList().slice(0,5).map(([id,a])=>`<span><i style="background:${accColor(id)}"></i>${esc(a.name)}</span>`).join('')}<span><i style="background:var(--out)"></i>Money out</span></div>${flowChart(to,chSz('flow')!=='full')}`,
-  rev:()=>barChart(labs,[{name:'Revenue',color:'var(--in)',vals:P.map(x=>x.sales+x.income)},{name:'Expenses',color:'var(--out)',vals:P.map(x=>x.cogs+x.expense)}]),
+  rev:()=>barChart(labs,[{name:'Revenue',color:'var(--in)',vals:P.map(x=>x.sales+x.income)},{name:'Expenses',color:'var(--out)',vals:P.map(x=>x.expense)}]),
   gp:()=>lineChart(labs,P.map(x=>x.gp)),
   exp:()=>donut(cats.map(([k,v],i)=>({name:catName(k)||'Uncategorised',val:v,color:CHPAL[i%CHPAL.length]}))),
   age:agePanel,
@@ -1706,7 +1713,7 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
  ${window.Platform?Platform.cards():''}
   <div class="card pad" style="margin-bottom:16px"><h2 style="margin-bottom:6px">Data Management</h2>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="backup">Export all data (JSON)</button><button class="btn" data-act="restore">Restore data</button><button class="btn" data-act="csvAll">All entries (.csv)</button></div>
-  <div class="danger-zone"><p><b>Delete entire data</b><br><span class="sub">Permanently wipes all entries, accounts, parties, categories and settings and resets the app to a blank ledger.</span></p><button class="btn dng" data-act="resetData">Delete entire Data</button></div></div>`;}
+  <div class="danger-zone"><p><b>Delete entire data</b><br><span class="sub">Permanently wipes all entries, accounts, parties, categories and settings and resets the app to a blank ledger.</span></p><button class="btn dng" data-act="resetData">Delete entire Data</button></div></div><p class="sub" style="text-align:center;font-size:12px;margin:18px 0 4px">© 2026 thoibee. all rights reserved.</p>`;}
 
 /* ---------- Entry form ---------- */
 let F=null;
@@ -1952,6 +1959,13 @@ function saveEntry(next){const e=F.e,T=TYPES[e.type],r=readEntry(),err=m=>{$('#f
  if(e.type==='transfer'&&r.acc===r.toAcc)return err('Pick two different accounts.');
  if(T.credit&&!r.acc&&!Array.isArray(e.splits)){r.acc=e.acc||accList()[0]?.[0];r.mode=r.mode||e.mode||'Cash'}
  if(e.type!=='olddue'&&!r.acc&&!(Array.isArray(e.splits)&&splitsClean(e.splits)))return err('Add an account first (Accounts page).');
+ {const w=[],yr=d=>+String(d).slice(0,4),now=yr(today()),ds=[r.date,r.payDate,...(Array.isArray(e.splits)?e.splits.map(x=>x.date):[])].filter(Boolean);
+  const odd=ds.find(d=>yr(d)<now-5||d>addDays(today(),366));if(odd)w.push('the date is '+fmtDate(odd));
+  if(Math.abs(r.amount)>=1e7)w.push('the amount is '+money(r.amount));
+  if((e.type==='receipt'||e.type==='payment')&&r.partyName){const ph=partyList().find(([,q])=>String(q.name).toLowerCase()===r.partyName.toLowerCase());
+   if(ph){let bal=partyBalances()[ph[0]]||0;if(F.orig)for(const [q,d] of eff(F.orig).p)if(q===ph[0])bal-=d;const owed=Math.max(0,r2(e.type==='receipt'?bal:-bal));
+    if(r.amount>owed+0.004)w.push(money(r.amount)+' is more than the '+money(owed)+(e.type==='receipt'?' they owe you':' you owe them'))}}
+  const key=JSON.stringify([w,r.amount,ds,r.partyName]);if(w.length&&F.warned!==key){F.warned=key;return err('Please check: '+w.join(', and ')+'. Press Save again if this is right.')}}
  const t={id:F.orig?.id||'t'+uid(),type:e.type,date:r.date,amount:r2(r.amount),acc:r.acc||null,note:r.note,ref:r.ref||'',ts:F.orig?.ts||Date.now()};
  if(r.mode)t.mode=r.mode;if(e.type==='transfer'){t.toAcc=r.toAcc}
  if(T.credit){t.paid=r.paid==null?null:r2(r.paid);t.due=unpaid?(r.due||''):''}
@@ -2581,6 +2595,8 @@ function resetModal(){formModal('Delete entire data',`<p>This permanently delete
 
 loadFilters();
 if(window.Platform)Platform.start(boot);else boot();
+/* keep a copy on the device: opens fast and without internet */
+if('serviceWorker'in navigator&&(location.hostname==='thoibee.github.io'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /*pnlclose*/document.addEventListener('click',e=>{const w=document.querySelector('.modal-wrap.pnl:not(.pnlf)');if(!w||e.target.closest('.modal')||e.target.closest('[data-act=detail]'))return;try{closeModal()}catch(_){}},true);window.addEventListener('hashchange',()=>{if(document.querySelector('.modal-wrap.pnl:not(.pnlf)')){try{closeModal()}catch(_){}}});
 

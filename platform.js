@@ -1,3 +1,4 @@
+/* © 2026 thoibee. all rights reserved. No copying or reuse without written permission. */
 /* CounterTrack — platform layer: sign-in (Supabase) + Google Drive backup.
  *
  * Loaded before the app. It does nothing unless config.js has real values:
@@ -58,6 +59,7 @@
   /* ---------- styles for the sign-in screen ---------- */
   const st = document.createElement('style');
   st.textContent = `
+#unsynced{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;background:var(--surface)}
 #auth{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;justify-content:center;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;padding:0 20px calc(28px + env(safe-area-inset-bottom))}
 #auth .au-card{position:relative;z-index:1;width:100%;max-width:360px;margin:0 auto;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;background:none;border:0;border-radius:0;padding:0;box-shadow:none;animation:auIn .35s cubic-bezier(.2,.7,.2,1)}
 #auth .au-top{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:150px}
@@ -129,7 +131,7 @@
       ${showF ? `${both && (m === 'in' || m === 'up') ? `<div class="seg"><button type="button" class="${!ph ? 'on' : ''}" data-au="m-email">Email</button><button type="button" class="${ph ? 'on' : ''}" data-au="m-phone">Phone</button></div>` : ''}
       <form id="auF" novalidate>${fields}<div class="au-msg ${A.err ? 'err' : 'ok'}" role="status">${E(A.err || A.msg)}</div>
       <button class="btn pri au-go" type="submit" ${A.busy ? 'disabled' : ''}>${A.busy ? 'Please wait…' : go}</button></form>` : ''}
-      <p class="au-sw">${links}</p></div></div>`;
+      <p class="au-sw">${links}</p><p class="au-sw" style="font-size:11px;margin-top:10px">© 2026 thoibee. all rights reserved.</p></div></div>`;
   }
 
   function busyUI(on, label) {
@@ -414,12 +416,29 @@
      Every change is sent to your account straight away and pushed to your other devices.
      Changes made offline wait in a queue and are sent when the connection returns. */
   const syncOn = authOn;
-  const SYNC = { state: 'off', q: [], cursor: '', ch: null, flushing: false, deferred: false, t: 0 };
+  const SYNC = { state: 'off', q: [], cursor: '', ch: null, flushing: false, deferred: false, t: 0, leaving: false };
   const loadQ = () => { try { SYNC.q = JSON.parse(lsGet('pcledger.syncq') || '[]') || []; } catch (e) { SYNC.q = []; } };
   const saveQ = () => lsSet('pcledger.syncq', JSON.stringify(SYNC.q));
   const isO = v => v && typeof v === 'object' && !Array.isArray(v);
   const dm = (a, b) => { const r = isO(a) ? JSON.parse(JSON.stringify(a)) : {}; for (const k in b) r[k] = isO(b[k]) && isO(r[k]) ? dm(r[k], b[k]) : JSON.parse(JSON.stringify(b[k])); return r; };
-  const setSync = st => { SYNC.state = st; try { if (typeof status === 'function') status(); } catch (e) { } };
+  const setSync = st => { SYNC.state = st; try { if (typeof status === 'function') status(); } catch (e) { } unsynced(); };
+  /* A strip at the top while anything saved here has not reached the account yet. A normal save uploads
+     in a moment, so it only appears when offline, after a failed upload, or after 4 seconds of waiting. */
+  let waitSince = 0, waitT = 0;
+  function unsynced() {
+    clearTimeout(waitT);
+    let el = q('#unsynced');
+    if (!SYNC.q.length) { waitSince = 0; if (el) el.remove(); return; }
+    if (!waitSince) waitSince = Date.now();
+    const left = waitSince + 4000 - Date.now();
+    if (!el && navigator.onLine && SYNC.state !== 'off' && left > 0) { waitT = setTimeout(unsynced, left + 50); return; }
+    if (!el) {
+      const b = q('#banner'); if (!b) return;
+      el = document.createElement('div'); el.id = 'unsynced'; el.className = 'banner warn'; el.setAttribute('role', 'status');
+      b.parentNode.insertBefore(el, b);
+    }
+    el.innerHTML = '<b>Not backed up yet.</b> Saved on this device. ' + (navigator.onLine ? 'Still trying to upload.' : 'It will upload when you’re back online.');
+  }
   async function rows(since) {
     let qy = sb.from('ledger_docs').select('doc_id,data,updated_at').order('updated_at', { ascending: true }).limit(1000);
     if (since) qy = qy.gt('updated_at', since);
@@ -470,6 +489,7 @@
     SYNC.deferred = false; try { render(); } catch (e) { }
   }
   function applyRemote(list) {
+    if (SYNC.leaving) return;
     let ch = false;
     for (const r of list) {
       bump(r); if (!isO(r.data)) continue;
@@ -509,6 +529,19 @@
     return true;
   }
 
+  async function signOut() {
+    if (!sb) return;
+    if (SYNC.q.length) {
+      say('Sending your last changes…');
+      clearTimeout(SYNC.t); flush();
+      for (let i = 0; i < 20 && SYNC.q.length; i++) await new Promise(r => setTimeout(r, 250));
+      if (SYNC.q.length) { say('Not signed out: some changes haven’t reached your account yet. Connect to the internet and try again.'); return; }
+    }
+    SYNC.leaving = true; clearTimeout(abT); clearTimeout(SYNC.t);
+    ['docs', 'syncq', 'syncinit', 'filters', 'driveLast'].forEach(k => { try { localStorage.removeItem('pcledger.' + k); } catch (e) { } });
+    sb.auth.signOut().finally(() => { location.hash = ''; location.reload(); });
+  }
+
   /* ---------- Settings cards ---------- */
   function cards() {
     let h = '';
@@ -537,7 +570,7 @@
   window.Platform = {
     start, cards, syncActive: () => syncOn && !!sb, changed, wiped, syncStatus, pull: () => pull(),
     acts: {
-      auOut: () => { if (sb) sb.auth.signOut().finally(() => { location.hash = ''; location.reload(); }); },
+      auOut: signOut,
       auEmail: emailModal, auPhone: phoneModal, auPass: () => passwordModal(false),
       driveBackup: () => driveBackup(false), driveBackupNow: () => driveBackup(false), driveAuto: toggleAuto, driveRestore
     }

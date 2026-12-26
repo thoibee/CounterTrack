@@ -154,6 +154,7 @@
   }
 
   async function submitAuth(f) {
+    if (!sb && sbReady) await sbReady;
     const m = A.mode, v = n => (f[n] ? f[n].value.trim() : '');
     A.err = ''; A.msg = '';
     if (m !== 'otp') A.ident = v('ident');
@@ -198,8 +199,9 @@
 
   document.addEventListener('submit', ev => { if (ev.target.id === 'auF') { ev.preventDefault(); if (!A.busy) submitAuth(ev.target); } });
   document.addEventListener('click', async ev => {
-    const b = ev.target.closest('[data-au]'); if (!b || !sb) return;
+    const b = ev.target.closest('[data-au]'); if (!b) return;
     const k = b.dataset.au; ev.preventDefault();
+    if (!sb) { if (!sbReady) return; await sbReady; }
     if (k === 'google') {
       lastSet('google');
       try { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; }
@@ -225,11 +227,19 @@
 
   function devTheme() { if (booted) return; try { document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { } }
   devTheme(); try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', devTheme); } catch (e) { }
+  let sbReady = null;
+  // signed in on this device before, or just coming back from Google or an email link
+  function expectSession() {
+    try { if (/[?&#](code|access_token)=/.test(location.search + location.hash)) return true; return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); }
+    catch (e) { return false; }
+  }
   async function start(boot) {
     bootFn = boot;
     if (driveOn) loadScript(GIS_URL).catch(() => { }); // preload so the Google popup opens straight from a click
     if (!authOn) { boot(); return; }
-    drawAuth();
+    // One screen only: someone already signed in keeps the start logo; anyone else gets the sign-in screen at once.
+    if (!expectSession()) { A.loading = false; drawAuth(); }
+    let up; sbReady = new Promise(r => { up = r; });
     try { await loadScript(SB_URL); } catch (e) { A.loading = false; setMsg(false, 'Couldn’t load the sign-in service. Check your connection and reload.', true); return; }
     sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     sb.auth.onAuthStateChange((ev, sess) => {
@@ -238,9 +248,10 @@
       if (sess && !booted && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) enter(sess);
       if (sess && booted) user = sess.user;
     });
+    up();
     const { data } = await sb.auth.getSession();
     A.loading = false;
-    if (data && data.session) enter(data.session); else if (!booted) drawAuth();
+    if (data && data.session) enter(data.session); else if (!booted && !q('#auth')) drawAuth();
   }
 
   /* ---------- Settings: account ---------- */

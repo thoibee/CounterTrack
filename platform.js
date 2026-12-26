@@ -1,4 +1,4 @@
-/* © 2026 thoibee. all rights reserved. No copying or reuse without written permission. */
+/* © 2026 thoibee. All rights reserved. No copying or reuse without written permission. */
 /* CounterTrack — platform layer: sign-in (Supabase) + Google Drive backup.
  *
  * Loaded before the app. It does nothing unless config.js has real values:
@@ -131,7 +131,7 @@
       ${showF ? `${both && (m === 'in' || m === 'up') ? `<div class="seg"><button type="button" class="${!ph ? 'on' : ''}" data-au="m-email">Email</button><button type="button" class="${ph ? 'on' : ''}" data-au="m-phone">Phone</button></div>` : ''}
       <form id="auF" novalidate>${fields}<div class="au-msg ${A.err ? 'err' : 'ok'}" role="status">${E(A.err || A.msg)}</div>
       <button class="btn pri au-go" type="submit" ${A.busy ? 'disabled' : ''}>${A.busy ? 'Please wait…' : go}</button></form>` : ''}
-      <p class="au-sw">${links}</p><p class="au-sw" style="font-size:11px;margin-top:10px">© 2026 thoibee. all rights reserved.</p></div></div>`;
+      <p class="au-sw">${links}</p><p class="au-sw" style="font-size:11px;margin-top:10px">© 2026 thoibee. All rights reserved.</p></div></div>`;
   }
 
   function busyUI(on, label) {

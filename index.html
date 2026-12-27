@@ -9,7 +9,6 @@
 <script>/* never run inside another website's frame */if(self!==top&&location.hostname==='thoibee.github.io'){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>
 <script>
 /* Apply the saved look before the first paint so the page never flashes the default colours. */
-try{if(localStorage.getItem('pcledger.devLock'))document.documentElement.setAttribute('data-locked','')}catch(e){}
 try{var B=JSON.parse(localStorage.getItem('ctboot')||'null');if(B){var h=document.documentElement,st=h.style;h.dataset.theme=B.th;h.dataset.surface=B.sf;h.dataset.tile=B.tl||'';h.toggleAttribute('data-mono',!!B.mo);if(B.ac){st.setProperty('--accent',B.ac);st.setProperty('--accent-ink',B.ai)}if(B.tc)document.querySelector('meta[name=theme-color]').content=B.tc}}catch(e){}
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -92,8 +91,8 @@ aside{overscroll-behavior:contain}
  .bnav .bnew b{width:44px;height:44px;border-radius:50%;margin:0;line-height:42px;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 14px -4px var(--accent);transition:transform .2s}
  .bnav .bnew.tap b{animation:btpop .26s cubic-bezier(.4,0,.2,1)}
  .bnav .bmore .i-x{display:none}.bnav.open .bmore .i-x{display:block}.bnav.open .bmore .i-menu{display:none}
- .bnav .bm{max-height:0;opacity:0;padding:0 10px;transition:max-height .3s cubic-bezier(.4,0,.2,1),opacity .22s,padding .3s}
- .bnav.open .bm{max-height:300px;opacity:1;padding:14px 10px 2px}
+ .bnav .bm{max-height:0;opacity:0;padding:0 10px;transition:max-height .18s cubic-bezier(.2,.7,.3,1),opacity .16s,padding .18s cubic-bezier(.2,.7,.3,1)}
+ .bnav.open .bm{max-height:300px;opacity:1;padding:14px 10px 2px;transition:max-height .3s cubic-bezier(.4,0,.2,1),opacity .22s,padding .3s}
  .bnav .bmg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
  .bnav .bm a{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px 12px;border-radius:18px;font-size:12.5px;color:var(--ink);text-decoration:none}
  .bnav .bm a svg{width:24px;height:24px;color:var(--muted)}
@@ -102,7 +101,7 @@ aside{overscroll-behavior:contain}
  .bnav.open .bm a:nth-child(2){animation-delay:0.02s}.bnav.open .bm a:nth-child(3){animation-delay:0.04s}.bnav.open .bm a:nth-child(4){animation-delay:0.06s}.bnav.open .bm a:nth-child(5){animation-delay:0.08s}
  .bnav .bms{margin:6px 0 4px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted)}
  .bnav .bm::after{content:'';display:block;height:1px;background:var(--line);margin:6px 6px 0}
- #bscrim{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.3);visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}#bscrim.on{visibility:visible;opacity:1}
+ #bscrim{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.3);visibility:hidden;opacity:0;transition:opacity .16s,visibility .16s}#bscrim.on{visibility:visible;opacity:1;transition:opacity .25s,visibility .25s}
  #view{touch-action:pan-y}
  html.swing{overflow-x:hidden}html.swing #view{will-change:transform}
  /* while sliding: no live blur and no entrance fades, both make phones stutter */
@@ -340,9 +339,6 @@ tbody tr:hover{background:var(--sunk)}
 .swb[data-c="#111113"]{background:linear-gradient(135deg,#111113 50%,#fff 50%);box-shadow:0 0 0 1px var(--muted)!important}.swb.on[data-c="#111113"]{box-shadow:0 0 0 2px var(--ink)!important}
 .cdot{flex:0 0 40px;width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
 #hexList .swb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#lock{display:none}
-html[data-locked] body>*:not(#lock):not(#toast){visibility:hidden!important}
-html[data-locked] #lock{display:flex;position:fixed;inset:0;z-index:999;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);padding:24px;text-align:center}
 /* Solid style: no live blur behind bars and pop-ups. It costs frames on phones and barely shows. */
 :root:root[data-surface=solid] :is(.bnav,.modal-wrap,#find,.scrim.on,.ddm,#toast){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 :root:root[data-surface=solid] .bnav{background:var(--surface)}
@@ -993,7 +989,6 @@ html.side-c:root:root #side .nav a{width:44px;height:44px}:root:root #side .nav 
 
 <div id="modal"></div>
 <div id="toast"></div>
-<div id="lock" role="dialog" aria-modal="true" aria-label="CounterTrack is locked"><b>CounterTrack is locked</b><button type="button" class="btn pri" id="lockGo">Unlock</button><button type="button" class="btn sm ghost" id="lockOut" hidden>Sign out instead</button></div>
 <input type="file" id="fileIn" accept=".json,application/json" class="hide">
 <input type="file" id="logoIn" accept="image/*" class="hide">
 
@@ -1198,32 +1193,6 @@ async function boot(){
 /* Theme and accent colour are chosen per device (kept in this browser, never synced). Until chosen here, the old shared value applies. */
 const devGet=k=>{try{return localStorage.getItem('pcledger.'+k)}catch(e){return null}};
 const devSet=(k,v)=>{try{localStorage.setItem('pcledger.'+k,v)}catch(e){}};
-/* Fingerprint lock: a screen lock for this device only. The phone or PC checks the finger (or its own
-   PIN) through the browser. It hides the app but does not encrypt the data. */
-const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-const rnd=()=>crypto.getRandomValues(new Uint8Array(32));
-async function askFinger(){await navigator.credentials.get({publicKey:{challenge:rnd(),userVerification:'required',timeout:60000,allowCredentials:[{type:'public-key',id:unb64(devGet('devLock')),transports:['internal']}]}})}
-let lockBusy=false;
-async function setLock(on){if(lockBusy||!!devGet('devLock')===on)return;lockBusy=true;
- try{if(on){if(!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()){toast('Set up a fingerprint or screen lock on this device first');return}
-   const c=await navigator.credentials.create({publicKey:{challenge:rnd(),rp:{name:'CounterTrack'},user:{id:rnd(),name:'CounterTrack lock',displayName:'CounterTrack lock'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
-   devSet('devLock',b64(c.rawId));toast('Fingerprint lock is on')}
-  else{await askFinger();localStorage.removeItem('pcledger.devLock');toast('Fingerprint lock is off')}
-  render()}
- catch(e){toast(on?'The lock wasn’t turned on':'The lock is still on')}
- finally{lockBusy=false}}
-async function unlock(byTap){if(lockBusy)return;lockBusy=true;
- try{await askFinger();document.documentElement.removeAttribute('data-locked')}
- catch(e){if(byTap===true&&window.Platform&&Platform.syncActive())document.getElementById('lockOut').hidden=false}
- finally{lockBusy=false}}
-function lockNow(){if(!devGet('devLock')||document.documentElement.hasAttribute('data-locked'))return;document.activeElement?.blur?.();document.documentElement.setAttribute('data-locked','')}
-(function(){let away=0;
- document.getElementById('lockGo').addEventListener('click',()=>unlock(true));
- /* the way out if the fingerprint stops working: sign out, then sign in again with the account */
- document.getElementById('lockOut').addEventListener('click',()=>Platform.acts.auOut());
- document.addEventListener('visibilitychange',()=>{if(document.hidden){away=Date.now();return}
-  if(away&&Date.now()-away>60000){lockNow();unlock()}away=0});
- if(document.documentElement.hasAttribute('data-locked'))setTimeout(unlock,300)})();
 /* Moods were replaced by Tile style. A saved mood keeps its colour and light or dark look. */
 const OLD_MOODS={pastel:['#F472B6','light'],mint:['#10B981','light'],sunset:['#FB923C','dark'],midnight:['#818CF8','dark']};
 /* Two styles: Solid (grey tiles) and Glass. An older 'plain' setting means Solid. */
@@ -1337,7 +1306,7 @@ function render(){
  const r=route();$('#view').innerHTML=({home:vHome,daybook:vDaybook,parties:vParties,quotes:vQuotes,dues:vDues,accounts:vAccounts,reports:vReports,bin:vBin,tools:vTools,help:vHelp}[r])();
  {const v=$('#view');if(!v.querySelector('.crumb')){const g={quotes:'Ledger',dues:'Ledger',parties:'Books',accounts:'Books',reports:'Books',bin:'System',tools:'System',help:'System'}[r];if(g)v.insertAdjacentHTML('afterbegin',`<div class="crumb">${svg(r)}${g}</div>`)}}
  if(FLASHP.size){const ps=[...FLASHP];FLASHP.clear();if(r==='dues'||r==='parties')ps.forEach(id=>document.querySelectorAll(`#view [data-act=openParty][data-id="${id.replace(/"/g,'')}"]`).forEach(el=>{const row=el.closest('.list-row,tr')||el;row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash')}))}
- if(r==='home'||r==='dues'){window.KV=window.KV||{};document.querySelectorAll('#view .kpi,#view .hero-bal').forEach(k=>{const b=k.querySelector('b'),l=((k.querySelector('span')||{}).textContent||'').trim();if(!b||!l)return;const v=b.textContent.trim(),key=r+':'+l;if(key in KV&&KV[key]!==v&&!window.CU){b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')}KV[key]=v})}
+ if(r==='home'||r==='dues'){window.KV=window.KV||{};document.querySelectorAll('#view:not(.swclone) .kpi,#view:not(.swclone) .hero-bal').forEach(k=>{const b=k.querySelector('b'),l=((k.querySelector('span')||{}).textContent||'').trim();if(!b||!l)return;const v=b.textContent.trim(),key=r+':'+l;if(key in KV&&KV[key]!==v&&!window.CU){b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')}KV[key]=v})}
  if(FLASH.size){const ids=[...FLASH];FLASH.clear();let first=null;ids.forEach(id=>{document.querySelectorAll(`#view [data-act=detail][data-id="${CSS.escape?id.replace(/"/g,''):id}"]`).forEach(el=>{el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');first=first||el})});if(first){const rc=first.getBoundingClientRect();if(rc.top<70||rc.bottom>innerHeight-110)first.scrollIntoView({block:'center',behavior:'smooth'})}}
  if(window.CU&&(r==='home'||r==='dues')){window.CU=false;if(!window.CUD){window.CUD=true;countUp($('#view'))}}
  {const fb=document.querySelector('.fab'),qp=r==='quotes';if(fb){fb.dataset.act=qp?'qnew':'new';fb.setAttribute('aria-label',qp?'New quotation':'New entry');fb.textContent=qp?'New quotation':'New entry'}}
@@ -1378,7 +1347,10 @@ function bnavSync(r){const bn=$('#bnav');if(!bn)return;
  bn.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
  bn.querySelector('.bmore').classList.toggle('on',BMORE.some(x=>x[0]===r));
  $('#bNew').dataset.act=r==='quotes'?'qnew':'new'}
-function bmSet(on){bmOpen=!!on;const bn=$('#bnav');if(!bn)return;bn.classList.toggle('open',bmOpen);let sc=$('#bscrim');if(!sc){document.body.insertAdjacentHTML('beforeend','<div id="bscrim" data-act="bmore"></div>');sc=$('#bscrim')}sc.classList.toggle('on',bmOpen);document.documentElement.classList.toggle('bmlock',bmOpen);
+function bmSet(on){bmOpen=!!on;const bn=$('#bnav');if(!bn)return;bn.classList.toggle('open',bmOpen);
+ /* open to the menu's real height: aiming past it left the closing menu standing still at first */
+ {const m=bn.querySelector('.bm');if(m){const c=getComputedStyle(m);m.style.maxHeight=bmOpen?(m.scrollHeight+16-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom))+'px':''}}
+ let sc=$('#bscrim');if(!sc){document.body.insertAdjacentHTML('beforeend','<div id="bscrim" data-act="bmore"></div>');sc=$('#bscrim')}sc.classList.toggle('on',bmOpen);document.documentElement.classList.toggle('bmlock',bmOpen);
  syncPaint()}
 (function(){const bn=$('#bnav');if(!bn)return;
  bn.addEventListener('pointerdown',e=>{const b=e.target.closest('.bt');if(!b)return;b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap')});
@@ -1386,27 +1358,37 @@ function bmSet(on){bmOpen=!!on;const bn=$('#bnav');if(!bn)return;bn.classList.to
  bn.addEventListener('click',e=>{const a=e.target.closest('.bm a');if(!a)return;e.preventDefault();a.classList.add('pressed');setTimeout(()=>{a.classList.remove('pressed');bmSet(false);location.hash=a.getAttribute('href')},150)});
  const TAB=BTABS.map(x=>x[0]);let sx=0,sy=0,st=0,ok=false;
  const blocked=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)||n.isContentEditable)return true;const cs=getComputedStyle(n);if(/(auto|scroll)/.test(cs.overflowX)&&n.scrollWidth>n.clientWidth+2)return true}return false};
- let lock=false;const rst=el=>{el.style.transition='';el.style.transform='';el.style.opacity=''};
- document.addEventListener('touchstart',e=>{ok=false;lock=false;if(innerWidth>860||e.touches.length!==1||bmOpen)return;if($('#modal')&&$('#modal').children.length)return;if($('#side').classList.contains('open'))return;if(!TAB.includes(route()))return;if(!e.target.closest('main')||blocked(e.target))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();ok=true},{passive:true});
+ /* The next page is built while the finger is still down, so it is already on screen beside this one
+    and both move the moment the finger lifts. The real page is drawn once they have stopped. */
+ let lock=false,nx=null,busy=false,done=0;const rst=el=>{el.style.transition='';el.style.transform='';el.style.opacity=''};
+ const drop=()=>{if(nx){nx.el.remove();nx=null}};
+ const end=()=>{clearTimeout(done);busy=false;drop();rst($('#view'));document.documentElement.classList.remove('swing')};
+ const prep=n=>{if(nx&&nx.n===n)return nx;drop();if(!S.docs.meta)return null;
+  const el=$('#view'),r=el.getBoundingClientRect(),base=r.left-new DOMMatrix(getComputedStyle(el).transform).m41,top=r.top+scrollY,p=el.cloneNode(false),k=TAB[n];
+  /* same id so it gets the page's styles; it sits after the real one, which $() still finds */
+  p.className='swclone';p.innerHTML=({home:vHome,daybook:vDaybook,dues:vDues})[k]();
+  if(k==='dues'&&!p.querySelector('.crumb'))p.insertAdjacentHTML('afterbegin',`<div class="crumb">${svg(k)}Ledger</div>`);
+  p.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+  p.style.cssText=`position:fixed;left:${base}px;top:${top}px;width:${r.width}px;height:${Math.max(0,innerHeight-top)}px;overflow:hidden;margin:0;pointer-events:none;z-index:20;transform:translateX(200vw)`;
+  el.parentElement.appendChild(p);return nx={n,el:p,W:r.width+16}};
+ const slide=(el,dx,sp)=>{const ease=`transform ${sp}s cubic-bezier(.22,.7,.25,1)`;el.style.transition=ease;el.style.transform=`translateX(${dx}px)`};
+ const back=()=>{const el=$('#view');slide(el,0,.26);if(nx)slide(nx.el,nx.side*nx.W,.26);busy=true;done=setTimeout(end,280)};
+ addEventListener('hashchange',()=>{if(busy&&!swGo)end()});
+ document.addEventListener('touchstart',e=>{ok=false;lock=false;if(busy||innerWidth>860||e.touches.length!==1||bmOpen)return;if($('#modal')&&$('#modal').children.length)return;if($('#side').classList.contains('open'))return;if(!TAB.includes(route()))return;if(!e.target.closest('main')||blocked(e.target))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();ok=true},{passive:true});
  document.addEventListener('touchmove',e=>{if(!ok)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(!lock){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.6)lock=true;else{if(Math.abs(dy)>12)ok=false;return}}
   const i=TAB.indexOf(route()),n=i+(dx<0?1:-1),has=n>=0&&n<TAB.length,el=$('#view');
-  document.documentElement.classList.add('swing');el.style.transition='none';el.style.transform=`translateX(${has?dx:dx*.22}px)`;el.style.opacity='1'},{passive:true});
- document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,dt=Math.max(1,Date.now()-st),el=$('#view');
+  document.documentElement.classList.add('swing');el.style.transition='none';el.style.transform=`translateX(${has?dx:dx*.22}px)`;el.style.opacity='1';
+  if(!has){drop();return}
+  if(prep(n)){nx.side=dx<0?1:-1;nx.el.style.transition='none';nx.el.style.transform=`translateX(${nx.side*nx.W+dx}px)`}},{passive:true});
+ document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,dt=Math.max(1,Date.now()-st);
   if(!lock){return}lock=false;
   const i=TAB.indexOf(route()),n=i+(dx<0?1:-1),go=n>=0&&n<TAB.length&&Math.abs(dy)<Math.abs(dx)*.7&&(Math.abs(dx)>90||(Math.abs(dx)>40&&Math.abs(dx)/dt>.5));
-  if(!go){el.style.transition='transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s';el.style.transform='translateX(0)';el.style.opacity='1';setTimeout(()=>{rst(el);document.documentElement.classList.remove('swing')},300);return}
-  /* Both pages start moving in the same frame, once the next one has been drawn (see hashchange). */
-  const r=el.getBoundingClientRect(),c=el.cloneNode(true),from=dx;c.removeAttribute('id');c.classList.remove('swL','swR','pgIn');c.classList.add('swclone');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
-  const base=r.left-from;
-  c.style.cssText=`position:fixed;left:${base}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden;margin:0;pointer-events:none;z-index:20;transition:none;transform:translateX(${from}px)`;
-  el.parentElement.appendChild(c);el.style.visibility='hidden';
-  const W=r.width+16,sp=Math.abs(dx)/dt>1.2?.22:.3,ease=`transform ${sp}s cubic-bezier(.22,.7,.25,1)`;
-  swGo=v=>{v.style.visibility='';v.style.transition='none';v.style.transform=`translateX(${(dx<0?W:-W)+from}px)`;v.getBoundingClientRect();
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transition=v.style.transition=ease;c.style.transform=`translateX(${dx<0?-W:W}px)`;v.style.transform='translateX(0)';
-    setTimeout(()=>{c.remove();rst(v);document.documentElement.classList.remove('swing')},sp*1000+40)}))};
-  location.hash='#'+TAB[n]},{passive:true});
- document.addEventListener('touchcancel',()=>{if(lock){lock=false;ok=false;const el=$('#view');el.style.transition='transform .25s,opacity .25s';el.style.transform='translateX(0)';el.style.opacity='1';setTimeout(()=>{rst(el);document.documentElement.classList.remove('swing')},280)}},{passive:true})})();
+  if(!go||!prep(n)){back();return}
+  const sp=Math.abs(dx)/dt>1.2?.22:.3,el=$('#view');nx.side=dx<0?1:-1;busy=true;
+  slide(el,-nx.side*nx.W,sp);slide(nx.el,0,sp);bnavSync(TAB[n]);
+  done=setTimeout(()=>{swGo=v=>{end()};location.hash='#'+TAB[n]},sp*1000+20)},{passive:true});
+ document.addEventListener('touchcancel',()=>{if(lock){lock=false;ok=false;back()}},{passive:true})})();
 function openSide(){if($('#side').classList.contains('open')){closeSide();return}$('#side').classList.add('open');$('#scrim').classList.add('on')}
 document.addEventListener('touchmove',e=>{const a=e.target.closest&&e.target.closest('aside.open');if(a&&a.scrollHeight<=a.clientHeight+1)e.preventDefault()},{passive:false});
 function closeSide(){$('#side').classList.remove('open');$('#scrim').classList.remove('on')}
@@ -1791,7 +1773,6 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
    <div class="fld"><span>App accent colour</span>${swatches('accent',HEX.test(myAccent())?myAccent():'#0f766e','app')}
     ${myAccent().toLowerCase()!==ACCENTS[0][1].toLowerCase()?'<p class="hint" style="margin:8px 0 0"><button class="btn sm ghost" data-act="accentReset">Reset to default</button></p>':''}</div>
    <div class="fld" style="margin-bottom:0"><span>Tile style</span><div class="moods">${[['solid','Solid'],['glass','Glass']].map(([k,l])=>`<button type="button" class="mood ${tileStyle()===k?'on':''}" data-act="surface" data-k="${k}">${l}</button>`).join('')}</div></div>
-      ${window.PublicKeyCredential?`<div class="fld" style="margin:14px 0 0"><span>Fingerprint lock</span><div class="moods">${[['on','On'],['off','Off']].map(([k,l])=>`<button type="button" class="mood ${!!devGet('devLock')===(k==='on')?'on':''}" data-act="lock" data-k="${k}">${l}</button>`).join('')}</div></div>`:''}
       <div class="fld" style="margin:14px 0 0"><span>Rounding off</span><div class="moods">${[['hide','On'],['auto','Off']].map(([k,l])=>`<button type="button" class="mood ${(decMode()==='hide')===(k==='hide')?'on':''}" data-act="dec" data-k="${k}">${l}</button>`).join('')}</div></div>
    </div>
   <div class="card"><div class="card-h"><h2>Accounts order</h2></div>
@@ -2034,7 +2015,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
   <tfoot><tr><td colspan="4">Total</td><td class="n">${mn(items.reduce((a,i)=>a+(+i.qty||1)*(+i.price||0),0))}</td><td class="n ${pc}">${profit==null?'—':mn(profit)}</td></tr></tfoot></table></div>`:''}
   <div class="kpis" style="margin-top:14px">${k.join('')}</div>
  </div>
- ${t.deleted?'':`<footer><button class="btn ghost danger icb" data-act="del" data-id="${esc(id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>${t.type==='sale'?`<button class="btn" data-act="billPdf" data-id="${esc(id)}">Bill PDF</button>`:''}<button class="btn pri" data-act="edit" data-id="${esc(id)}">Edit</button></footer>`}</div></div>`;}
+ ${t.deleted?'':`<footer><button class="btn ghost danger icb" data-act="del" data-id="${esc(id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>${t.type==='sale'?`<button class="btn" data-act="billPdf" data-id="${esc(id)}">Export</button>`:''}<button class="btn pri" data-act="edit" data-id="${esc(id)}">Edit</button></footer>`}</div></div>`;}
 function openBill(pid,exclude){const sales=live().filter(t=>t.type==='sale'&&t.party===pid&&t.id!==exclude).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
  for(const s of sales){const amt=+s.amount||0,paid=(s.paid==null?amt:+s.paid)+(+s.adv||0);const got=live().filter(t=>t.type==='receipt'&&t.bill===s.id&&t.id!==exclude).reduce((a,t)=>a+(+t.amount||0),0);if(amt-paid-got>0.004)return{id:s.id,ref:s.ref||'',amount:amt,date:s.date}}return null}
 function f_has_disc(r){return r.disc!==undefined&&(F.e.type==='sale'||F.e.type==='purchase')}
@@ -2472,7 +2453,7 @@ function drawQuote(keep){if(keep)readQuote();qEnsureBlank();const e=Q.e,def=Stri
   <label class="fld"><textarea name="terms" aria-label="Terms &amp; conditions" placeholder="Terms &amp; conditions" rows="3">${esc(e.terms||'')}</textarea></label>
   <div class="err" id="qerr"></div>
  </div>
- <footer>${Q.edit?`<button type="button" class="btn ghost danger icb" data-act="qdelFromModal" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:''}<button type="button" class="btn" data-act="closeModal">Cancel</button><button type="button" class="btn" data-act="qsavePdf">Save &amp; Bill PDF</button><button class="btn pri" type="submit">Save</button></footer>
+ <footer>${Q.edit?`<button type="button" class="btn ghost danger icb" data-act="qdelFromModal" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>`:''}<button type="button" class="btn" data-act="closeModal">Cancel</button><button type="button" class="btn" data-act="qsavePdf">Save &amp; Export</button><button class="btn pri" type="submit">Save</button></footer>
  </form></div>`;
  const f=$('#qf');f.addEventListener('submit',ev=>{ev.preventDefault();saveQuote(false)});f.addEventListener('input',qInput);f.addEventListener('change',qInput);f.addEventListener('mousedown',qPick);f.addEventListener('focusout',()=>setTimeout(()=>{const b=$('#qsug');if(b&&document.activeElement!==f.cust)b.innerHTML=''},150));f.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#qsug')?.innerHTML){ev.stopPropagation();$('#qsug').innerHTML=''}});qHints();
  setTimeout(()=>{const n=Q&&!Q.edit?document.querySelector('#qf [data-qi=name]'):null;n&&n.focus()},30)}
@@ -2535,7 +2516,7 @@ function quoteView(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const
   <div class="kpis" style="margin-top:14px">${k.join('')}</div>
   ${q.notes?`<p class="sub" style="margin:12px 0 0"><b>Notes</b><br>${esc(q.notes).replace(/\n/g,'<br>')}</p>`:''}
   ${q.terms?`<p class="sub" style="margin:12px 0 0"><b>Terms &amp; conditions</b><br>${esc(q.terms).replace(/\n/g,'<br>')}</p>`:''}</div>
- <footer><button class="btn ghost danger icb" data-act="qdel" data-id="${esc(q.id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button><button class="btn" data-act="qshare" data-id="${esc(q.id)}">Bill PDF</button><button class="btn pri" data-act="qedit" data-id="${esc(q.id)}">Edit</button></footer></div></div>`}
+ <footer><button class="btn ghost danger icb" data-act="qdel" data-id="${esc(q.id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button><button class="btn" data-act="qshare" data-id="${esc(q.id)}">Export</button><button class="btn pri" data-act="qedit" data-id="${esc(q.id)}">Edit</button></footer></div></div>`}
 function quoteSettings(){const m=M();
  formModal('Quotation details',`<div class="g2"><label class="fld"><span>Prices usually typed</span><select name="incl"><option value="1" ${(m.qIncl??true)?'selected':''}>Including GST</option><option value="0" ${(m.qIncl??true)?'':'selected'}>Excluding GST</option></select></label><label class="fld"><span>Default GST %</span><input name="gst" inputmode="decimal" value="${esc(m.qGst??18)}"></label></div>${m.qHead?`<label class="fld"><textarea name="head" aria-label="Extra header lines" placeholder="Extra header lines" rows="3">${esc(m.qHead)}</textarea></label>`:''}
  <label class="fld"><span>Quotation number prefix</span><input name="pre" value="${esc(m.qPre||'QT-')}" maxlength="12"></label>
@@ -2669,7 +2650,6 @@ const ACT={
  exportParty:d=>exportModal('party',d.id),
  accMove:d=>{const vis=accList().map(x=>x[0]),i=vis.indexOf(d.id),j=i+(+d.d);if(i<0||j<0||j>=vis.length)return;const all=accList(true).map(x=>x[0]);const a=all.indexOf(vis[i]),b=all.indexOf(vis[j]);[all[a],all[b]]=[all[b],all[a]];const pt={};all.forEach((id,n)=>pt[id]={order:n});writeDoc('meta',{accounts:pt});render()},
  resetData:()=>resetModal(),
- lock:d=>setLock(d.k==='on'),
  exp:d=>doExport(d.k),
  ddtoggle:d=>{S.ui.dd=S.ui.dd===d.t?null:d.t;const y=document.querySelector('#dbr>.tw')?.scrollTop;render();const t=document.querySelector('#dbr>.tw');if(t&&y)t.scrollTop=y},
  ddpick:d=>{S.ui[FT[d.t].p]=d.p;S.ui.dd=null;syncRange(d.t);render()},
@@ -2712,7 +2692,7 @@ async function wipeAll(reseed){
   S.pending--;S.q={};status()}
  else{try{localStorage.removeItem('pcledger.docs')}catch(e){} if(window.Platform&&Platform.wiped)Platform.wiped()}
  S.docs={};S.txns={};
- try{localStorage.removeItem('pcledger.accent');localStorage.removeItem('ctboot');localStorage.removeItem('pcledger.theme');localStorage.removeItem('pcledger.devTheme');localStorage.removeItem('pcledger.devAccent');localStorage.removeItem('pcledger.devMood');localStorage.removeItem('pcledger.devMascot');localStorage.removeItem('pcledger.devDailyTime');localStorage.removeItem('pcledger.devSurface');localStorage.removeItem('pcledger.devTile');localStorage.removeItem('pcledger.devLock');localStorage.removeItem('pcledger.devGstDone');localStorage.removeItem('pcledger.devDailySent');localStorage.removeItem('pcledger.filters');localStorage.removeItem('pcledger.charts')}catch(e){}
+ try{localStorage.removeItem('pcledger.accent');localStorage.removeItem('ctboot');localStorage.removeItem('pcledger.theme');localStorage.removeItem('pcledger.devTheme');localStorage.removeItem('pcledger.devAccent');localStorage.removeItem('pcledger.devMood');localStorage.removeItem('pcledger.devMascot');localStorage.removeItem('pcledger.devDailyTime');localStorage.removeItem('pcledger.devSurface');localStorage.removeItem('pcledger.devTile');localStorage.removeItem('pcledger.devGstDone');localStorage.removeItem('pcledger.devDailySent');localStorage.removeItem('pcledger.filters');localStorage.removeItem('pcledger.charts')}catch(e){}
  S.charts=null;Object.assign(S.ui,{q:'',type:'',acc:'',cat:'',party:null,pq:'',pkind:'',bPre:'today',dPre:'month',rPre:'month',dd:null});
  if(reseed)writeDoc('meta',clone(DEFAULT_META));
  derive();}

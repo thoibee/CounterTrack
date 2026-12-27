@@ -47,6 +47,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (max-width:600px){:root:root .modal-wrap.pnl #qf.modal{width:100vw;border-radius:0}}
 .top [data-act=profitMenu]{margin-left:auto;background:var(--surface);border:1px solid var(--line)}
 #pmenu{position:fixed;z-index:60;min-width:170px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px -10px rgba(0,0,0,.35);transform-origin:top right;animation:lpop .2s var(--ease)}@keyframes pmin{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}#pmenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;font:inherit;color:inherit;cursor:pointer}#pmenu button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+/* Dashboard on wide screens: account balances as chips beside the total */
+@media (min-width:761px){
+:root:root .dash .hero-bal .stack{display:none!important}
+:root:root .dash .hero-bal .hb-l{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:32px;align-items:center;width:100%;max-width:none;flex:1}
+:root:root .dash .hero-bal .hb-l>span,:root:root .dash .hero-bal .hb-l>b{grid-column:1}
+:root:root .dash .hero-bal .hb-l>ul{grid-column:2;grid-row:1/span 2;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px;margin:0;width:auto;max-width:none}
+:root:root .dash .hero-bal .hb-l>ul li{display:flex;align-items:center;gap:8px;flex:0 0 auto!important;width:auto!important;padding:10px 14px!important;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--surface) 55%,transparent)}
+:root:root .dash .hero-bal .hb-l>ul li b{margin-left:8px}
+}
 </style>
 <style id="perf">
 /* smoother scrolling: blur only where it is cheap (sidebar and pop-ups), none on every card */
@@ -815,13 +824,7 @@ html:root:root .modal footer .btn.pri{min-width:88px;justify-content:center}
 :root:not([data-surface=solid]) .modal-wrap{background:rgba(8,10,13,.28)!important}
 .app{position:relative;isolation:isolate}
 :root:not([data-surface=solid]) .app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
- background:radial-gradient(300px 340px at 5% 30%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%),
- radial-gradient(280px 320px at 4% 88%,color-mix(in srgb,var(--wash2,var(--accent)) 28%,transparent),transparent 70%),
- radial-gradient(320px 300px at 20% 18%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 70%),
- radial-gradient(340px 320px at 68% 10%,color-mix(in srgb,var(--wash2,var(--accent)) 24%,transparent),transparent 70%),
- radial-gradient(320px 300px at 92% 46%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%),
- radial-gradient(340px 320px at 14% 58%,color-mix(in srgb,var(--wash2,var(--accent)) 22%,transparent),transparent 70%),
- radial-gradient(320px 300px at 60% 92%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%)}
+ background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,var(--wash2,var(--accent)) 14%,transparent) 45%,transparent 85%)}
 /* glass sidebar, bottom bar and pop-up windows (data pages and tables stay solid) */
 :root:not([data-surface=solid]) aside{background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.12)),color-mix(in srgb,var(--surface) 30%,transparent);
  -webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
@@ -1445,11 +1448,10 @@ const exp=r.expense;
  const stat=(l,v,n,o,cls='',tr=[])=>`<div class="card stat"><span>${l}</span><b class="num ${cls}">${money(v)}</b>${ch(n,pv?o:0)}${line(tr)}</div>`;
  const B=duesBuckets(),od=B.receive.filter(x=>x.due&&x.due<t0),sum=a=>a.reduce((x,y)=>x+y.v,0);
  const title=u.dPre==='month'?new Date(u.dTo+'T00:00:00').toLocaleDateString('en-IN',{month:'long'})+` <em>${u.dTo.slice(0,4)}</em>`:rangeText(u.dFrom,u.dTo);
- const stack=accs.slice(0,3).map(([id,a],i)=>`<div class="bcard ${a.kind==='cash'?'cash':''}" style="--c:${accColor(id)};--i:${i}"><i></i><span>${esc(a.name)}</span></div>`).join('');
  const bank=accList().find(([,a])=>a.kind==='bank');
  return`<div class="dash bold"><div class="crumb">${svg('home')}Overview</div><div class="top"><h1>${title}</h1><div class="frow">${dateFilter('dash')}</div><button class="btn pri newbtn" data-act="new">New entry</button></div>
  <div class="hero-row"><div class="card hero-bal"><div class="hb-l"><span>Total balance</span><b class="num ${total<0?'out':''}">${money(total)}</b>
-   <ul>${accs.map(([id,a])=>`<li style="--c:${accColor(id)}"><i></i>${esc(a.name)}<b class="num">${mn(bal[id])}</b></li>`).join('')}</ul></div><div class="stack" aria-hidden="true">${stack}</div></div>
+   <ul>${accs.map(([id,a])=>`<li style="--c:${accColor(id)}"><i></i>${esc(a.name)}<b class="num">${mn(bal[id])}</b></li>`).join('')}</ul></div></div>
   <div class="stats">${stat('Income',inc,inc,pv?.inc,'',sp.i)}${stat('Expenses',exp,exp,pv?.exp,'',sp.e)}${stat('Gross profit',r.gp,r.gp,pv?.gp,r.gp<0?'out':'',sp.g)}</div></div>
  ${chartsSection(u.dFrom,u.dTo)}</div>`;}
 
@@ -2193,7 +2195,7 @@ function reportSheets(R){const n=v=>({v:r2(v),s:3}),cell=(v,i,t)=>typeof v==='nu
  for(const t of R.tables){rows.push([]);if(t.name)rows.push([XB(t.name)]);rows.push(t.head.map((h,i)=>t.al[i]==='r'?XHR(h):XH(h)),...t.rows.map(r=>r.map(cell)),t.foot.map(v=>typeof v==='number'?XNB(r2(v)):v===''?'':XB(v)))}
  return[{name:R.title.slice(0,31),rows,widths:R.tables[0].head.map((_,i)=>i?18:34)}];}
 async function pdfReport(R){
- return pdfMake({shop:R.shop,title:R.title,short:R.period,lines:['Period: '+R.period,...(R.tables.some(t=>t.head.filter((h,i)=>t.rows.some(r=>typeof r[i]==='number')||typeof t.foot[i]==='number').length>4)?['All amounts are in INR']:[]),...R.notes]},c=>{const fn=c.fn;let first=true;
+ return pdfMake({shop:R.shop,title:R.title,short:R.period,lines:['Period: '+R.period,...(R.tables.some(t=>t.head.filter((h,i)=>t.rows.some(r=>typeof r[i]==='number')||typeof t.foot[i]==='number').length>4)?['All amounts are in ₹']:[]),...R.notes]},c=>{const fn=c.fn;let first=true;
   for(const t of R.tables){if(!first)c.gap(14);first=false;c.heading(t.name||R.title);
    const f=v=>typeof v==='number'?(v<0?'− '+fn(-v):fn(v)):v;
    const k=770/t.widths.reduce((a,b)=>a+b,0);c.tbl(t.widths.map((w,i)=>({w:Math.floor(w*k*100)/100,al:t.al[i]==='r'?'r':undefined,wrap:t.wrapCols?t.wrapCols.includes(i):i===0})),(()=>{const m=t.head.map((h,i)=>t.rows.some(r=>typeof r[i]==='number')||typeof t.foot[i]==='number'),n=m.filter(Boolean).length,f1=m.indexOf(true);return t.head.map((h,i)=>m[i]&&n<=4?h+' (\u20b9)':h)})(),t.rows.length?t.rows.map(r=>r.map(f)):[['None',...t.head.slice(1).map(()=>'')]],t.foot.map(f))}
@@ -2249,16 +2251,20 @@ const nf2=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFraction
 async function pdfLogo(){const lg=M().logo;if(!lg||!/^data:image\//.test(lg))return null;
  try{const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=lg});const n=Math.max(64,Math.min(512,im.naturalWidth||128)),c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(im,0,0,n,n);
   const b=atob(c.toDataURL('image/jpeg',.95).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return{bytes:u,w:n,h:n}}catch(e){return null}}
+/* Character widths of the PDF's own fonts (Helvetica, Helvetica-Bold), codes 32-255. Measuring with the device font misplaces text on phones. */
+const HELV=['278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,556,556,556,222,556,333,1000,556,556,333,1000,667,333,1000,556,611,556,556,222,222,333,333,350,556,1000,333,1000,500,333,944,556,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,552,400,549,333,333,333,576,537,333,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,549,611,556,556,556,556,500,556,500','278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,556,556,556,278,556,500,1000,556,556,333,1000,667,333,1000,556,611,556,556,278,278,500,500,350,556,1000,333,1000,556,333,944,556,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,552,400,549,333,333,333,576,556,333,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,549,611,611,611,611,611,556,611,556'].map(s=>s.split(',').map(Number));
+const helvW=(t,z,b)=>{const s=String(t).replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/\n/g,' ');let w=0;for(const c of s){const k=c.charCodeAt(0);w+=k===0x20b9?620:HELV[b?1:0][(k>255?63:k)-32]??556}return w*z/1000};
+/* The built-in PDF fonts have no ₹ sign, so it is drawn as lines. */
+function pdfRun(cs,H,t,xx,py,z,b,col,enc){String(t).split('\u20b9').forEach((g,i)=>{if(i>0){const x0=xx+z*0.04,y0=H-py,u=z*0.7,X=a=>(x0+a*z*0.5).toFixed(2),Y=a=>(y0+a*u).toFixed(2);
+   cs.push(`${col} RG ${(z*(b?0.1:0.075)).toFixed(2)} w 0 J 0 j ${X(0)} ${Y(1)} m ${X(1)} ${Y(1)} l S ${X(0)} ${Y(0.78)} m ${X(1)} ${Y(0.78)} l S ${X(0.1)} ${Y(1)} m ${X(0.5)} ${Y(1)} l ${X(0.98)} ${Y(1)} ${X(0.98)} ${Y(0.5)} ${X(0.5)} ${Y(0.5)} c ${X(0.1)} ${Y(0.5)} l ${X(0.75)} ${Y(0)} l S`);xx+=z*0.62}
+  if(g){cs.push(`BT /${b?'F2':'F1'} ${z} Tf ${col} rg ${xx.toFixed(2)} ${(H-py).toFixed(2)} Td (${enc(g)}) Tj ET`);xx+=helvW(g,z,b)}})}
 async function pdfMake(x,build){const W=842,H=595,MX=36,pages=[];let cs=null;const imgs=[];
- const mc=document.createElement('canvas').getContext('2d');const sw=(t,z,b)=>{mc.font=`${b?'bold ':''}${z}px Arial, Helvetica, sans-serif`;return mc.measureText(t).width};
+ const sw=helvW;
  const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);
  const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
  const np=()=>{cs=[];pages.push(cs)};
- const text=(t,px,py,o={})=>{const z=o.size||9,b=o.bold,col=o.color?rgb(o.color):'0.1 0.11 0.13',segs=String(t).split('\u20b9'),adv=z*0.62;
-  const w=segs.reduce((a,g)=>a+sw(g,z,b),0)+(segs.length-1)*adv;let xx=px;if(o.align==='right')xx=px-w;else if(o.align==='center')xx=px-w/2;
-  segs.forEach((g,i)=>{if(i>0){const x0=xx+z*0.04,y0=H-py,u=z*0.7,X=a=>(x0+a*z*0.5).toFixed(2),Y=a=>(y0+a*u).toFixed(2);
-    cs.push(`${col} RG ${(z*0.075).toFixed(2)} w 0 J 0 j ${X(0)} ${Y(1)} m ${X(1)} ${Y(1)} l S ${X(0)} ${Y(0.78)} m ${X(1)} ${Y(0.78)} l S ${X(0.1)} ${Y(1)} m ${X(0.5)} ${Y(1)} l ${X(0.98)} ${Y(1)} ${X(0.98)} ${Y(0.5)} ${X(0.5)} ${Y(0.5)} c ${X(0.1)} ${Y(0.5)} l ${X(0.75)} ${Y(0)} l S`);xx+=adv}
-   if(g){cs.push(`BT /${b?'F2':'F1'} ${z} Tf ${col} rg ${xx.toFixed(2)} ${(H-py).toFixed(2)} Td (${enc(g)}) Tj ET`);xx+=sw(g,z,b)}})};
+ const text=(t,px,py,o={})=>{const z=o.size||9,b=o.bold,col=o.color?rgb(o.color):'0.1 0.11 0.13',w=sw(t,z,b);let xx=px;if(o.align==='right')xx=px-w;else if(o.align==='center')xx=px-w/2;
+  pdfRun(cs,H,t,xx,py,z,b,col,enc)};
  const rect=(px,py,w,h,col)=>cs.push(`${rgb(col)} rg ${px.toFixed(2)} ${(H-py-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
  const hl=(py,x1,x2,col='#d9d6cc')=>cs.push(`${rgb(col)} RG 0.5 w ${x1} ${(H-py).toFixed(2)} m ${x2} ${(H-py).toFixed(2)} l S`);
  const wrap=(t,w,z,b)=>{const out=[];for(const para of String(t||'').split('\n')){let line='';for(const wd of para.split(/\s+/)){if(!wd)continue;const tr=line?line+' '+wd:wd;if(sw(tr,z,b)<=w)line=tr;else{if(line)out.push(line);let r=wd;while(sw(r,z,b)>w&&r.length>1){let k=r.length;while(k>1&&sw(r.slice(0,k),z,b)>w)k--;out.push(r.slice(0,k));r=r.slice(k)}line=r}}out.push(line)}return out.length?out:['']};
@@ -2300,17 +2306,17 @@ const dmy=d=>d.slice(8)+'-'+d.slice(5,7)+'-'+d.slice(0,4);
 function pdfBlob(x){const sm=x.sm,sum=k=>sm.rows.reduce((a,r)=>a+r[k],0),T=x.tot;
  return pdfMake({shop:x.shop,title:'Day book',short:x.label,lines:['Period: '+x.label,...(x.filt?['Filters: '+x.filt]:[])]},c=>{const fn=c.fn;
   c.boxes([['Entries',String(T.n),'#1d1f21'],['Money in',fn(T.ti),'#15803d'],['Money out',fn(T.to),'#b42318'],['Net movement',fn(T.ti-T.to),'#1d1f21'],['Gross profit',fn(T.tp),'#1d1f21']]);
-  c.heading('Account details (INR)');
+  c.heading('Account details (₹)');
   c.tbl([{w:230},{w:90},{w:112,al:'r'},{w:112,al:'r'},{w:112,al:'r'},{w:114,al:'r'}],['Account','Type','Opening','In','Out','Closing'],
    sm.rows.map(r=>[{t:r.name,dot:accColor(r.id)},r.kind==='cash'?'Cash':r.kind==='wallet'?'Wallet':'Bank',fn(r.open),fn(r.in),fn(r.out),fn(r.close)]),['Total','',fn(sum('open')),fn(sum('in')),fn(sum('out')),fn(sum('close'))]);
-  c.gap(22);c.heading('Transactions (INR)');
+  c.gap(22);c.heading('Transactions (₹)');
   c.tbl([{w:56},{w:64,wrap:1},{w:90,wrap:1},{w:206,wrap:1},{w:100,wrap:1},{w:82,al:'r'},{w:86,al:'r'},{w:86,al:'r'}],['Date','Type','Reference','Particulars','Account','Amount','In','Out'],
    x.rows.map(t=>{const r=exRow(t);return[dmy(r[0]),r[1],r[6],[r[2],r[3],r[7]].filter(Boolean).join(' · '),[r[4],r[5]].filter((v,i,a)=>v&&!(i===1&&String(v).trim().toLowerCase()===String(a[0]).trim().toLowerCase())).join(' · '),fn(r[8]),fn(r[9]),fn(r[10])]}),
    ['Total','','','','','',fn(T.ti),fn(T.to)])});}
 function pdfParty(x){const L=x.L;
  return pdfMake({shop:x.shop,title:'Party ledger',short:x.p.name,lines:[`Party: ${x.p.name}${x.p.phone?' · '+x.p.phone:''}`,`Statement of all transactions up to ${fullD(today())}`,...(L.bal>0.004&&L.due&&L.due<today()?[`Overdue since ${fullD(L.due)}`]:[])]},c=>{const fn=c.fn,bt=b=>drcrT(b,fn);
   c.boxes([['Opening balance',bt(L.op),'#1d1f21'],['Total debit',fn(L.dr),'#1d1f21'],['Total credit',fn(L.cr),'#1d1f21'],[x.status,fn(Math.abs(L.bal)),x.status==='To receive'?'#15803d':x.status==='To pay'?'#b42318':'#1d1f21']]);
-  c.heading('Ledger (INR)');
+  c.heading('Ledger (₹)');
   c.tbl([{w:56},{w:66,wrap:1},{w:84,wrap:1},{w:226,wrap:1},{w:96,al:'r'},{w:96,al:'r'},{w:146,al:'r'}],['Date','Type','Reference','Particulars','Debit','Credit','Balance'],
    [['','Opening','','Opening balance',L.op>0?fn(L.op):'',L.op<0?fn(-L.op):'',bt(L.op)],
     ...L.lines.map(l=>[dmy(l.t.date),TYPES[l.t.type]?.label||l.t.type,l.t.ref||'',noteOf(l.t),l.d?fn(l.d):'',l.c?fn(l.c):'',bt(l.bal)])],
@@ -2456,10 +2462,10 @@ function quoteSettings(){const m=M();
 <label class="fld"><textarea name="terms" aria-label="Default terms &amp; conditions" placeholder="Default terms &amp; conditions" rows="4">${esc(m.qTerms??QTERMS)}</textarea></label>`,
  f=>{const gg=f.gst.value.trim()===''?18:num(f.gst.value);if(!isFinite(gg)||gg<0||gg>100)return'GST must be a percentage between 0 and 100.';writeDoc('meta',{qGst:gg,qIncl:f.incl.value==='1',qHead:f.head?f.head.value.trim():(m.qHead||''),qPre:f.pre.value.trim()||'QT-',qTerms:f.terms.value.trim(),qNotes:f.note.value.trim()});toast('Quotation details saved')})}
 async function pdfQuote(q,K={title:'QUOTATION',no:'Quotation no.',to:'QUOTATION FOR',word:'Quotation'}){const c=quoteCalc(q),W=595,H=842,MX=40,pages=[],imgs=[];let cs=null,y=0;
- const mc=document.createElement('canvas').getContext('2d'),sw=(t,z,b)=>{mc.font=`${b?'bold ':''}${z}px Arial, Helvetica, sans-serif`;return mc.measureText(t).width};
- const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/₹/g,'Rs.').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);
+ const sw=helvW;
+ const enc=t=>String(t).replace(/\n/g,' ').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/−/g,'-').replace(/[^\x00-\xff]/g,'?').replace(/[\\()]/g,m=>'\\'+m);
  const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
- const text=(t,px,py,o={})=>{const z=o.size||9,b=o.bold,w=sw(t,z,b);let xx=px;if(o.align==='right')xx=px-w;cs.push(`BT /${b?'F2':'F1'} ${z} Tf ${rgb(o.color||'#1a1c21')} rg ${xx.toFixed(2)} ${(H-py).toFixed(2)} Td (${enc(t)}) Tj ET`)};
+ const text=(t,px,py,o={})=>{const z=o.size||9,b=o.bold,w=sw(t,z,b);let xx=px;if(o.align==='right')xx=px-w;pdfRun(cs,H,t,xx,py,z,b,rgb(o.color||'#1a1c21'),enc)};
  const rect=(px,py,w,h,col)=>cs.push(`${rgb(col)} rg ${px.toFixed(2)} ${(H-py-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
  const hl=(py,x1,x2,col='#d9d6cc')=>cs.push(`${rgb(col)} RG 0.5 w ${x1} ${(H-py).toFixed(2)} m ${x2} ${(H-py).toFixed(2)} l S`);
  const wrap=(t,w,z,b)=>{const out=[];for(const para of String(t||'').split('\n')){let line='';for(const wd of para.split(/\s+/)){if(!wd)continue;const tr=line?line+' '+wd:wd;if(sw(tr,z,b)<=w)line=tr;else{if(line)out.push(line);let r=wd;while(sw(r,z,b)>w&&r.length>1){let k=r.length;while(k>1&&sw(r.slice(0,k),z,b)>w)k--;out.push(r.slice(0,k));r=r.slice(k)}line=r}}out.push(line)}return out.length?out:['']};
@@ -2484,7 +2490,7 @@ async function pdfQuote(q,K={title:'QUOTATION',no:'Quotation no.',to:'QUOTATION 
  room(tl.length*16+memo.length*13+60);y+=10;const lx=MX+tw-230;
  if(hasG)text('Rates are before GST.',MX,y+4,{size:8,color:'#6a6e74'});
  for(const [k,v] of tl){text(k,lx,y+4,{size:9,color:'#44484f'});text(v,MX+tw-6,y+4,{size:9,align:'right'});y+=16}
- y+=2;rect(lx-8,y-8,238,24,'#e3f1ef');text('Total (INR)',lx,y+8,{size:10,bold:true});text(nm(c.total),MX+tw-6,y+8,{size:11,bold:true,align:'right'});y+=30;
+ y+=2;rect(lx-8,y-8,238,24,'#e3f1ef');text('Total (₹)',lx,y+8,{size:10,bold:true});text(nm(c.total),MX+tw-6,y+8,{size:11,bold:true,align:'right'});y+=30;
  for(const [k,v] of memo){text(k,lx,y+4,{size:8.5,color:'#6a6e74'});text(v,MX+tw-6,y+4,{size:8.5,color:'#6a6e74',align:'right'});y+=13}
  y+=12;
  for(const [t,body] of [['Notes',q.notes],['Terms & conditions',q.terms]]){if(!String(body||'').trim())continue;const ls=wrap(body,tw,8.5);room(26);text(t,MX,y,{size:9,bold:true});y+=13;for(const l of ls){room(13);text(l,MX,y,{size:8.5,color:'#44484f'});y+=11.5}y+=10}

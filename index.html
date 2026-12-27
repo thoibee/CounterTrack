@@ -1197,7 +1197,7 @@ function applyTheme(){applyAccent();const t=myTheme();
  wantTheme=dark?'dark':'light';document.documentElement.dataset.theme=wantTheme;
  const cs=getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g)||[17,19,21],ax=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),glass=(devGet('devSurface')||'glass')!=='solid';
  let tcv=`rgb(${Math.round(cs[0])},${Math.round(cs[1])},${Math.round(cs[2])})`;
- if(glass&&HEX.test(ax)){const k=.13,a=[1,3,5].map(i=>parseInt(ax.slice(i,i+2),16));tcv='rgb('+[0,1,2].map(i=>Math.round(cs[i]*(1-k)+a[i]*k)).join(',')+')'}
+ if(glass&&HEX.test(ax)){const k=.34,/* same strength as the top of the glass gradient */a=[1,3,5].map(i=>parseInt(ax.slice(i,i+2),16));tcv='rgb('+[0,1,2].map(i=>Math.round(cs[i]*(1-k)+a[i]*k)).join(',')+')'}
  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=tcv;
  try{localStorage.setItem('pcledger.theme',t);const M=MOOD(),ac=myAccent();localStorage.setItem('ctboot',JSON.stringify({th:wantTheme,sf:devGet('devSurface')||'glass',md:devGet('devMood')||'',ac:HEX.test(ac||'')?ac:'',ai:HEX.test(ac||'')?inkFor(ac):'',v:M?{bg:M.bg,surface:M.surface,sunk:M.sunk,line:M.line,wash2:M.wash2}:null,tc:tcv}))}catch(e){}}
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);

@@ -55,7 +55,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 :root:root .dash .hero-bal .hb-l{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:32px;align-items:center;width:100%;max-width:none;flex:1}
 :root:root .dash .hero-bal .hb-l>span,:root:root .dash .hero-bal .hb-l>b{grid-column:1}
 :root:root .dash .hero-bal .hb-l>ul{grid-column:2;grid-row:1/span 2;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px;margin:0;width:auto;max-width:none}
-:root:root .dash .hero-bal .hb-l>ul li{display:flex;align-items:center;gap:8px;flex:0 0 auto!important;width:auto!important;padding:10px 14px!important;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--surface) 55%,transparent)}
+:root:root .dash .hero-bal .hb-l>ul li{display:flex;align-items:center;gap:8px;flex:0 0 auto!important;width:auto!important;padding:10px 14px!important;border:1px solid var(--line)!important;border-radius:12px;background:color-mix(in srgb,var(--surface) 55%,transparent)}
 :root:root .dash .hero-bal .hb-l>ul li b{margin-left:8px}
 }
 </style>
@@ -2150,7 +2150,7 @@ async function viewPdf(name,blob){
  try{const lib=await loadPdfjs();task=lib.getDocument({data:await blob.arrayBuffer()});doc=await task.promise}catch(e){console.error(e);return offerFile(name,blob,true)}
  const file=new File([blob],name,{type:'application/pdf'}),canShare=!S.dl&&navigator.canShare&&navigator.canShare({files:[file]});
  const w=document.createElement('div');w.id='pdfv';w.setAttribute('role','dialog');w.setAttribute('aria-label',name);
- w.innerHTML=`<header><button class="btn ghost" data-v="x" aria-label="Close">✕</button><h2>${esc(name.replace(/\.pdf$/i,''))}</h2>${canShare?'<button class="btn" data-v="share">Share</button>':''}<button class="btn pri" data-v="dl">Download</button></header><div class="pvb"><div class="pvp"></div></div><div class="pvz"><button data-v="out" aria-label="Zoom out">−</button><button data-v="in" aria-label="Zoom in">+</button></div>`;
+ w.innerHTML=`<header><h2>${esc(name.replace(/\.pdf$/i,''))}</h2>${canShare?'<button class="btn" data-v="share">Share</button>':''}<button class="btn pri" data-v="dl">Download</button><button class="btn ghost" data-v="x" aria-label="Close">✕</button></header><div class="pvb"><div class="pvp"></div></div><div class="pvz"><button data-v="out" aria-label="Zoom out">−</button><button data-v="in" aria-label="Zoom in">+</button></div>`;
  document.body.appendChild(w);
  const box=w.querySelector('.pvb'),list=w.querySelector('.pvp');let zoom=1,dead=false;
  /* only the pages near the screen are drawn, so long books stay light on a phone */

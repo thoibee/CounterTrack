@@ -9,6 +9,7 @@
 <script>/* never run inside another website's frame */if(self!==top&&location.hostname==='thoibee.github.io'){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>
 <script>
 /* Apply the saved look before the first paint so the page never flashes the default colours. */
+try{if(localStorage.getItem('pcledger.devLock'))document.documentElement.setAttribute('data-locked','')}catch(e){}
 try{var B=JSON.parse(localStorage.getItem('ctboot')||'null');if(B){var h=document.documentElement,st=h.style;h.dataset.theme=B.th;h.dataset.surface=B.sf;h.dataset.tile=B.tl||'';h.toggleAttribute('data-mono',!!B.mo);if(B.ac){st.setProperty('--accent',B.ac);st.setProperty('--accent-ink',B.ai)}if(B.tc)document.querySelector('meta[name=theme-color]').content=B.tc}}catch(e){}
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -103,12 +104,13 @@ aside{overscroll-behavior:contain}
  .bnav .bm::after{content:'';display:block;height:1px;background:var(--line);margin:6px 6px 0}
  #bscrim{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.3);visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}#bscrim.on{visibility:visible;opacity:1}
  #view{touch-action:pan-y}
- #view.swL{animation:swl var(--sd,.26s) cubic-bezier(.3,0,.2,1)}#view.swR{animation:swr var(--sd,.26s) cubic-bezier(.3,0,.2,1)}html.swing{overflow-x:hidden}
+ html.swing{overflow-x:hidden}html.swing #view{will-change:transform}
+ /* while sliding: no live blur and no entrance fades, both make phones stutter */
+ html.swing main *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ #view.swiped>*,.swclone,.swclone *{animation:none!important}
 }
 @keyframes btpop{0%{transform:scale(1)}35%{transform:scale(.95)}100%{transform:scale(1)}}
 @keyframes bmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes swl{from{transform:translateX(var(--sw,60px))}to{transform:none}}
-@keyframes swr{from{transform:translateX(var(--sw,-60px))}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.bnav *,#view{animation:none!important;transition:none!important}}
 .setsec{margin:26px 2px 10px;font-size:13px;font-weight:600;color:var(--muted)}.top+.setsec{margin-top:6px}
 
@@ -338,6 +340,12 @@ tbody tr:hover{background:var(--sunk)}
 .swb[data-c="#111113"]{background:linear-gradient(135deg,#111113 50%,#fff 50%);box-shadow:0 0 0 1px var(--muted)!important}.swb.on[data-c="#111113"]{box-shadow:0 0 0 2px var(--ink)!important}
 .cdot{flex:0 0 40px;width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
 #hexList .swb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#lock{display:none}
+html[data-locked] body>*:not(#lock):not(#toast){visibility:hidden!important}
+html[data-locked] #lock{display:flex;position:fixed;inset:0;z-index:999;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);padding:24px;text-align:center}
+/* Solid style: no live blur behind bars and pop-ups. It costs frames on phones and barely shows. */
+:root:root[data-surface=solid] :is(.bnav,.modal-wrap,#find,.scrim.on,.ddm,#toast){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root:root[data-surface=solid] .bnav{background:var(--surface)}
 .swb.custom{display:inline-grid;place-items:center;font-size:17px;line-height:1;margin:0}
 .sw input[type=color]{width:36px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
 .atag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,var(--c) 15%,transparent);color:color-mix(in srgb,var(--c) 72%,var(--ink));border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
@@ -522,7 +530,6 @@ tr.itm-click:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-#view>*{animation:fade .25s var(--ease)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ===== phone layout (<=600px). Desktop and tablet are unchanged. ===== */
@@ -986,6 +993,7 @@ html.side-c:root:root #side .nav a{width:44px;height:44px}:root:root #side .nav 
 
 <div id="modal"></div>
 <div id="toast"></div>
+<div id="lock" role="dialog" aria-modal="true" aria-label="CounterTrack is locked"><b>CounterTrack is locked</b><button type="button" class="btn pri" id="lockGo">Unlock</button><button type="button" class="btn sm ghost" id="lockOut" hidden>Sign out instead</button></div>
 <input type="file" id="fileIn" accept=".json,application/json" class="hide">
 <input type="file" id="logoIn" accept="image/*" class="hide">
 
@@ -1190,6 +1198,32 @@ async function boot(){
 /* Theme and accent colour are chosen per device (kept in this browser, never synced). Until chosen here, the old shared value applies. */
 const devGet=k=>{try{return localStorage.getItem('pcledger.'+k)}catch(e){return null}};
 const devSet=(k,v)=>{try{localStorage.setItem('pcledger.'+k,v)}catch(e){}};
+/* Fingerprint lock: a screen lock for this device only. The phone or PC checks the finger (or its own
+   PIN) through the browser. It hides the app but does not encrypt the data. */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const rnd=()=>crypto.getRandomValues(new Uint8Array(32));
+async function askFinger(){await navigator.credentials.get({publicKey:{challenge:rnd(),userVerification:'required',timeout:60000,allowCredentials:[{type:'public-key',id:unb64(devGet('devLock')),transports:['internal']}]}})}
+let lockBusy=false;
+async function setLock(on){if(lockBusy||!!devGet('devLock')===on)return;lockBusy=true;
+ try{if(on){if(!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()){toast('Set up a fingerprint or screen lock on this device first');return}
+   const c=await navigator.credentials.create({publicKey:{challenge:rnd(),rp:{name:'CounterTrack'},user:{id:rnd(),name:'CounterTrack lock',displayName:'CounterTrack lock'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+   devSet('devLock',b64(c.rawId));toast('Fingerprint lock is on')}
+  else{await askFinger();localStorage.removeItem('pcledger.devLock');toast('Fingerprint lock is off')}
+  render()}
+ catch(e){toast(on?'The lock wasn’t turned on':'The lock is still on')}
+ finally{lockBusy=false}}
+async function unlock(byTap){if(lockBusy)return;lockBusy=true;
+ try{await askFinger();document.documentElement.removeAttribute('data-locked')}
+ catch(e){if(byTap===true&&window.Platform&&Platform.syncActive())document.getElementById('lockOut').hidden=false}
+ finally{lockBusy=false}}
+function lockNow(){if(!devGet('devLock')||document.documentElement.hasAttribute('data-locked'))return;document.activeElement?.blur?.();document.documentElement.setAttribute('data-locked','')}
+(function(){let away=0;
+ document.getElementById('lockGo').addEventListener('click',()=>unlock(true));
+ /* the way out if the fingerprint stops working: sign out, then sign in again with the account */
+ document.getElementById('lockOut').addEventListener('click',()=>Platform.acts.auOut());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){away=Date.now();return}
+  if(away&&Date.now()-away>60000){lockNow();unlock()}away=0});
+ if(document.documentElement.hasAttribute('data-locked'))setTimeout(unlock,300)})();
 /* Moods were replaced by Tile style. A saved mood keeps its colour and light or dark look. */
 const OLD_MOODS={pastel:['#F472B6','light'],mint:['#10B981','light'],sunset:['#FB923C','dark'],midnight:['#818CF8','dark']};
 /* Two styles: Solid (grey tiles) and Glass. An older 'plain' setting means Solid. */
@@ -1335,10 +1369,10 @@ function doSearch(){closeSide();if(document.querySelector('#find:not([data-bye])
  findDraw();i.focus()}
 document.getElementById('sbtn').addEventListener('click',doSearch);
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();doSearch()}});
-window.CU=true;addEventListener('hashchange',()=>{window.CU=true;closeSide();bmSet(false);if(route()!=='parties')S.ui.party=null;render();scrollTo(0,0);{const v0=$('#view');v0.style.transition='';v0.style.transform='';v0.style.opacity=''}if(swDir){const v=$('#view');v.classList.remove('swL','swR','pgIn');void v.offsetWidth;v.classList.add(swDir);swDir=''}else{const v=$('#view');v.classList.remove('swL','swR','pgIn');void v.offsetWidth;v.classList.add('pgIn')}});
+window.CU=true;addEventListener('hashchange',()=>{window.CU=!swGo;/* no count-up while sliding */closeSide();bmSet(false);if(route()!=='parties')S.ui.party=null;render();scrollTo(0,0);{const v0=$('#view');v0.style.transition='';v0.style.transform='';v0.style.opacity=''}const v=$('#view');v.classList.remove('pgIn','swiped');if(swGo){const go=swGo;swGo=null;v.classList.add('swiped');go(v)}else{v.style.visibility='';void v.offsetWidth;v.classList.add('pgIn')}});
 /* ---------- phone floating tab bar ---------- */
 const BTABS=[['home','Dashboard'],['daybook','Day Book'],['dues','Dues']],BMORE=[['quotes','Quotations'],['parties','Parties'],['accounts','Accounts'],['reports','Reports'],['bin','Bin'],['tools','Settings'],['help','Help']];
-let bmOpen=false,swDir='';
+let bmOpen=false,swGo=null;
 function bnavSync(r){const bn=$('#bnav');if(!bn)return;
  if(!bn.firstChild){bn.innerHTML=`<div class="bm"><div class="bmg">${BMORE.map(([k,l])=>`<a href="#${k}" data-r="${k}">${svg(k)}<span>${l}</span></a>`).join('')}</div><p class="bms" id="bmSync"></p></div><div class="brow">${BTABS.slice(0,2).map(([k,l])=>`<a href="#${k}" class="bt" data-r="${k}" aria-label="${l}">${svg(k==='daybook'?'cal':k)}</a>`).join('')}<button class="bt bnew" id="bNew" data-act="new" aria-label="New entry"><b>+</b></button>${BTABS.slice(2).map(([k,l])=>`<a href="#${k}" class="bt" data-r="${k}" aria-label="${l}">${svg(k==='daybook'?'cal':k)}</a>`).join('')}<button class="bt bmore" data-act="bmore" aria-label="More"><span class="i-menu">${svg('menu')}</span><span class="i-x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button></div>`}
  bn.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
@@ -1357,16 +1391,22 @@ function bmSet(on){bmOpen=!!on;const bn=$('#bnav');if(!bn)return;bn.classList.to
  document.addEventListener('touchmove',e=>{if(!ok)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(!lock){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.6)lock=true;else{if(Math.abs(dy)>12)ok=false;return}}
   const i=TAB.indexOf(route()),n=i+(dx<0?1:-1),has=n>=0&&n<TAB.length,el=$('#view');
-  el.style.transition='none';el.style.transform=`translateX(${has?dx*.75:dx*.22}px)`;el.style.opacity='1'},{passive:true});
+  document.documentElement.classList.add('swing');el.style.transition='none';el.style.transform=`translateX(${has?dx:dx*.22}px)`;el.style.opacity='1'},{passive:true});
  document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,dt=Math.max(1,Date.now()-st),el=$('#view');
   if(!lock){return}lock=false;
   const i=TAB.indexOf(route()),n=i+(dx<0?1:-1),go=n>=0&&n<TAB.length&&Math.abs(dy)<Math.abs(dx)*.7&&(Math.abs(dx)>90||(Math.abs(dx)>40&&Math.abs(dx)/dt>.5));
-  if(!go){el.style.transition='transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s';el.style.transform='translateX(0)';el.style.opacity='1';setTimeout(()=>rst(el),300);return}
-  const r=el.getBoundingClientRect(),c=el.cloneNode(true);c.removeAttribute('id');c.classList.remove('swL','swR');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
-  c.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden;margin:0;pointer-events:none;z-index:20;transition:none;transform:${el.style.transform||'none'};opacity:${el.style.opacity||1}`;
-  document.documentElement.classList.add('swing');document.body.appendChild(c);c.getBoundingClientRect();const W=r.width+16,sp=Math.abs(dx)/dt>1.2?.2:.26;c.style.transition=`transform ${sp}s cubic-bezier(.3,0,.2,1)`;c.style.transform=`translateX(${dx<0?-W:W}px)`;setTimeout(()=>{c.remove();document.documentElement.classList.remove('swing')},sp*1000+60);
-  el.style.transition='none';el.style.setProperty('--sw',(dx<0?W+dx:-W+dx)+'px');el.style.setProperty('--sd',sp+'s');swDir=dx<0?'swL':'swR';location.hash='#'+TAB[n]},{passive:true});
- document.addEventListener('touchcancel',()=>{if(lock){lock=false;ok=false;const el=$('#view');el.style.transition='transform .25s,opacity .25s';el.style.transform='translateX(0)';el.style.opacity='1';setTimeout(()=>rst(el),280)}},{passive:true})})();
+  if(!go){el.style.transition='transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s';el.style.transform='translateX(0)';el.style.opacity='1';setTimeout(()=>{rst(el);document.documentElement.classList.remove('swing')},300);return}
+  /* Both pages start moving in the same frame, once the next one has been drawn (see hashchange). */
+  const r=el.getBoundingClientRect(),c=el.cloneNode(true),from=dx;c.removeAttribute('id');c.classList.remove('swL','swR','pgIn');c.classList.add('swclone');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+  const base=r.left-from;
+  c.style.cssText=`position:fixed;left:${base}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden;margin:0;pointer-events:none;z-index:20;transition:none;transform:translateX(${from}px)`;
+  el.parentElement.appendChild(c);el.style.visibility='hidden';
+  const W=r.width+16,sp=Math.abs(dx)/dt>1.2?.22:.3,ease=`transform ${sp}s cubic-bezier(.22,.7,.25,1)`;
+  swGo=v=>{v.style.visibility='';v.style.transition='none';v.style.transform=`translateX(${(dx<0?W:-W)+from}px)`;v.getBoundingClientRect();
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transition=v.style.transition=ease;c.style.transform=`translateX(${dx<0?-W:W}px)`;v.style.transform='translateX(0)';
+    setTimeout(()=>{c.remove();rst(v);document.documentElement.classList.remove('swing')},sp*1000+40)}))};
+  location.hash='#'+TAB[n]},{passive:true});
+ document.addEventListener('touchcancel',()=>{if(lock){lock=false;ok=false;const el=$('#view');el.style.transition='transform .25s,opacity .25s';el.style.transform='translateX(0)';el.style.opacity='1';setTimeout(()=>{rst(el);document.documentElement.classList.remove('swing')},280)}},{passive:true})})();
 function openSide(){if($('#side').classList.contains('open')){closeSide();return}$('#side').classList.add('open');$('#scrim').classList.add('on')}
 document.addEventListener('touchmove',e=>{const a=e.target.closest&&e.target.closest('aside.open');if(a&&a.scrollHeight<=a.clientHeight+1)e.preventDefault()},{passive:false});
 function closeSide(){$('#side').classList.remove('open');$('#scrim').classList.remove('on')}
@@ -1751,6 +1791,7 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
    <div class="fld"><span>App accent colour</span>${swatches('accent',HEX.test(myAccent())?myAccent():'#0f766e','app')}
     ${myAccent().toLowerCase()!==ACCENTS[0][1].toLowerCase()?'<p class="hint" style="margin:8px 0 0"><button class="btn sm ghost" data-act="accentReset">Reset to default</button></p>':''}</div>
    <div class="fld" style="margin-bottom:0"><span>Tile style</span><div class="moods">${[['solid','Solid'],['glass','Glass']].map(([k,l])=>`<button type="button" class="mood ${tileStyle()===k?'on':''}" data-act="surface" data-k="${k}">${l}</button>`).join('')}</div></div>
+      ${window.PublicKeyCredential?`<div class="fld" style="margin:14px 0 0"><span>Fingerprint lock</span><div class="moods">${[['on','On'],['off','Off']].map(([k,l])=>`<button type="button" class="mood ${!!devGet('devLock')===(k==='on')?'on':''}" data-act="lock" data-k="${k}">${l}</button>`).join('')}</div></div>`:''}
       <div class="fld" style="margin:14px 0 0"><span>Rounding off</span><div class="moods">${[['hide','On'],['auto','Off']].map(([k,l])=>`<button type="button" class="mood ${(decMode()==='hide')===(k==='hide')?'on':''}" data-act="dec" data-k="${k}">${l}</button>`).join('')}</div></div>
    </div>
   <div class="card"><div class="card-h"><h2>Accounts order</h2></div>
@@ -2550,7 +2591,7 @@ function billData(t){const p=M().parties?.[t.party],xs=xcSum(t.xc),disc=+t.disc>
  return{no:t.ref||'B-'+t.date.replace(/-/g,'').slice(2)+'-'+String(t.id).slice(-4).toUpperCase(),date:t.date,cust:p?.name||'Walk-in customer',phone:p?.phone||'',items,xc:t.xc||[],disc,notes:'Received: '+money(r2(amt-due))+(due?'. Balance due: '+money(due):'. Paid in full.'),amt,due}}
 async function billPdf(id){const t=S.txns[id];if(!t)return;try{const d=billData(t),b=await pdfQuote(d,{title:'BILL',no:'Bill no.',to:'BILL TO',word:'Bill'}),name=fnClean('Bill '+d.no+' '+d.cust)+'.pdf';
   await offerFile(name,b)}catch(e){toast('Couldn’t make the bill.')}}
-async function quotePdf(id,share){const q=quoteList().find(x=>x.id===id);if(!q)return;try{const b=await pdfQuote(q);await offerFile(fnClean('Quotation '+q.no+' '+q.cust)+'.pdf',b)}catch(e){toast('Couldn’t make the PDF.')}}
+async function quotePdf(id,share){const q=quoteList().find(x=>x.id===id);if(!q)return;try{const b=await pdfQuote(q),name=fnClean('Quotation '+q.no+' '+q.cust)+'.pdf';await offerFile(name,b)}catch(e){toast('Couldn’t make the PDF.')}}
 function quoteDup(id){const q=quoteList().find(x=>x.id===id);if(!q)return;const n='q'+uid(),t=today(),b=qBucket(t),body={...q};delete body._b;delete body.id;
  Object.assign(body,{no:quoteNo(),date:t,valid:q.valid?addDays(t,Math.max(1,Math.round((new Date(q.valid)-new Date(q.date))/864e5))):'',status:'draft',ts:Date.now(),deleted:false});
  body.disc=body.disc??null;body.tax=body.tax??null;body.xc=body.xc??null;writeDoc(b,{q:{[n]:body}});toast('Copied as '+body.no);}
@@ -2628,6 +2669,7 @@ const ACT={
  exportParty:d=>exportModal('party',d.id),
  accMove:d=>{const vis=accList().map(x=>x[0]),i=vis.indexOf(d.id),j=i+(+d.d);if(i<0||j<0||j>=vis.length)return;const all=accList(true).map(x=>x[0]);const a=all.indexOf(vis[i]),b=all.indexOf(vis[j]);[all[a],all[b]]=[all[b],all[a]];const pt={};all.forEach((id,n)=>pt[id]={order:n});writeDoc('meta',{accounts:pt});render()},
  resetData:()=>resetModal(),
+ lock:d=>setLock(d.k==='on'),
  exp:d=>doExport(d.k),
  ddtoggle:d=>{S.ui.dd=S.ui.dd===d.t?null:d.t;const y=document.querySelector('#dbr>.tw')?.scrollTop;render();const t=document.querySelector('#dbr>.tw');if(t&&y)t.scrollTop=y},
  ddpick:d=>{S.ui[FT[d.t].p]=d.p;S.ui.dd=null;syncRange(d.t);render()},
@@ -2670,7 +2712,7 @@ async function wipeAll(reseed){
   S.pending--;S.q={};status()}
  else{try{localStorage.removeItem('pcledger.docs')}catch(e){} if(window.Platform&&Platform.wiped)Platform.wiped()}
  S.docs={};S.txns={};
- try{localStorage.removeItem('pcledger.accent');localStorage.removeItem('ctboot');localStorage.removeItem('pcledger.theme');localStorage.removeItem('pcledger.devTheme');localStorage.removeItem('pcledger.devAccent');localStorage.removeItem('pcledger.devMood');localStorage.removeItem('pcledger.devMascot');localStorage.removeItem('pcledger.devDailyTime');localStorage.removeItem('pcledger.devSurface');localStorage.removeItem('pcledger.devTile');localStorage.removeItem('pcledger.devGstDone');localStorage.removeItem('pcledger.devDailySent');localStorage.removeItem('pcledger.filters');localStorage.removeItem('pcledger.charts')}catch(e){}
+ try{localStorage.removeItem('pcledger.accent');localStorage.removeItem('ctboot');localStorage.removeItem('pcledger.theme');localStorage.removeItem('pcledger.devTheme');localStorage.removeItem('pcledger.devAccent');localStorage.removeItem('pcledger.devMood');localStorage.removeItem('pcledger.devMascot');localStorage.removeItem('pcledger.devDailyTime');localStorage.removeItem('pcledger.devSurface');localStorage.removeItem('pcledger.devTile');localStorage.removeItem('pcledger.devLock');localStorage.removeItem('pcledger.devGstDone');localStorage.removeItem('pcledger.devDailySent');localStorage.removeItem('pcledger.filters');localStorage.removeItem('pcledger.charts')}catch(e){}
  S.charts=null;Object.assign(S.ui,{q:'',type:'',acc:'',cat:'',party:null,pq:'',pkind:'',bPre:'today',dPre:'month',rPre:'month',dd:null});
  if(reseed)writeDoc('meta',clone(DEFAULT_META));
  derive();}

@@ -549,7 +549,7 @@
       if (SYNC.q.length) { say('Not signed out: some changes haven’t reached your account yet. Connect to the internet and try again.'); return; }
     }
     SYNC.leaving = true; clearTimeout(abT); clearTimeout(SYNC.t);
-    ['docs', 'syncq', 'syncinit', 'filters', 'driveLast'].forEach(k => { try { localStorage.removeItem('pcledger.' + k); } catch (e) { } });
+    ['docs', 'syncq', 'syncinit', 'filters', 'driveLast', 'devLock'].forEach(k => { try { localStorage.removeItem('pcledger.' + k); } catch (e) { } });
     sb.auth.signOut().finally(() => { location.hash = ''; location.reload(); });
   }
 

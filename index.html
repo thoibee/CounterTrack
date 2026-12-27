@@ -9,7 +9,7 @@
 <script>/* never run inside another website's frame */if(self!==top&&location.hostname==='thoibee.github.io'){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>
 <script>
 /* Apply the saved look before the first paint so the page never flashes the default colours. */
-try{var B=JSON.parse(localStorage.getItem('ctboot')||'null');if(B){var h=document.documentElement,st=h.style;h.dataset.theme=B.th;h.dataset.surface=B.sf;h.dataset.tile=B.tl||'';if(B.ac){st.setProperty('--accent',B.ac);st.setProperty('--accent-ink',B.ai)}if(B.tc)document.querySelector('meta[name=theme-color]').content=B.tc}}catch(e){}
+try{var B=JSON.parse(localStorage.getItem('ctboot')||'null');if(B){var h=document.documentElement,st=h.style;h.dataset.theme=B.th;h.dataset.surface=B.sf;h.dataset.tile=B.tl||'';h.toggleAttribute('data-mono',!!B.mo);if(B.ac){st.setProperty('--accent',B.ac);st.setProperty('--accent-ink',B.ai)}if(B.tc)document.querySelector('meta[name=theme-color]').content=B.tc}}catch(e){}
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png?v=2" type="image/png" sizes="32x32"><link rel="icon" href="icons/icon-192.png?v=2" type="image/png" sizes="192x192">
@@ -22,8 +22,8 @@ try{var B=JSON.parse(localStorage.getItem('ctboot')||'null');if(B){var h=documen
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Plan: calm paper-ledger look; teal accent; mono numerals; green in, red out. */
-:root{--bg:#f5f4ef;--surface:#fff;--sunk:#efede6;--ink:#1d1f21;--muted:#6a6e74;--line:#e2dfd6;--accent:#3B82F6;--accent-ink:#fff;--soft:color-mix(in srgb,var(--accent) 13%,var(--surface));--in:#15803d;--out:#b42318;--warn:#b45309;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);color-scheme:light}
-[data-theme=dark]{--bg:#111315;--surface:#191c1f;--sunk:#14171a;--ink:#e9e7e2;--muted:#979ca3;--line:#2a2f34;--accent:#06B6D4;--accent-ink:#06201d;--soft:color-mix(in srgb,var(--accent) 18%,var(--surface));--in:#4ade80;--out:#f87171;--warn:#fbbf24;--shadow:none;color-scheme:dark}
+:root{--bg:#f5f4ef;--surface:#fff;--sunk:#efede6;--ink:#1d1f21;--muted:#6a6e74;--line:#e2dfd6;--accent:#3B82F6;--accent-ink:#fff;--soft:color-mix(in srgb,var(--accent) 13%,var(--surface));--in:#15803d;--out:#b42318;--gp:#4a6fd6;--warn:#b45309;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);color-scheme:light}
+[data-theme=dark]{--bg:#111315;--surface:#191c1f;--sunk:#14171a;--ink:#e9e7e2;--muted:#979ca3;--line:#2a2f34;--accent:#06B6D4;--accent-ink:#06201d;--soft:color-mix(in srgb,var(--accent) 18%,var(--surface));--in:#4ade80;--out:#f87171;--gp:#7ea2ff;--warn:#fbbf24;--shadow:none;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14.5px/1.5 "Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .num,td.n,.mono{font-variant-numeric:tabular-nums}
@@ -47,9 +47,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (max-width:600px){:root:root .modal-wrap.pnl #qf.modal{width:100vw;border-radius:0}}
 .top [data-act=profitMenu]{margin-left:auto;background:var(--surface);border:1px solid var(--line)}
 #pmenu{position:fixed;z-index:60;min-width:170px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px -10px rgba(0,0,0,.35);transform-origin:top right;animation:lpop .2s var(--ease)}@keyframes pmin{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}#pmenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;font:inherit;color:inherit;cursor:pointer}#pmenu button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-/* Tile style Solid: tiles carry a tint of the accent colour (Plain stays grey) */
-:root:root:root[data-tile=solid][data-theme=light]{--bg:color-mix(in srgb,var(--accent) 8%,#f6f6f7);--surface:color-mix(in srgb,var(--accent) 7%,#fff);--sunk:color-mix(in srgb,var(--accent) 12%,#f1f1f3);--line:color-mix(in srgb,var(--accent) 22%,#e6e6e9)}
-:root:root:root[data-tile=solid][data-theme=dark]{--bg:color-mix(in srgb,var(--accent) 7%,#111112);--surface:color-mix(in srgb,var(--accent) 13%,#1a1a1c);--sunk:color-mix(in srgb,var(--accent) 10%,#202023);--line:color-mix(in srgb,var(--accent) 24%,#2c2c2f)}
+/* Glass: tiles outside the Dashboard are frosted (mostly opaque), so the gradient colours them near the top. */
+:root:root:root[data-tile=glass] .app .card:not(.dash .card):not(.hero):not(.hglass){background:color-mix(in srgb,var(--surface) 68%,transparent)}
 /* Dashboard on wide screens: account balances as chips beside the total */
 @media (min-width:761px){
 :root:root .dash .hero-bal .stack{display:none!important}
@@ -336,6 +335,10 @@ tbody tr:hover{background:var(--sunk)}
 .sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .swb{width:28px;height:28px;border-radius:50%;border:2px solid var(--surface);background:var(--c);cursor:pointer;padding:0;box-shadow:0 0 0 1px var(--line)}
 .swb.on{box-shadow:0 0 0 2px var(--ink)}
+.swb[data-c="#111113"]{background:linear-gradient(135deg,#111113 50%,#fff 50%);box-shadow:0 0 0 1px var(--muted)!important}.swb.on[data-c="#111113"]{box-shadow:0 0 0 2px var(--ink)!important}
+.cdot{flex:0 0 40px;width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+#hexList .swb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.swb.custom{display:inline-grid;place-items:center;font-size:17px;line-height:1;margin:0}
 .sw input[type=color]{width:36px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
 .atag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,var(--c) 15%,transparent);color:color-mix(in srgb,var(--c) 72%,var(--ink));border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
 .atag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
@@ -828,6 +831,10 @@ html:root:root .modal footer .btn.pri{min-width:88px;justify-content:center}
 .app{position:relative;isolation:isolate}
 :root:not([data-surface=solid]) .app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,var(--wash2,var(--accent)) 14%,transparent) 45%,transparent 85%)}
+/* Mono accent: follows the theme, with a much softer gradient */
+:root:root[data-mono][data-theme=light]{--accent:#111113!important;--accent-ink:#fff!important}
+:root:root[data-mono][data-theme=dark]{--accent:#e8e8ea!important;--accent-ink:#111!important}
+:root:root[data-mono]:not([data-surface=solid]) .app::before{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%)}
 /* glass sidebar, bottom bar and pop-up windows (data pages and tables stay solid) */
 :root:not([data-surface=solid]) aside{background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.12)),color-mix(in srgb,var(--surface) 30%,transparent);
  -webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
@@ -877,7 +884,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(titlebar-
 :root:root .dash.bold .stat::before{display:none}
 :root:root .dash.bold .stat{padding:20px 22px 16px}
 .spk{display:block;width:100%;height:34px;margin-top:14px;overflow:visible}
-.spk polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85}
+.spk polyline{fill:none;stroke:var(--gp);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85}
+/* charts keep their own colours; the accent is only for buttons, tabs and the like */
+.bar i{background:var(--out)}
 .stat:nth-child(1) .spk polyline{stroke:var(--in)}.stat:nth-child(2) .spk polyline{stroke:var(--out)}
 :root:root .dash.bold .hero-bal .stack{margin-left:auto}
 @media (max-width:860px){:root:root .dash.bold .hero-bal .stack{display:none}:root:root .dash.bold .hero-bal{flex-direction:column;align-items:stretch;gap:18px;padding:22px 20px}:root:root .dash.bold .hero-bal .hb-l>b{font-size:42px}:root:root .dash.bold .hero-bal ul{flex:none;padding:14px 0 0;border-left:0;border-top:1px solid var(--line);min-width:0}}
@@ -985,7 +994,7 @@ html.side-c:root:root #side .nav a{width:44px;height:44px}:root:root #side .nav 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
-const ACCENTS=[['Electric Cyan','#06B6D4'],['Cobalt Blue','#3B82F6'],['Indigo Pulse','#6366F1'],['Royal Violet','#8B5CF6'],['Mint Emerald','#10B981'],['Warm Amber','#F59E0B'],['Coral Rose','#F43F5E']];
+const ACCENTS=[['Amber','#F59E0B'],['Emerald','#10B981'],['Sky Blue','#0EA5E9'],['Rose','#F43F5E'],['Violet','#8B5CF6'],['Mono','#111113']];
 const PAL=['#06B6D4','#3B82F6','#6366F1','#8B5CF6','#10B981','#F59E0B','#F43F5E'];
 const IC_EDIT='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 const IC_DEL='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
@@ -1183,13 +1192,16 @@ const devGet=k=>{try{return localStorage.getItem('pcledger.'+k)}catch(e){return 
 const devSet=(k,v)=>{try{localStorage.setItem('pcledger.'+k,v)}catch(e){}};
 /* Moods were replaced by Tile style. A saved mood keeps its colour and light or dark look. */
 const OLD_MOODS={pastel:['#F472B6','light'],mint:['#10B981','light'],sunset:['#FB923C','dark'],midnight:['#818CF8','dark']};
-const tileStyle=()=>devGet('devTile')||(devGet('devSurface')==='solid'?'plain':'glass');
+/* Two styles: Solid (grey tiles) and Glass. An older 'plain' setting means Solid. */
+const tileStyle=()=>(devGet('devTile')||(devGet('devSurface')==='solid'?'solid':'glass'))==='glass'?'glass':'solid';
 function dropMood(){const m=OLD_MOODS[devGet('devMood')||''];if(!m)return;
  if(!devGet('devTile'))devSet('devTile',devGet('devSurface')==='solid'?'solid':'glass');
  if(!devGet('devAccent'))devSet('devAccent',m[0]);devSet('devTheme',m[1]);devSet('devMood','')}
 const myTheme=()=>devGet('devTheme')||S.docs.meta?.theme||devGet('theme')||'auto';
-const myAccent=()=>{const a=devGet('devAccent')??(S.docs.meta?S.docs.meta.accent:devGet('accent'))??'';return a};
-function applyAccent(){dropMood();let ac=myAccent();
+const myAccent=()=>{const a=devGet('devAccent')??(S.docs.meta?S.docs.meta.accent:devGet('accent'))??'';return HEX.test(a||'')?a:ACCENTS[0][1]/* the default is the first colour in the row */};
+/* Mono, and any near-black or near-white colour, is black in light mode and white in dark mode */
+const isMono=c=>{if(!HEX.test(c||''))return false;const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return v.every(x=>x<72)||v.every(x=>x>225)};
+function applyAccent(){dropMood();let ac=myAccent();document.documentElement.toggleAttribute('data-mono',isMono(ac));
  const st=document.documentElement.style;
  if(HEX.test(ac||'')){st.setProperty('--accent',ac);st.setProperty('--accent-ink',inkFor(ac))}else{st.removeProperty('--accent');st.removeProperty('--accent-ink');ac=''}
  const tl=tileStyle();document.documentElement.dataset.tile=tl;document.documentElement.dataset.surface=tl==='glass'?'glass':'solid';
@@ -1200,9 +1212,9 @@ function applyTheme(){applyAccent();const t=myTheme();
  wantTheme=dark?'dark':'light';document.documentElement.dataset.theme=wantTheme;
  const bc=getComputedStyle(document.body).backgroundColor,cs=(bc.match(/\d+(\.\d+)?/g)||[17,19,21]).map(v=>bc.startsWith('color(')?v*255:+v),ax=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),glass=tileStyle()==='glass';
  let tcv=`rgb(${Math.round(cs[0])},${Math.round(cs[1])},${Math.round(cs[2])})`;
- if(glass&&HEX.test(ax)){const k=.34,/* same strength as the top of the glass gradient */a=[1,3,5].map(i=>parseInt(ax.slice(i,i+2),16));tcv='rgb('+[0,1,2].map(i=>Math.round(cs[i]*(1-k)+a[i]*k)).join(',')+')'}
+ if(glass&&HEX.test(ax)){const k=isMono(myAccent())?.1:.34,/* same strength as the top of the glass gradient */a=[1,3,5].map(i=>parseInt(ax.slice(i,i+2),16));tcv='rgb('+[0,1,2].map(i=>Math.round(cs[i]*(1-k)+a[i]*k)).join(',')+')'}
  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=tcv;
- try{localStorage.setItem('pcledger.theme',t);const ac=myAccent();localStorage.setItem('ctboot',JSON.stringify({th:wantTheme,sf:tileStyle()==='glass'?'glass':'solid',tl:tileStyle(),ac:HEX.test(ac||'')?ac:'',ai:HEX.test(ac||'')?inkFor(ac):'',tc:tcv}))}catch(e){}}
+ try{localStorage.setItem('pcledger.theme',t);const ac=myAccent();localStorage.setItem('ctboot',JSON.stringify({th:wantTheme,sf:tileStyle()==='glass'?'glass':'solid',tl:tileStyle(),mo:isMono(ac),ac:HEX.test(ac||'')?ac:'',ai:HEX.test(ac||'')?inkFor(ac):'',tc:tcv}))}catch(e){}}
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
 
 /* ---------- routing / shell ---------- */
@@ -1610,8 +1622,8 @@ function barChart(labels,series){const W=640,H=210,pad=30,n=labels.length,max=Ma
 function lineChart(labels,vals){const W=640,H=210,pad=30,n=vals.length,max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1;
  const X=i=>pad+(W-pad*2)*(n<2?0.5:i/(n-1)),Y=v=>12+(H-pad-12)*(1-(v-min)/span);const pts=vals.map((v,i)=>[X(i),Y(v)]);
  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
- let g=`<line x1="${pad}" x2="${W-pad}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" style="stroke:var(--line)"/><path d="${d}" fill="none" stroke-width="2.4" stroke-linejoin="round" style="stroke:var(--accent)"/>`;
- pts.forEach((p,i)=>{g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" style="fill:var(--accent)"><title>${labels[i]}: ${money(vals[i])}</title></circle><text class="ax" x="${p[0].toFixed(1)}" y="${H-10}" text-anchor="middle">${labels[i]}</text>`});
+ let g=`<line x1="${pad}" x2="${W-pad}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" style="stroke:var(--line)"/><path d="${d}" fill="none" stroke-width="2.4" stroke-linejoin="round" style="stroke:var(--gp)"/>`;
+ pts.forEach((p,i)=>{g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" style="fill:var(--gp)"><title>${labels[i]}: ${money(vals[i])}</title></circle><text class="ax" x="${p[0].toFixed(1)}" y="${H-10}" text-anchor="middle">${labels[i]}</text>`});
  return`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart">${g}</svg>`}
 function donut(items){const tot=items.reduce((a,b)=>a+b.val,0);if(!tot)return'<div class="empty">Nothing to show for this period yet.</div>';
  const C=2*Math.PI*57;let acc=0;const arcs=items.map(it=>{const len=C*it.val/tot;const s=`<circle cx="90" cy="90" r="57" fill="none" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 90 90)" style="stroke:${it.color}"><title>${esc(it.name)}: ${money(it.val)}</title></circle>`;acc+=len;return s}).join('');
@@ -1681,7 +1693,33 @@ function vBin(){const items=binItems(),bq=binQuotes(),tot=items.length+bq.length
 function emptyBinNow(){const by={};for(const t of binItems()){(by[t._b]=by[t._b]||{})[t.id]=null}for(const [b,pt] of Object.entries(by))writeDoc(b,{txns:pt});const qb={};for(const q of binQuotes()){(qb[q._b]=qb[q._b]||{})[q.id]=null}for(const [b,pt] of Object.entries(qb))writeDoc(b,{q:pt});toast('Bin emptied')}
 function swatches(name,cur,mode){const sel=PAL.includes(cur)?cur:'';
  return`<div class="sw" data-mode="${mode}">${(mode==='app'?ACCENTS.map(x=>x[1]):PAL).map(c=>`<button type="button" class="swb ${c.toLowerCase()===String(cur).toLowerCase()?'on':''}" style="--c:${c}" data-act="${mode==='app'?'setAccent':'swpick'}" data-c="${c}" title="${mode==='app'?(ACCENTS.find(x=>x[1]===c)||[c])[0]:c}" aria-label="Colour ${c}"></button>`).join('')}
- ${mode==='form'?`<input type="hidden" name="${name}" value="${cur}">`:''}</div>`}
+ ${mode==='app'?customSwatch():''}${mode==='form'?`<input type="hidden" name="${name}" value="${cur}">`:''}</div>`}
+/* Last circle in the accent row: opens a small window for any colour, by hex code. */
+function customSwatch(){const a=myAccent(),on=HEX.test(a)&&!ACCENTS.some(x=>x[1].toLowerCase()===a.toLowerCase());
+ return`<button type="button" class="swb custom ${on?'on':''}" style="--c:${on?a:'var(--surface)'};color:${on?inkFor(a):'var(--muted)'}" data-act="customAccent" title="Custom colour" aria-label="Custom colour">+</button>`}
+/* "#a1b2c3", "a1b2c3" and the short "abc" form are all accepted. Returns '' for anything else. */
+function readHex(v){let h=String(v).trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(h))h=h.replace(/./g,'$&$&');return HEX.test('#'+h)?'#'+h.toLowerCase():''}
+/* Custom colours that were applied, newest first. Kept in meta, so backups and sync carry them. */
+const savedAccents=()=>[...(M().accents||[])];
+const isPreset=h=>isMono(h)||ACCENTS.some(x=>x[1].toLowerCase()===h.toLowerCase());
+function accentWindow(){const cur=HEX.test(myAccent())?myAccent():'#0f766e';
+ const list=savedAccents(),now=myAccent().toLowerCase();if(HEX.test(now)&&!isPreset(now)&&!list.includes(now))list.unshift(now);
+ formModal('Custom colour',`<div class="fld" style="margin-bottom:0"><div style="display:flex;gap:8px;align-items:center"><input name="hex" value="${cur}" placeholder="Hex code" aria-label="Hex code" maxlength="9" spellcheck="false" autocapitalize="off" style="flex:1;min-width:0"><span class="cdot" id="hexDot" style="background:${cur}" aria-hidden="true"></span></div></div>${list.length?`<div style="margin-top:14px"><span class="sub">Your colours</span><div class="sw" id="hexList" style="margin-top:8px">${list.map(c=>`<button type="button" class="swb ${c===now?'on':''}" style="--c:${c};color:${inkFor(c)}" data-hex="${c}" title="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>`:''}`,
+  f=>{const h=readHex(f.hex.value);if(!h)return'Enter a hex code like #3B82F6';devSet('devAccent',h);applyTheme();if(!isPreset(h))writeDoc('meta',{accents:[h,...list.filter(c=>c!==h)].slice(0,12)})},'','Apply');
+ const f=$('#gf');f.hex.addEventListener('input',()=>{const h=readHex(f.hex.value);if(h)$('#hexDot').style.background=h});
+ /* A tap uses a saved colour, press and hold removes it. */
+ let timer=0,held=false,x=0,y=0;const stop=()=>{clearTimeout(timer);timer=0};
+ f.addEventListener('pointerdown',ev=>{held=false;stop();const c=ev.target.closest('[data-hex]');if(!c||ev.button)return;x=ev.clientX;y=ev.clientY;
+  timer=setTimeout(()=>{held=true;const h=c.dataset.hex,box=$('#hexList');if(!c.isConnected)return;navigator.vibrate?.(15);
+   list.splice(list.indexOf(h),1);writeDoc('meta',{accents:list.slice(0,12)});c.remove();
+   /* removing the colour in use selects the first colour in the row */
+   if(myAccent().toLowerCase()===h){devSet('devAccent','');applyTheme();render();f.hex.value=myAccent();$('#hexDot').style.background=myAccent()}
+   if(!list.length)box.parentElement.remove()},500)});
+ f.addEventListener('pointermove',ev=>{if(timer&&Math.hypot(ev.clientX-x,ev.clientY-y)>10)stop()});
+ for(const n of ['pointerup','pointercancel','pointerleave'])f.addEventListener(n,stop);
+ f.addEventListener('contextmenu',ev=>{if(ev.target.closest('[data-hex]'))ev.preventDefault()});
+ f.addEventListener('click',ev=>{const c=ev.target.closest('[data-hex]');if(held){held=false;ev.preventDefault();return}
+  if(c){devSet('devAccent',c.dataset.hex);applyTheme();closeModal();render()}})}
 
 /* ---------- Settings ---------- */
 function vHelp(){const h=(t,b)=>`<div class="card hglass" style="margin-bottom:16px"><div class="card-h"><h2>${t}</h2></div><div style="padding:0 18px 16px;line-height:1.65">${b}</div></div>`;
@@ -1711,8 +1749,8 @@ function vTools(){const m=M();setTimeout(()=>{const lp=$('#logoPrev');if(lp&&m.l
    <div class="fld">${(()=>{const l=shopLines();return l.length?`<div class="sub" style="line-height:1.55;margin-bottom:8px">${l.map(esc).join('<br>')}</div>`:`<div class="sub" style="margin-bottom:8px">No address, phone or GSTIN added yet.</div>`})()}<button class="btn" data-act="shopForm">${(m.shopInfo&&Object.values(m.shopInfo).some(Boolean))?'Edit shop details':'Add shop details'}</button></div>
    <label class="fld"><span>Theme</span><select data-act-change="theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,l])=>`<option value="${k}" ${myTheme()===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <div class="fld"><span>App accent colour</span>${swatches('accent',HEX.test(myAccent())?myAccent():'#0f766e','app')}
-    ${myAccent()?'<p class="hint" style="margin:8px 0 0"><button class="btn sm ghost" data-act="accentReset">Reset to default</button></p>':''}</div>
-   <div class="fld" style="margin-bottom:0"><span>Tile style</span><div class="moods">${[['plain','Plain'],['solid','Solid'],['glass','Glass']].map(([k,l])=>`<button type="button" class="mood ${tileStyle()===k?'on':''}" data-act="surface" data-k="${k}">${l}</button>`).join('')}</div></div>
+    ${myAccent().toLowerCase()!==ACCENTS[0][1].toLowerCase()?'<p class="hint" style="margin:8px 0 0"><button class="btn sm ghost" data-act="accentReset">Reset to default</button></p>':''}</div>
+   <div class="fld" style="margin-bottom:0"><span>Tile style</span><div class="moods">${[['solid','Solid'],['glass','Glass']].map(([k,l])=>`<button type="button" class="mood ${tileStyle()===k?'on':''}" data-act="surface" data-k="${k}">${l}</button>`).join('')}</div></div>
       <div class="fld" style="margin:14px 0 0"><span>Rounding off</span><div class="moods">${[['hide','On'],['auto','Off']].map(([k,l])=>`<button type="button" class="mood ${(decMode()==='hide')===(k==='hide')?'on':''}" data-act="dec" data-k="${k}">${l}</button>`).join('')}</div></div>
    </div>
   <div class="card"><div class="card-h"><h2>Accounts order</h2></div>
@@ -2554,6 +2592,7 @@ const ACT={
  dpre:d=>{if(d.p==='custom')S.ui.dCustom=true;else{S.ui.dFrom=d.a;S.ui.dTo=d.b;S.ui.dCustom=false}render()},
  swpick:(d,b)=>{const w=b.closest('.sw');w.querySelector('input[type=hidden]').value=d.c;const cp=w.querySelector('input[type=color]');if(cp)cp.value=d.c;w.querySelectorAll('.swb').forEach(x=>x.classList.toggle('on',x===b))},
  setAccent:d=>{devSet('devAccent',d.c);applyTheme();render()},
+ customAccent:()=>accentWindow(),
  accentReset:()=>{devSet('devAccent','');applyTheme();render()},
  surface:d=>{devSet('devTile',d.k);applyTheme();render()},
  dec:d=>{devSet('devDec',d.k);render()},

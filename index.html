@@ -2333,14 +2333,18 @@ function zipBlob(files,mime){const en=new TextEncoder(),parts=[],cen=[];let off=
  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:mime});}
 const colL=i=>{let t='';i++;while(i>0){const m=(i-1)%26;t=String.fromCharCode(65+m)+t;i=Math.floor((i-1)/26)}return t};
 const xe=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function sheetXml(rows,widths,roomy){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews><cols>'+widths.map((w,i)=>[roomy?Math.round(w*1.2)+4:w,i]).map(([w,i])=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
- rows.forEach((r,ri)=>{x+=`<row r="${ri+1}"${roomy?' ht="24" customHeight="1"':''}>`;r.forEach((c,ci)=>{if(c==null||c==='')return;const o=typeof c==='object'?c:{v:c},ref=colL(ci)+(ri+1),st=o.s?` s="${o.s}"`:'';
+/* Column widths for the Google Sheet copy: the longest thing in each column plus a little air. A title line on top doesn't count. */
+function fitWidths(rows,n){const len=c=>{const o=c&&typeof c==='object'?c:{v:c};return o.v==null?0:typeof o.v==='number'&&(o.s===3||o.s===4)?o.v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).length:String(o.v).length};
+ const body=rows[0]&&rows[0].length<=2&&rows[1]&&!rows[1].length?rows.slice(2):rows;
+ return Array.from({length:n},(_,i)=>Math.min(75,Math.max(5,...body.map(r=>len(r[i])))+4));}
+function sheetXml(rows,widths,roomy){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews><cols>'+(roomy?fitWidths(rows,widths.length):widths).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
+ rows.forEach((r,ri)=>{x+=`<row r="${ri+1}">`;r.forEach((c,ci)=>{if(c==null||c==='')return;const o=typeof c==='object'?c:{v:c},ref=colL(ci)+(ri+1),st=o.s?` s="${o.s}"`:'';
   x+=typeof o.v==='number'?`<c r="${ref}"${st}><v>${o.v}</v></c>`:`<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`});x+='</row>'});
  return x+'</sheetData></worksheet>';}
 const XB=v=>({v,s:1}),XN=v=>v===''?'':{v,s:3},XNB=v=>({v,s:4}),XH=v=>({v,s:5}),XHR=v=>({v,s:7});
 const XNS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',XHD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const XSTYLES=XHD+`<styleSheet ${XNS}><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3F1EF"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="right"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-/* Same styles with text sitting in the middle of taller rows, for the Google Sheet copy. */
+/* Same styles with text centred top to bottom, for the Google Sheet copy. */
 const XROOMY=XSTYLES.replace(/<cellXfs[\s\S]*<\/cellXfs>/,m=>m.replace(/<xf ([^>]*?)\/>/g,'<xf $1 applyAlignment="1"><alignment vertical="center"/></xf>').replace('<alignment horizontal="right"/>','<alignment horizontal="right" vertical="center"/>'));
 function xlsxPack(sheets,roomy){const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',WS='application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
  const nm=n=>xe(String(n).replace(/[\\\/?*\[\]:]/g,' ').slice(0,31));
@@ -2389,10 +2393,10 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
  const owing=[],taken=partyList().filter(([id])=>partyRole(id)!=='supplier').flatMap(([id,p])=>{const L=partyLedger(id),out=[],line=(date,type,ref,up,down,bal)=>[date,p.name,p.phone||'',type,ref,up?XN(r2(up)):'',down?XN(r2(down)):'',XN(r2(bal))];
   let due=Math.max(0,L.op);if(due)out.push(line('','Opening balance','',due,0,due));
   for(const l of L.lines){const now=Math.max(0,l.bal),diff=r2(now-due);if(diff)out.push(line(l.t.date,diff>0?'Taken on credit':'Received',l.t.ref||'',diff>0?diff:0,diff<0?l.c-l.d:0,now));due=now}
-  if(due)owing.push([p.name,p.phone||'',XN(r2(due)),out[out.length-1][0]]);
+  if(due)owing.push([p.name,p.phone||'',out[out.length-1][0],XN(r2(due))]);
   return out.length?[...out,[]]:[]});
  /* First who owes how much today, then the history behind it, one customer after another. */
- const dues=tab('Dues',[['Name'],['Phone'],['Balance due',1],['Last entry']],[28,16,14,14],owing,[2]);
+ const dues=tab('Dues',[['Name'],['Phone'],['Last entry'],['Balance due',1]],[28,16,14,14],owing,[3]);
  const history=tab('Due entries',[['Date'],['Name'],['Phone'],['Entry'],['Invoice no.'],['Credit given',1],['Received',1],['Balance due',1]],[12,28,16,18,16,13,13,13],taken.slice(0,-1),[5,6]);
  return xlsxPack([cash,profit,dues,history],true);}
 /* A second Google Sheet: one tab per vendor with their bills, payments and what is still owed. Null when there is no vendor. */

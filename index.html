@@ -1937,9 +1937,9 @@ function itemsClean(items){if(!Array.isArray(items))return null;const out=items.
 const snList=v=>String(v??'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
 const itemKey=v=>String(v??'').trim().replace(/\s+/g,' ').toLowerCase();
 /* Units still in stock: every piece bought (from purchase entries) minus every piece sold, oldest first. */
-function stockUnits(skip){const u=[],es=live().filter(t=>t.id!==skip&&Array.isArray(t.items)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
- for(const t of es){if(t.type!=='purchase')continue;for(const i of t.items){if(i.cost==null||i.cost==='')continue;const sn=snList(i.sn),n=Math.max(sn.length,+i.qty||1);for(let k=0;k<n;k++)u.push({key:itemKey(i.name),name:i.name,sn:sn[k]||'',cost:+i.cost})}}
- for(const t of es)if(t.type==='sale')for(const i of t.items)takeUnits(u,i);
+function stockUnits(skip,watch){const u=[],es=live().filter(t=>t.id!==skip&&Array.isArray(t.items)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
+ for(const t of es){if(t.type!=='purchase')continue;for(const i of t.items){if(i.cost==null||i.cost==='')continue;const sn=snList(i.sn),n=Math.max(sn.length,+i.qty||1);for(let k=0;k<n;k++)u.push({from:t.id,key:itemKey(i.name),name:i.name,sn:sn[k]||'',cost:+i.cost})}}
+ for(const t of es)if(t.type==='sale')t.items.forEach((i,k)=>{const got=takeUnits(u,i);if(watch)watch(t,k,got)});
  return u}
 /* Removes the pieces a sale row uses: by serial number if given, otherwise by name (pieces without a serial first). */
 function takeUnits(u,i){const sn=snList(i.sn).map(itemKey),got=[];
@@ -1960,6 +1960,16 @@ function fillCosts(){if(!F||!Array.isArray(F.e.items)||F.e.type!=='sale')return;
   else if(!sn.length&&got.length&&got.length<(+i.qty||1))notes.push(`Only ${got.length} of ${i.name} in stock.`)});
  const f=$('#ef'),t=itemTot(F.e.items);if(f&&f.cost)f.cost.value=t.hc?t.c:'';
  const h=$('#stockHint');if(h)h.textContent=[...new Set(notes)].join(' ')}
+/* The purchases a sold item came from: by serial number, otherwise the oldest stock of that name at the time. */
+function boughtFrom(id,n){const i=S.txns[id]?.items?.[n];if(!i)return[];let got=[];const sn=snList(i.sn).map(itemKey);
+ if(sn.length){const buys=live().filter(t=>t.type==='purchase');
+  for(const v of sn){const hit=same=>{for(const t of buys)for(const x of t.items||[])if((!same||itemKey(x.name)===itemKey(i.name))&&snList(x.sn).some(s=>itemKey(s)===v))return{from:t.id,cost:x.cost,sn:v.toUpperCase()}};const o=hit(true)||hit(false);if(o)got.push(o)}}
+ else stockUnits(null,(t,k,g)=>{if(t.id===id&&k===n)got=g});
+ const by={};for(const o of got){const r=by[o.from+'|'+o.cost]||(by[o.from+'|'+o.cost]={id:o.from,cost:o.cost,qty:0,sn:[]});r.qty++;if(o.sn)r.sn.push(o.sn.toUpperCase())}
+ return Object.values(by)}
+function buyPopup(id,n){const list=boughtFrom(id,n);if(!list.length)return toast('No purchase saved for this item.');
+ $('#buyPop')?.remove();const name=S.txns[id].items[n].name;
+ $('#modal').insertAdjacentHTML('beforeend',`<div class="modal-wrap" id="buyPop" style="z-index:58;align-items:center;justify-content:center;padding:24px" data-act="buyCloseBg"><div class="modal" style="width:100%;max-width:360px;height:auto;max-height:80vh;overflow:auto;border-radius:16px"><header><h2>Bought from</h2><button type="button" class="btn ghost" data-act="buyClose" aria-label="Close">✕</button></header><div class="body"><p style="margin:0 0 10px"><b>${esc(name)}</b></p>${list.map(r=>{const t=S.txns[r.id];return`<div class="card pad" style="margin-bottom:10px"><b>${esc(partyName(t.party)||'Supplier not named')}</b><div class="sub">${fmtDate(t.date)}${t.ref?' · '+esc(t.ref):''}</div><div>Cost ${money(+r.cost||0)} × ${r.qty}</div>${r.sn.length?`<div class="sub">${esc(r.sn.join(', '))}</div>`:''}<button type="button" class="btn sm" style="margin-top:8px" data-act="detail" data-id="${esc(r.id)}" data-back="${esc(id)}">Open purchase</button></div>`}).join('')}</div></div></div>`)}
 function stockList(){const names=new Map();for(const o of stockUnits(F?.orig?.id))names.set(o.key,o.name);
  for(const t of live())if(t.type==='purchase'&&F?.e.type==='purchase')for(const i of t.items||[])names.set(itemKey(i.name),i.name);
  return`<datalist id="stockNames">${[...names.values()].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`}
@@ -2025,12 +2035,12 @@ function findOrMakeParty(name,kind){const n=name.toLowerCase();const hit=partyLi
  const id='p'+uid();writeDoc('meta',{parties:{[id]:{name,kind:kind||'customer',phone:'',opening:0}}});return id;}
 function findOrMakeCat(name,kind){const n=name.toLowerCase();const hit=catList(kind).find(([,c])=>String(c.name).toLowerCase()===n);if(hit)return hit[0];
  const id='c'+uid(),l=catList(kind),pt={};l.forEach(([cid],n)=>{if(M().cats[cid].order!==n)pt[cid]={order:n}});pt[id]={name,kind,order:l.length};writeDoc('meta',{cats:pt});return id;}
-function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.type]||{label:t.type,dir:'in'};const items=Array.isArray(t.items)?t.items:[];
+function itemDetailModal(id,back){const t=S.txns[id];if(!t)return;const T=TYPES[t.type]||{label:t.type,dir:'in'};const items=Array.isArray(t.items)?t.items:[];
  const amt=+t.amount||0,paid=t.paid==null?amt:+t.paid,cost=t.cost==null||t.cost===''?null:+t.cost,adv=t.type==='sale'||t.type==='purchase'?+t.adv||0:0,due=T.credit?Math.max(0,r2(amt-paid-adv)):0;
  let itemProfit=0,anyItemCost=false;
  const rows=items.map((i,n)=>{const q=+i.qty||1,pr=+i.price||0,bill=r2(q*pr),hc=i.cost!=null&&i.cost!=='',uc=hc?+i.cost:null,lc=hc?r2(q*uc):null,lp=lc==null?null:r2(bill-lc);
   if(lp!=null){itemProfit+=lp;anyItemCost=true}
-  return`<tr><td>${esc(i.name||'Item '+(n+1))}${i.sn?`<br><span class="sub">${esc(i.sn)}</span>`:''}</td><td class="n">${q}</td><td class="n">${uc==null?'—':mn(uc)}</td><td class="n">${mn(pr)}</td><td class="n">${mn(bill)}</td><td class="n ${lp==null?'muted':lp<0?'out':'in'}">${lp==null?'—':mn(lp)}</td></tr>`}).join('');
+  return`<tr${t.type==='sale'&&!t.deleted?` data-act="fromBuy" data-id="${esc(id)}" data-i="${n}" style="cursor:pointer"`:''}><td>${esc(i.name||'Item '+(n+1))}${t.type==='sale'&&!t.deleted?' <span class="muted">›</span>':''}${i.sn?`<br><span class="sub">${esc(i.sn)}</span>`:''}</td><td class="n">${q}</td><td class="n">${uc==null?'—':mn(uc)}</td><td class="n">${mn(pr)}</td><td class="n">${mn(bill)}</td><td class="n ${lp==null?'muted':lp<0?'out':'in'}">${lp==null?'—':mn(lp)}</td></tr>`}).join('');
  const xs=t.type==='sale'?xcSum(t.xc):0,dsc=+t.disc>0?+t.disc:0,profit=t.type!=='sale'?null:cost!=null?r2(amt-xs-cost):(anyItemCost?r2(itemProfit-dsc):null);
  const pc=profit==null?'muted':profit<0?'out':'in';
  const g=(l,v)=>`<div><span class="sub">${l}</span><br>${v}</div>`,dash='<span class="muted">—</span>';
@@ -2062,7 +2072,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
   <tfoot><tr><td colspan="4">Total</td><td class="n">${mn(items.reduce((a,i)=>a+(+i.qty||1)*(+i.price||0),0))}</td><td class="n ${pc}">${profit==null?'—':mn(profit)}</td></tr></tfoot></table></div>`:''}
   <div class="kpis" style="margin-top:14px">${k.join('')}</div>
  </div>
- ${t.deleted?'':`<footer><button class="btn ghost danger icb" data-act="del" data-id="${esc(id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>${t.type==='sale'?`<button class="btn" data-act="billPdf" data-id="${esc(id)}">Export</button>`:''}<button class="btn pri" data-act="edit" data-id="${esc(id)}">Edit</button></footer>`}</div></div>`;}
+ ${t.deleted?'':`<footer>${back?`<button class="btn" data-act="detail" data-id="${esc(back)}">‹ Back to sale</button>`:''}<button class="btn ghost danger icb" data-act="del" data-id="${esc(id)}" aria-label="Delete" title="Delete" style="margin-right:auto">${IC_DEL}</button>${t.type==='sale'?`<button class="btn" data-act="billPdf" data-id="${esc(id)}">Export</button>`:''}<button class="btn pri" data-act="edit" data-id="${esc(id)}">Edit</button></footer>`}</div></div>`;}
 function openBill(pid,exclude){const sales=live().filter(t=>t.type==='sale'&&t.party===pid&&t.id!==exclude).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
  for(const s of sales){const amt=+s.amount||0,paid=(s.paid==null?amt:+s.paid)+(+s.adv||0);const got=live().filter(t=>t.type==='receipt'&&t.bill===s.id&&t.id!==exclude).reduce((a,t)=>a+(+t.amount||0),0);if(amt-paid-got>0.004)return{id:s.id,ref:s.ref||'',amount:amt,date:s.date}}return null}
 function f_has_disc(r){return r.disc!==undefined&&(F.e.type==='sale'||F.e.type==='purchase')}
@@ -2633,7 +2643,8 @@ const ACT={
  xcAdd:d=>{if(!F)return;Object.assign(F.e,readEntry(true));F.e.xc=(Array.isArray(F.e.xc)?F.e.xc:[]).concat([{label:d.label||'',amount:''}]);drawEntry(true);setTimeout(()=>{const i=document.querySelectorAll('#ef [data-xk=amount]');if(i.length)i[i.length-1].focus()},60)},
  xcDel:d=>{if(!F||!Array.isArray(F.e.xc))return;F.e.xc.splice(+d.i,1);if(!F.e.xc.length)F.e.xc=null;drawEntry(true)},
   itemDel:d=>{if(!F||!Array.isArray(F.e.items))return;F.e.items.splice(+d.i,1);drawEntry(true)},
- detail:d=>{itemDetailModal(d.id)},
+ detail:d=>{itemDetailModal(d.id,d.back)},
+ fromBuy:d=>buyPopup(d.id,+d.i), buyClose:()=>{$('#buyPop')?.remove()},
  billPdf:d=>billPdf(d.id),
  qshare:d=>quotePdf(d.id,true),
  pg:d=>{S.ui.pg=(S.ui.pg||1)+ +d.d;render()},
@@ -2676,7 +2687,7 @@ const ACT={
  if(d.k!=='receipt'&&d.k!=='payment'){if(F.e.mode==='Set-Off')F.e.mode='Cash';if(Array.isArray(F.e.splits))F.e.splits.forEach(x=>{if(x.mode==='Set-Off')x.mode='Cash'})}
  drawEntry(true)},
  saveNext:()=>saveEntry(true),
- closeModal, closeModalBg:(d,b,e)=>{if(e.target===b&&!F&&!Q)closeModal()},
+ closeModal, buyCloseBg:(d,b,e)=>{if(e.target===b)b.remove()}, closeModalBg:(d,b,e)=>{if(e.target===b&&!F&&!Q)closeModal()},
  openSide, closeSide, bmore:()=>bmSet(!bmOpen),
  range:d=>{S.ui.from=d.a;S.ui.to=d.b;render()},
  rrange:d=>{S.ui.rFrom=d.a;S.ui.rTo=d.b;render()},

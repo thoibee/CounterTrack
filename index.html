@@ -2367,11 +2367,11 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
   return{name,widths,rows:[head,...body,...(body.length&&sums.length?[[],total]:[])]}};
  /* The cash book shows the invoice number, not the items; entries without one keep their note or category. */
  const what=(t,e)=>t.ref||t.note||e[3];
- /* The account the money went into or came out of; a payment split across accounts lists each share. */
- const via=(t,e)=>{const a=eff(t).a.filter(x=>x[1]);return a.length>1?a.map(([id,v])=>accName(id)+' '+money(Math.abs(v))).join(', '):e[4]};
  /* Only entries where money actually moved; a sale on credit shows what was received. */
- const cash=tab('Cash book',[['Date'],['Type'],['Party'],['Particulars'],['Account'],['Receipts',1],['Payments',1]],[12,16,22,48,24,13,13],
-  rows.map(t=>[t,exRow(t)]).filter(([,e])=>e[9]||e[10]).map(([t,e])=>[e[0],e[1],e[2],what(t,e),via(t,e),XN(e[9]),XN(e[10])]),[5,6]);
+ /* A payment split across accounts gets one line for each account. */
+ const moves=rows.flatMap(t=>{const e=exRow(t);if(!e[9]&&!e[10])return[];const legs=eff(t).a.filter(x=>x[1]),line=(acc,i,o)=>[e[0],e[1],e[2],what(t,e),acc,XN(i),XN(o)];
+  return legs.length>1?legs.map(([id,v])=>line(accName(id),v>0?r2(v):'',v<0?r2(-v):'')):[line(e[4],e[9],e[10])]});
+ const cash=tab('Cash book',[['Date'],['Type'],['Party'],['Particulars'],['Account'],['Receipts',1],['Payments',1]],[12,16,22,48,24,13,13],moves,[5,6]);
  /* Profit item by item. Anything the items don't explain (extra charges, discount) gets its own line, so the total matches the app.
     A bill with only a total cost can't be split, so it stays on one line. */
  const lines=rows.filter(t=>t.type==='sale').flatMap(t=>{const pr=profitOf(t),amt=+t.amount||0,head=[t.date,t.ref||''],items=(t.items||[]).filter(i=>i.name||+i.price);

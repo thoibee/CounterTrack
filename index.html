@@ -2373,7 +2373,7 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
  /* A payment split across accounts gets one line for each account. */
  const moves=rows.flatMap(t=>{const e=exRow(t);if(!e[9]&&!e[10])return[];const legs=eff(t).a.filter(x=>x[1]),line=(acc,i,o)=>[e[0],e[1],e[2],what(t,e),acc,XN(i),XN(o)];
   return legs.length>1?legs.map(([id,v])=>line(accName(id),v>0?r2(v):'',v<0?r2(-v):'')):[line(e[4],e[9],e[10])]});
- const cash=tab('Cash book',[['Date'],['Type'],['Party'],['Particulars'],['Account'],['Receipts',1],['Payments',1]],[12,16,22,48,24,13,13],moves,[5,6]);
+ const cash=tab('Cash book',[['Date'],['Type'],['Party'],['Particulars'],['Account'],['Receipts',1],['Payments',1]],[12,16,26,18,13,13,13],moves,[5,6]);
  /* Profit item by item. Extra charges get their own line under their own name and, as in the app, add nothing to the profit.
     A bill with only a total cost can't be split, so its goods stay on one line. */
  const lines=rows.filter(t=>t.type==='sale').flatMap(t=>{const pr=profitOf(t),amt=+t.amount||0,goods=r2(amt-xcSum(t.xc)),head=[t.date,t.ref||''],items=(t.items||[]).filter(i=>i.name||+i.price);
@@ -2404,7 +2404,7 @@ function vendorXlsx(){const used=new Set(),sheets=[];
   if(L.op)rows.push(['','Opening balance','','','','',XN(r2(-L.op))]);
   for(const l of L.lines)rows.push([l.t.date,TYPES[l.t.type]?.label||l.t.type,l.t.ref||'',[...new Set(eff(l.t).a.filter(x=>x[1]).map(x=>accName(x[0])))].join(', '),l.c?XN(r2(l.c)):'',l.d?XN(r2(l.d)):'',XN(r2(-l.bal))]);
   rows.push([],[XB('Total'),'','','',XNB(r2(L.lines.reduce((a,l)=>a+l.c,0))),XNB(r2(L.lines.reduce((a,l)=>a+l.d,0))),XNB(r2(-L.bal))]);
-  sheets.push({name,rows,widths:[12,16,18,28,14,14,14]})}
+  sheets.push({name,rows,widths:[12,16,18,14,14,14,14]})}
  return sheets.length?xlsxPack(sheets,true):null}
 function partySheets(x){const L=x.L,dc=b=>b>0.004?'Dr':b<-0.004?'Cr':'';
  const rows=[[{v:x.shop,s:2}],[XB('Party ledger')],['Party',x.p.name],['Type',x.kindLabel],...(x.p.phone?[['Phone',x.p.phone]]:[]),['Statement as of',fullD(today())],[],

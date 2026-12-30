@@ -2372,14 +2372,15 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
  const moves=rows.flatMap(t=>{const e=exRow(t);if(!e[9]&&!e[10])return[];const legs=eff(t).a.filter(x=>x[1]),line=(acc,i,o)=>[e[0],e[1],e[2],what(t,e),acc,XN(i),XN(o)];
   return legs.length>1?legs.map(([id,v])=>line(accName(id),v>0?r2(v):'',v<0?r2(-v):'')):[line(e[4],e[9],e[10])]});
  const cash=tab('Cash book',[['Date'],['Type'],['Party'],['Particulars'],['Account'],['Receipts',1],['Payments',1]],[12,16,22,48,24,13,13],moves,[5,6]);
- /* Profit item by item. Anything the items don't explain (extra charges, discount) gets its own line, so the total matches the app.
-    A bill with only a total cost can't be split, so it stays on one line. */
- const lines=rows.filter(t=>t.type==='sale').flatMap(t=>{const pr=profitOf(t),amt=+t.amount||0,head=[t.date,t.ref||''],items=(t.items||[]).filter(i=>i.name||+i.price);
+ /* Profit item by item. Extra charges get their own line under their own name and, as in the app, add nothing to the profit.
+    A bill with only a total cost can't be split, so its goods stay on one line. */
+ const lines=rows.filter(t=>t.type==='sale').flatMap(t=>{const pr=profitOf(t),amt=+t.amount||0,goods=r2(amt-xcSum(t.xc)),head=[t.date,t.ref||''],items=(t.items||[]).filter(i=>i.name||+i.price);
   const known=i=>i.cost!==''&&i.cost!=null,row=(name,q,sp,cp,p)=>[...head,name,q,XN(r2(sp)),cp===''?'':XN(r2(cp)),p===''?'':XN(r2(p))];
-  if(!items.length||(pr!=null&&!items.every(known)))return[row(items.map(i=>i.name).join(', ')||t.note||'','',amt,pr==null?'':+t.cost,pr==null?'':pr)];
+  const charges=(Array.isArray(t.xc)?t.xc:[]).filter(x=>+x.amount).map(x=>row(String(x.label||'').trim()||'Extra charge','',+x.amount,'',''));
+  if(!items.length||(pr!=null&&!items.every(known)))return[row(items.map(i=>i.name).join(', ')||t.note||'','',goods,pr==null?'':+t.cost,pr==null?'':pr),...charges];
   let sp=0,cp=0,sum=0;const out=items.map(i=>{const q=+i.qty||1,v=q*(+i.price||0),c=known(i)?q*(+i.cost):'';sp+=v;if(c!==''){cp+=c;sum+=v-c}return row(i.name,q,v,c,c===''?'':v-c)});
-  if(pr!=null&&(Math.abs(pr-sum)>0.005||Math.abs(amt-sp)>0.005))out.push(row('Extra charges or discount','',amt-sp,+t.cost-cp,pr-sum));
-  return out});
+  if(pr!=null&&(Math.abs(pr-sum)>0.005||Math.abs(goods-sp)>0.005))out.push(row(goods<sp?'Discount':'Price difference','',goods-sp,+t.cost-cp,pr-sum));
+  return[...out,...charges]});
  const profit=tab('Sales profit',[['Date'],['Invoice no.'],['Item'],['Qty',1],['SP',1],['CP',1],['Profit',1]],[12,16,44,6,13,13,13],lines,[4,5,6]);
  const B=duesBuckets(),dues=tab('Dues',[['Name'],['Phone'],['Status'],['Amount',1],['Due date']],[28,16,18,13,12],
   [['receive','To receive'],['pay','To pay'],['advpaid','Advance paid'],['advheld','Advance held']].flatMap(([k,l])=>B[k].map(x=>[partyName(x.id),M().parties[x.id]?.phone||'',l,XN(r2(x.v)),x.due||''])),[]);

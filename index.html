@@ -2384,13 +2384,15 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
  const profit=tab('Sales profit',[['Date'],['Invoice no.'],['Item'],['Qty',1],['SP',1],['CP',1],['Profit',1]],[12,16,44,6,13,13,13],lines,[4,5,6]);
  /* What customers owe, entry by entry: each time something was taken on credit and each time money came back.
     Advances and what the shop owes are left out; the balance never goes below zero. */
- let owed=0;const taken=partyList().filter(([id])=>partyRole(id)!=='supplier').flatMap(([id,p])=>{const L=partyLedger(id),out=[],line=(date,type,ref,up,down,bal)=>[date,p.name,p.phone||'',type,ref,up?XN(r2(up)):'',down?XN(r2(down)):'',XN(r2(bal))];
+ const owing=[],taken=partyList().filter(([id])=>partyRole(id)!=='supplier').flatMap(([id,p])=>{const L=partyLedger(id),out=[],line=(date,type,ref,up,down,bal)=>[date,p.name,p.phone||'',type,ref,up?XN(r2(up)):'',down?XN(r2(down)):'',XN(r2(bal))];
   let due=Math.max(0,L.op);if(due)out.push(line('','Opening balance','',due,0,due));
   for(const l of L.lines){const now=Math.max(0,l.bal),diff=r2(now-due);if(diff)out.push(line(l.t.date,diff>0?'Taken on credit':'Received',l.t.ref||'',diff>0?diff:0,diff<0?l.c-l.d:0,now));due=now}
-  owed+=due;return out});
- const dues=tab('Dues',[['Date'],['Name'],['Phone'],['Entry'],['Invoice no.'],['Credit given',1],['Received',1],['Balance due',1]],[12,28,16,18,16,13,13,13],taken,[5,6]);
- if(taken.length)dues.rows[dues.rows.length-1][7]=XNB(r2(owed));
- return xlsxPack([cash,profit,dues]);}
+  if(due)owing.push([p.name,p.phone||'',XN(r2(due)),out[out.length-1][0]]);
+  return out.length?[...out,[]]:[]});
+ /* First who owes how much today, then the history behind it, one customer after another. */
+ const dues=tab('Dues',[['Name'],['Phone'],['Balance due',1],['Last entry']],[28,16,14,14],owing,[2]);
+ const history=tab('Due entries',[['Date'],['Name'],['Phone'],['Entry'],['Invoice no.'],['Credit given',1],['Received',1],['Balance due',1]],[12,28,16,18,16,13,13,13],taken.slice(0,-1),[5,6]);
+ return xlsxPack([cash,profit,dues,history]);}
 /* A second Google Sheet: one tab per vendor with their bills, payments and what is still owed. Null when there is no vendor. */
 function vendorXlsx(){const used=new Set(),sheets=[];
  for(const [id,p] of partyList()){const L=partyLedger(id);

@@ -2333,22 +2333,24 @@ function zipBlob(files,mime){const en=new TextEncoder(),parts=[],cen=[];let off=
  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:mime});}
 const colL=i=>{let t='';i++;while(i>0){const m=(i-1)%26;t=String.fromCharCode(65+m)+t;i=Math.floor((i-1)/26)}return t};
 const xe=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function sheetXml(rows,widths){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews><cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
- rows.forEach((r,ri)=>{x+=`<row r="${ri+1}">`;r.forEach((c,ci)=>{if(c==null||c==='')return;const o=typeof c==='object'?c:{v:c},ref=colL(ci)+(ri+1),st=o.s?` s="${o.s}"`:'';
+function sheetXml(rows,widths,roomy){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews><cols>'+widths.map((w,i)=>[roomy?Math.round(w*1.2)+4:w,i]).map(([w,i])=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
+ rows.forEach((r,ri)=>{x+=`<row r="${ri+1}"${roomy?' ht="24" customHeight="1"':''}>`;r.forEach((c,ci)=>{if(c==null||c==='')return;const o=typeof c==='object'?c:{v:c},ref=colL(ci)+(ri+1),st=o.s?` s="${o.s}"`:'';
   x+=typeof o.v==='number'?`<c r="${ref}"${st}><v>${o.v}</v></c>`:`<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`});x+='</row>'});
  return x+'</sheetData></worksheet>';}
 const XB=v=>({v,s:1}),XN=v=>v===''?'':{v,s:3},XNB=v=>({v,s:4}),XH=v=>({v,s:5}),XHR=v=>({v,s:7});
 const XNS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',XHD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const XSTYLES=XHD+`<styleSheet ${XNS}><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3F1EF"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="right"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-function xlsxPack(sheets){const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',WS='application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
+/* Same styles with text sitting in the middle of taller rows, for the Google Sheet copy. */
+const XROOMY=XSTYLES.replace(/<cellXfs[\s\S]*<\/cellXfs>/,m=>m.replace(/<xf ([^>]*?)\/>/g,'<xf $1 applyAlignment="1"><alignment vertical="center"/></xf>').replace('<alignment horizontal="right"/>','<alignment horizontal="right" vertical="center"/>'));
+function xlsxPack(sheets,roomy){const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',WS='application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
  const nm=n=>xe(String(n).replace(/[\\\/?*\[\]:]/g,' ').slice(0,31));
  return zipBlob([
   {name:'[Content_Types].xml',data:XHD+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${WS}"/>`).join('')+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
   {name:'_rels/.rels',data:XHD+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
   {name:'xl/workbook.xml',data:XHD+`<workbook ${XNS} xmlns:r="${R}"><sheets>${sheets.map((sh,i)=>`<sheet name="${nm(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
   {name:'xl/_rels/workbook.xml.rels',data:XHD+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
-  {name:'xl/styles.xml',data:XSTYLES},
-  ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(sh.rows,sh.widths)}))],'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}
+  {name:'xl/styles.xml',data:roomy?XROOMY:XSTYLES},
+  ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(sh.rows,sh.widths,roomy)}))],'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}
 function xlsxBlob(x){return xlsxPack(xlsxSheets(x))}
 function xlsxSheets(x){
  const head=[XH('Date'),XH('Type'),XH('Party'),XH('Category'),XH('Account'),XH('Mode'),XH('Reference'),XH('Particulars'),XHR('Amount'),XHR('In'),XHR('Out'),XHR('Gross Profit')];
@@ -2392,7 +2394,7 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
  /* First who owes how much today, then the history behind it, one customer after another. */
  const dues=tab('Dues',[['Name'],['Phone'],['Balance due',1],['Last entry']],[28,16,14,14],owing,[2]);
  const history=tab('Due entries',[['Date'],['Name'],['Phone'],['Entry'],['Invoice no.'],['Credit given',1],['Received',1],['Balance due',1]],[12,28,16,18,16,13,13,13],taken.slice(0,-1),[5,6]);
- return xlsxPack([cash,profit,dues,history]);}
+ return xlsxPack([cash,profit,dues,history],true);}
 /* A second Google Sheet: one tab per vendor with their bills, payments and what is still owed. Null when there is no vendor. */
 function vendorXlsx(){const used=new Set(),sheets=[];
  for(const [id,p] of partyList()){const L=partyLedger(id);
@@ -2403,7 +2405,7 @@ function vendorXlsx(){const used=new Set(),sheets=[];
   for(const l of L.lines)rows.push([l.t.date,TYPES[l.t.type]?.label||l.t.type,l.t.ref||'',[...new Set(eff(l.t).a.filter(x=>x[1]).map(x=>accName(x[0])))].join(', '),l.c?XN(r2(l.c)):'',l.d?XN(r2(l.d)):'',XN(r2(-l.bal))]);
   rows.push([],[XB('Total'),'','','',XNB(r2(L.lines.reduce((a,l)=>a+l.c,0))),XNB(r2(L.lines.reduce((a,l)=>a+l.d,0))),XNB(r2(-L.bal))]);
   sheets.push({name,rows,widths:[12,16,18,28,14,14,14]})}
- return sheets.length?xlsxPack(sheets):null}
+ return sheets.length?xlsxPack(sheets,true):null}
 function partySheets(x){const L=x.L,dc=b=>b>0.004?'Dr':b<-0.004?'Cr':'';
  const rows=[[{v:x.shop,s:2}],[XB('Party ledger')],['Party',x.p.name],['Type',x.kindLabel],...(x.p.phone?[['Phone',x.p.phone]]:[]),['Statement as of',fullD(today())],[],
   [XH('Date'),XH('Type'),XH('Reference'),XH('Particulars'),XHR('Debit'),XHR('Credit'),XHR('Balance'),XH('Dr/Cr')],

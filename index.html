@@ -2030,7 +2030,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
  let itemProfit=0,anyItemCost=false;
  const rows=items.map((i,n)=>{const q=+i.qty||1,pr=+i.price||0,bill=r2(q*pr),hc=i.cost!=null&&i.cost!=='',uc=hc?+i.cost:null,lc=hc?r2(q*uc):null,lp=lc==null?null:r2(bill-lc);
   if(lp!=null){itemProfit+=lp;anyItemCost=true}
-  return`<tr><td>${esc(i.name||'Item '+(n+1))}${i.sn?`<br><span class="sub">SN ${esc(i.sn)}</span>`:''}</td><td class="n">${q}</td><td class="n">${uc==null?'—':mn(uc)}</td><td class="n">${mn(pr)}</td><td class="n">${mn(bill)}</td><td class="n ${lp==null?'muted':lp<0?'out':'in'}">${lp==null?'—':mn(lp)}</td></tr>`}).join('');
+  return`<tr><td>${esc(i.name||'Item '+(n+1))}${i.sn?`<br><span class="sub">${esc(i.sn)}</span>`:''}</td><td class="n">${q}</td><td class="n">${uc==null?'—':mn(uc)}</td><td class="n">${mn(pr)}</td><td class="n">${mn(bill)}</td><td class="n ${lp==null?'muted':lp<0?'out':'in'}">${lp==null?'—':mn(lp)}</td></tr>`}).join('');
  const xs=t.type==='sale'?xcSum(t.xc):0,dsc=+t.disc>0?+t.disc:0,profit=t.type!=='sale'?null:cost!=null?r2(amt-xs-cost):(anyItemCost?r2(itemProfit-dsc):null);
  const pc=profit==null?'muted':profit<0?'out':'in';
  const g=(l,v)=>`<div><span class="sub">${l}</span><br>${v}</div>`,dash='<span class="muted">—</span>';
@@ -2056,7 +2056,7 @@ function itemDetailModal(id){const t=S.txns[id];if(!t)return;const T=TYPES[t.typ
  <div class="body">
   <div class="dt-g">${cells.join('')}</div>
   ${t.note?`<p class="sub" style="margin:12px 0 0">${esc(t.note)}</p>`:''}
-  ${items.length&&t.type==='purchase'?`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Cost (each)</th><th class="n">Total</th></tr></thead><tbody>${items.map(i=>`<tr><td>${esc(i.name)}${i.sn?`<br><span class="sub">SN ${esc(i.sn)}</span>`:''}</td><td class="n">${+i.qty||1}</td><td class="n">${i.cost==null?'—':mn(+i.cost)}</td><td class="n">${mn((+i.qty||1)*(+i.cost||0))}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${items.length&&t.type==='purchase'?`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Cost (each)</th><th class="n">Total</th></tr></thead><tbody>${items.map(i=>`<tr><td>${esc(i.name)}${i.sn?`<br><span class="sub">${esc(i.sn)}</span>`:''}</td><td class="n">${+i.qty||1}</td><td class="n">${i.cost==null?'—':mn(+i.cost)}</td><td class="n">${mn((+i.qty||1)*(+i.cost||0))}</td></tr>`).join('')}</tbody></table></div>`:''}
   ${items.length&&t.type!=='purchase'?`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Cost (each)</th><th class="n">Price (each)</th><th class="n">Bill</th><th class="n">Profit</th></tr></thead>
   <tbody>${rows}</tbody>
   <tfoot><tr><td colspan="4">Total</td><td class="n">${mn(items.reduce((a,i)=>a+(+i.qty||1)*(+i.price||0),0))}</td><td class="n ${pc}">${profit==null?'—':mn(profit)}</td></tr></tfoot></table></div>`:''}

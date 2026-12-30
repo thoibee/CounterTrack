@@ -2372,8 +2372,8 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
   rows.map(t=>[t,exRow(t)]).filter(([,e])=>e[9]||e[10]).map(([t,e])=>[e[0],e[1],e[2],what(t,e),e[4],XN(e[9]),XN(e[10])]),[5,6]);
  const profit=tab('Sales profit',[['Date'],['Items'],['SP',1],['CP',1],['Profit',1]],[12,48,13,13,13],
   rows.filter(t=>t.type==='sale').map(t=>{const e=exRow(t),pr=profitOf(t);return[t.date,what(t,e),XN(+t.amount||0),pr==null?'':XN(+t.cost),pr==null?'':XN(r2(pr))]}),[2,3,4]);
- const B=duesBuckets(),dues=tab('Dues',[['Name'],['Phone'],['Status'],['Amount',1],['Due date']],[28,16,18,13,12],
-  [['receive','To receive'],['pay','To pay'],['advpaid','Advance paid'],['advheld','Advance held']].flatMap(([k,l])=>B[k].map(x=>[partyName(x.id),M().parties[x.id]?.phone||'',l,XN(r2(x.v)),x.due||''])),[]);
+ const B=duesBuckets(),dues=tab('Dues',[['Name'],['Status'],['Amount',1],['Due date']],[28,18,13,12],
+  [['receive','To receive'],['pay','To pay'],['advpaid','Advance paid'],['advheld','Advance held']].flatMap(([k,l])=>B[k].map(x=>[partyName(x.id),l,XN(r2(x.v)),x.due||''])),[]);
  return xlsxPack([money,profit,dues]);}
 function partySheets(x){const L=x.L,dc=b=>b>0.004?'Dr':b<-0.004?'Cr':'';
  const rows=[[{v:x.shop,s:2}],[XB('Party ledger')],['Party',x.p.name],['Type',x.kindLabel],...(x.p.phone?[['Phone',x.p.phone]]:[]),['Statement as of',fullD(today())],[],

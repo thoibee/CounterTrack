@@ -2365,15 +2365,22 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
  const tab=(name,cols,widths,body,sums)=>{const head=cols.map(([n,m])=>m?XHR(n):XH(n)),total=cols.map(()=>'');
   if(body.length&&sums.length){total[0]=XB('Total');for(const k of sums)total[k]=XNB(r2(body.reduce((a,r)=>a+(+(r[k]?.v??r[k])||0),0)))}
   return{name,widths,rows:[head,...body,...(body.length&&sums.length?[[],total]:[])]}};
- /* Particulars are just the item names; entries without items keep their note or category. */
- const what=(t,e)=>(t.items||[]).filter(i=>i.name).map(i=>i.name+(+i.qty>1?' ×'+i.qty:'')).join(', ')||e[7]||e[3];
+ /* The cash book shows the invoice number, not the items; entries without one keep their note or category. */
+ const what=(t,e)=>t.ref||t.note||e[3];
  /* The account the money went into or came out of; a payment split across accounts lists each share. */
  const via=(t,e)=>{const a=eff(t).a.filter(x=>x[1]);return a.length>1?a.map(([id,v])=>accName(id)+' '+money(Math.abs(v))).join(', '):e[4]};
  /* Only entries where money actually moved; a sale on credit shows what was received. */
  const cash=tab('Cash book',[['Date'],['Type'],['Party'],['Particulars'],['Account'],['Receipts',1],['Payments',1]],[12,16,22,48,24,13,13],
   rows.map(t=>[t,exRow(t)]).filter(([,e])=>e[9]||e[10]).map(([t,e])=>[e[0],e[1],e[2],what(t,e),via(t,e),XN(e[9]),XN(e[10])]),[5,6]);
- const profit=tab('Sales profit',[['Date'],['Items'],['SP',1],['CP',1],['Profit',1]],[12,48,13,13,13],
-  rows.filter(t=>t.type==='sale').map(t=>{const e=exRow(t),pr=profitOf(t);return[t.date,what(t,e),XN(+t.amount||0),pr==null?'':XN(+t.cost),pr==null?'':XN(r2(pr))]}),[2,3,4]);
+ /* Profit item by item. Anything the items don't explain (extra charges, discount) gets its own line, so the total matches the app.
+    A bill with only a total cost can't be split, so it stays on one line. */
+ const lines=rows.filter(t=>t.type==='sale').flatMap(t=>{const pr=profitOf(t),amt=+t.amount||0,head=[t.date,t.ref||''],items=(t.items||[]).filter(i=>i.name||+i.price);
+  const known=i=>i.cost!==''&&i.cost!=null,row=(name,q,sp,cp,p)=>[...head,name,q,XN(r2(sp)),cp===''?'':XN(r2(cp)),p===''?'':XN(r2(p))];
+  if(!items.length||(pr!=null&&!items.every(known)))return[row(items.map(i=>i.name).join(', ')||t.note||'','',amt,pr==null?'':+t.cost,pr==null?'':pr)];
+  let sp=0,cp=0,sum=0;const out=items.map(i=>{const q=+i.qty||1,v=q*(+i.price||0),c=known(i)?q*(+i.cost):'';sp+=v;if(c!==''){cp+=c;sum+=v-c}return row(i.name,q,v,c,c===''?'':v-c)});
+  if(pr!=null&&(Math.abs(pr-sum)>0.005||Math.abs(amt-sp)>0.005))out.push(row('Extra charges or discount','',amt-sp,+t.cost-cp,pr-sum));
+  return out});
+ const profit=tab('Sales profit',[['Date'],['Invoice no.'],['Item'],['Qty',1],['SP',1],['CP',1],['Profit',1]],[12,16,44,6,13,13,13],lines,[4,5,6]);
  const B=duesBuckets(),dues=tab('Dues',[['Name'],['Phone'],['Status'],['Amount',1],['Due date']],[28,16,18,13,12],
   [['receive','To receive'],['pay','To pay'],['advpaid','Advance paid'],['advheld','Advance held']].flatMap(([k,l])=>B[k].map(x=>[partyName(x.id),M().parties[x.id]?.phone||'',l,XN(r2(x.v)),x.due||''])),[]);
  return xlsxPack([cash,profit,dues]);}

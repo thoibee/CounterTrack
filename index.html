@@ -2359,17 +2359,19 @@ function xlsxSheets(x){
   ...sm.rows.map(r=>[r.name,r.kind==='cash'?'Cash':r.kind==='wallet'?'Wallet':'Bank',XN(r2(r.open)),XN(r2(r.in)),XN(r2(r.out)),XN(r2(r.close))]),
   [XB('Total'),'',XNB(sum('open')),XNB(sum('in')),XNB(sum('out')),XNB(sum('close'))],[],['Income and expense totals exclude transfers between your own accounts.']];
  return[{name:'Day book',rows:a1,widths:[12,14,22,20,24,13,16,40,13,13,13,13]},{name:'Accounts',rows:a2,widths:[28,12,16,16,16,16]}];}
-/* The Google Sheet copy: money in and out, profit on sales, and dues. Ignores the day-book filters. Null when there is nothing to write. */
+/* The Google Sheet copy: cash book, profit on sales, and dues. Ignores the day-book filters. Null when there is nothing to write. */
 function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
  S.ui={...ui,from:'0000-00-00',to:'9999-99-99',type:'',cat:'',acc:'',q:''};try{rows=dbRows().slice().reverse()}finally{S.ui=ui}
  const tab=(name,cols,widths,body,sums)=>{const head=cols.map(([n,m])=>m?XHR(n):XH(n)),total=cols.map(()=>'');
   if(body.length&&sums.length){total[0]=XB('Total');for(const k of sums)total[k]=XNB(r2(body.reduce((a,r)=>a+(+(r[k]?.v??r[k])||0),0)))}
   return{name,widths,rows:[head,...body,...(body.length&&sums.length?[[],total]:[])]}};
+ /* Particulars are just the item names; entries without items keep their note or category. */
+ const what=(t,e)=>(t.items||[]).filter(i=>i.name).map(i=>i.name+(+i.qty>1?' ×'+i.qty:'')).join(', ')||e[7]||e[3];
  /* Only entries where money actually moved; a sale on credit shows what was received. */
- const money=tab('Money in and out',[['Date'],['Type'],['Party'],['Particulars'],['Account'],['Money in',1],['Money out',1]],[12,16,22,48,24,13,13],
-  rows.map(exRow).filter(e=>e[9]||e[10]).map(e=>[e[0],e[1],e[2],e[7]||e[3],e[4],XN(e[9]),XN(e[10])]),[5,6]);
- const profit=tab('Sales profit',[['Date'],['Customer'],['Particulars'],['Sale amount',1],['Cost',1],['Profit',1]],[12,22,48,13,13,13],
-  rows.filter(t=>t.type==='sale').map(t=>{const e=exRow(t),pr=profitOf(t);return[t.date,e[2],e[7],XN(+t.amount||0),pr==null?'':XN(+t.cost),pr==null?'':XN(r2(pr))]}),[3,4,5]);
+ const money=tab('Cash book',[['Date'],['Type'],['Party'],['Particulars'],['Account'],['Receipts',1],['Payments',1]],[12,16,22,48,24,13,13],
+  rows.map(t=>[t,exRow(t)]).filter(([,e])=>e[9]||e[10]).map(([t,e])=>[e[0],e[1],e[2],what(t,e),e[4],XN(e[9]),XN(e[10])]),[5,6]);
+ const profit=tab('Sales profit',[['Date'],['Items'],['SP',1],['CP',1],['Profit',1]],[12,48,13,13,13],
+  rows.filter(t=>t.type==='sale').map(t=>{const e=exRow(t),pr=profitOf(t);return[t.date,what(t,e),XN(+t.amount||0),pr==null?'':XN(+t.cost),pr==null?'':XN(r2(pr))]}),[2,3,4]);
  const B=duesBuckets(),dues=tab('Dues',[['Name'],['Phone'],['Status'],['Amount',1],['Due date']],[28,16,18,13,12],
   [['receive','To receive'],['pay','To pay'],['advpaid','Advance paid'],['advheld','Advance held']].flatMap(([k,l])=>B[k].map(x=>[partyName(x.id),M().parties[x.id]?.phone||'',l,XN(r2(x.v)),x.due||''])),[]);
  return xlsxPack([money,profit,dues]);}

@@ -18,7 +18,8 @@
 
   const SB_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   const GIS_URL = 'https://accounts.google.com/gsi/client';
-  const SCOPE = 'https://www.googleapis.com/auth/drive.appdata'; // a hidden, app-only folder in Drive
+  // a hidden, app-only folder for backups, plus the files this app creates itself (the Google Sheet copy)
+  const SCOPE = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.file';
   const NS = { id: '' };
   let sb = null, user = null, bootFn = null, booted = false, pendingRecovery = false;
 
@@ -393,6 +394,59 @@
       if (!q('#modal') || !q('#modal').innerHTML) { try { render(); } catch (x) { } }
     } finally { busy = false; }
   }
+  /* ---------- Google Sheet copy: a readable sheet in My Drive, rewritten after changes ---------- */
+  const SHEET_NAME = 'CounterTrack ledger';
+  const sheetOn = () => lsGet('pcledger.sheetOn') === '1';
+  let shT = 0, shBusy = false;
+  async function sheetWrite(silent) {
+    const file = ledgerXlsx();
+    if (!file) return false; // an empty ledger never overwrites the sheet
+    const find = encodeURIComponent("appProperties has { key='countertrack' and value='ledger' } and trashed=false");
+    const found = (await (await dfetch(`${API}/files?q=${find}&orderBy=createdTime&fields=files(id)`, {}, silent)).json()).files || [];
+    const id = found[0] && found[0].id;
+    const meta = id ? {} : { name: SHEET_NAME, mimeType: 'application/vnd.google-apps.spreadsheet', appProperties: { countertrack: 'ledger' } };
+    const b = 'ledger' + Math.random().toString(36).slice(2);
+    const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${file.type}\r\n\r\n`, file, `\r\n--${b}--`]);
+    const r = await dfetch(`${UP}/files${id ? '/' + id : ''}?uploadType=multipart&fields=id`, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body }, silent);
+    lsSet('pcledger.sheetId', (await r.json()).id);
+    lsSet('pcledger.sheetLast', new Date().toISOString());
+    return true;
+  }
+  async function sheetUpdate(auto) {
+    if (shBusy) { scheduleSheet(); return; }
+    shBusy = true;
+    try {
+      lsSet('pcledger.sheetDirty', '0'); // a change made while uploading sets it again
+      const done = await sheetWrite(auto);
+      lsSet('pcledger.sheetErr', '');
+      if (!auto) say(done ? 'Google Sheet updated.' : 'There are no entries to put in the sheet yet.');
+    } catch (e) {
+      lsSet('pcledger.sheetDirty', '1'); lsSet('pcledger.sheetErr', '1');
+      if (!auto) say(dErr(e));
+    } finally { shBusy = false; if (!q('#modal') || !q('#modal').innerHTML) { try { render(); } catch (x) { } } }
+  }
+  function scheduleSheet(ms) {
+    if (!driveOn || !sheetOn()) return;
+    lsSet('pcledger.sheetDirty', '1');
+    clearTimeout(shT); shT = setTimeout(() => sheetUpdate(true), ms == null ? 15000 : ms);
+  }
+  async function sheetStart() { // from a tap: asks Google first, so its window is allowed to open
+    try {
+      tok = null;
+      if (sb && user && server !== 'off') await connect(); else await browserToken(false);
+    } catch (e) { say(dErr(e)); return; }
+    lsSet('pcledger.sheetOn', '1');
+    say('Making your Google Sheet…');
+    sheetUpdate(false);
+  }
+  const sheetStop = () => { lsSet('pcledger.sheetOn', '0'); clearTimeout(shT); render(); say('The sheet stays in your Drive, but it will not update any more.'); };
+  function sheetCard() {
+    const on = sheetOn(), id = lsGet('pcledger.sheetId'), last = lsGet('pcledger.sheetLast'), bad = on && lsGet('pcledger.sheetErr') === '1';
+    return `<div class="card pad" style="margin-bottom:16px"><h2 style="margin-bottom:6px">Google Sheet copy</h2>
+      <p class="sub" style="margin-top:0">${on ? (last ? 'Last updated: <b>' + E(fmtWhen(last)) + '</b>' : 'Not written yet.') + (bad ? ' <span style="color:var(--bad,#c0392b)">— could not update, tap “Reconnect”</span>' : '') : 'A readable copy of all your entries in your Google Drive, updated after every change. Don’t type in it: it gets rewritten.'}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${on ? `${id ? `<a class="btn pri" href="https://docs.google.com/spreadsheets/d/${E(id)}" target="_blank" rel="noopener">Open sheet</a>` : ''}<button class="btn" data-act="${bad ? 'sheetStart' : 'sheetNow'}">${bad ? 'Reconnect' : 'Update now'}</button><button class="btn" data-act="sheetStop">Turn off</button>` : '<button class="btn pri" data-act="sheetStart">Create Google Sheet</button>'}</div></div>`;
+  }
+
   let abT = 0;
   function scheduleBackup(ms) {
     if (!driveOn || !autoOn()) return;
@@ -485,6 +539,7 @@
     if (SYNC.q.length && SYNC.state !== 'off') flush();
   }
   function changed(id, patch) {
+    scheduleSheet();
     if (!syncOn || !sb) return;
     SYNC.q.push({ d: id, p: JSON.parse(JSON.stringify(patch)) }); saveQ(); setSync('busy');
     clearTimeout(SYNC.t); SYNC.t = setTimeout(flush, 250);
@@ -529,6 +584,7 @@
     window.addEventListener('online', () => { flush(); pull(); });
     window.addEventListener('offline', () => setSync('off'));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+    if (lsGet('pcledger.sheetDirty') === '1') scheduleSheet(8000);
     if (driveOn && autoOn()) { const l = lsGet('pcledger.driveLast'); if (!l || Date.now() - new Date(l) > 12 * 3600e3) scheduleBackup(8000); }
   }
   function syncStatus(dot, txt) {
@@ -549,7 +605,7 @@
       if (SYNC.q.length) { say('Not signed out: some changes haven’t reached your account yet. Connect to the internet and try again.'); return; }
     }
     SYNC.leaving = true; clearTimeout(abT); clearTimeout(SYNC.t);
-    ['docs', 'syncq', 'syncinit', 'filters', 'driveLast'].forEach(k => { try { localStorage.removeItem('pcledger.' + k); } catch (e) { } });
+    ['docs', 'syncq', 'syncinit', 'filters', 'driveLast', 'sheetOn', 'sheetId', 'sheetLast', 'sheetDirty', 'sheetErr'].forEach(k => { try { localStorage.removeItem('pcledger.' + k); } catch (e) { } });
     sb.auth.signOut().finally(() => { location.hash = ''; location.reload(); });
   }
 
@@ -574,6 +630,7 @@
         <p class="sub" style="margin-top:0">${last ? 'Last backup: <b>' + E(fmtWhen(last)) + '</b>' : 'No backup made yet.'} · Automatic backup: <b>${autoOn() ? 'On' : 'Off'}</b>${server === 'no' ? ' · Tap “Back up now” once to stay connected' : ''}${autoOn() && lsGet('pcledger.driveErr') === '1' ? ' <span style="color:var(--bad,#c0392b)">— needs reconnecting, tap “Back up now”</span>' : ''}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="driveBackupNow">Back up now</button><button class="btn" data-act="driveAuto">${autoOn() ? 'Turn off automatic backup' : 'Turn on automatic backup'}</button><button class="btn" data-act="driveRestore">Restore from Drive</button></div>
         </div>`;
+      h += sheetCard();
     }
     return h;
   }
@@ -583,7 +640,8 @@
     acts: {
       auOut: signOut,
       auEmail: emailModal, auPhone: phoneModal, auPass: () => passwordModal(false),
-      driveBackup: () => driveBackup(false), driveBackupNow: () => driveBackup(false), driveAuto: toggleAuto, driveRestore
+      driveBackup: () => driveBackup(false), driveBackupNow: () => driveBackup(false), driveAuto: toggleAuto, driveRestore,
+      sheetStart, sheetStop, sheetNow: () => sheetUpdate(false)
     }
   };
 })();

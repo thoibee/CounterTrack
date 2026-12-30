@@ -2349,7 +2349,8 @@ function xlsxPack(sheets){const R='http://schemas.openxmlformats.org/officeDocum
   {name:'xl/_rels/workbook.xml.rels',data:XHD+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
   {name:'xl/styles.xml',data:XSTYLES},
   ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(sh.rows,sh.widths)}))],'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}
-function xlsxBlob(x){
+function xlsxBlob(x){return xlsxPack(xlsxSheets(x))}
+function xlsxSheets(x){
  const head=[XH('Date'),XH('Type'),XH('Party'),XH('Category'),XH('Account'),XH('Mode'),XH('Reference'),XH('Particulars'),XHR('Amount'),XHR('In'),XHR('Out'),XHR('Gross Profit')];
  const a1=[[{v:x.shop,s:2}],[XB('Day book')],['Period',x.label],...(x.filt?[['Filters',x.filt]]:[]),[],head,...x.rows.map(t=>exRow(t).map((v,i)=>i>=8?XN(v):v)),[],
   [XB('Total'),'','','','','','','','',XNB(r2(x.tot.ti)),XNB(r2(x.tot.to)),XNB(r2(x.tot.tp))],[XB('Net cash movement (In − Out)'),'','','','','','','','','',XNB(r2(x.tot.ti-x.tot.to))]];
@@ -2357,7 +2358,15 @@ function xlsxBlob(x){
  const a2=[[{v:x.shop,s:2}],[XB('Account details')],['Period',x.label],[],[XH('Account'),XH('Type'),XHR('Opening'),XHR('In'),XHR('Out'),XHR('Closing')],
   ...sm.rows.map(r=>[r.name,r.kind==='cash'?'Cash':r.kind==='wallet'?'Wallet':'Bank',XN(r2(r.open)),XN(r2(r.in)),XN(r2(r.out)),XN(r2(r.close))]),
   [XB('Total'),'',XNB(sum('open')),XNB(sum('in')),XNB(sum('out')),XNB(sum('close'))],[],['Income and expense totals exclude transfers between your own accounts.']];
- return xlsxPack([{name:'Day book',rows:a1,widths:[12,14,22,20,24,13,16,40,13,13,13,13]},{name:'Accounts',rows:a2,widths:[28,12,16,16,16,16]}]);}
+ return[{name:'Day book',rows:a1,widths:[12,14,22,20,24,13,16,40,13,13,13,13]},{name:'Accounts',rows:a2,widths:[28,12,16,16,16,16]}];}
+/* The whole ledger as a workbook, for the Google Sheet copy. Ignores the day-book filters. Null when there is nothing to write. */
+function ledgerXlsx(){if(!live().length)return null;const from='0000-00-00',to='9999-99-99',ui=S.ui;let rows;
+ S.ui={...ui,from,to,type:'',cat:'',acc:'',q:''};try{rows=dbRows().slice().reverse()}finally{S.ui=ui}
+ const [book,acc]=xlsxSheets({rows,tot:dbTotals(rows),sm:accSummary(from,to),label:'All entries',shop:M().shop||'Shop',filt:''});
+ const items=[[XH('Date'),XH('Type'),XH('Party'),XH('Reference'),XH('Item'),XH('Serial number'),XHR('Qty'),XHR('Cost each'),XHR('Price each'),XHR('Profit')]];
+ for(const t of rows)for(const i of t.items||[]){const q=+i.qty||1,sale=t.type==='sale',c=i.cost===''||i.cost==null?'':+i.cost;
+  items.push([t.date,TYPES[t.type]?.label||t.type,partyName(t.party)||'',t.ref||'',i.name||'',i.sn||'',q,XN(c),sale?XN(+i.price||0):'',sale&&c!==''?XN(r2(q*((+i.price||0)-c))):''])}
+ return xlsxPack([book,{name:'Items',rows:items,widths:[12,12,22,16,44,28,6,13,13,13]},acc]);}
 function partySheets(x){const L=x.L,dc=b=>b>0.004?'Dr':b<-0.004?'Cr':'';
  const rows=[[{v:x.shop,s:2}],[XB('Party ledger')],['Party',x.p.name],['Type',x.kindLabel],...(x.p.phone?[['Phone',x.p.phone]]:[]),['Statement as of',fullD(today())],[],
   [XH('Date'),XH('Type'),XH('Reference'),XH('Particulars'),XHR('Debit'),XHR('Credit'),XHR('Balance'),XH('Dr/Cr')],

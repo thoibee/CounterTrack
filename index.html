@@ -2366,7 +2366,20 @@ function ledgerXlsx(){if(!live().length)return null;const from='0000-00-00',to='
  const items=[[XH('Date'),XH('Type'),XH('Party'),XH('Reference'),XH('Item'),XH('Serial number'),XHR('Qty'),XHR('Cost each'),XHR('Price each'),XHR('Profit')]];
  for(const t of rows)for(const i of t.items||[]){const q=+i.qty||1,sale=t.type==='sale',c=i.cost===''||i.cost==null?'':+i.cost;
   items.push([t.date,TYPES[t.type]?.label||t.type,partyName(t.party)||'',t.ref||'',i.name||'',i.sn||'',q,XN(c),sale?XN(+i.price||0):'',sale&&c!==''?XN(r2(q*((+i.price||0)-c))):''])}
- return xlsxPack([book,{name:'Items',rows:items,widths:[12,12,22,16,44,28,6,13,13,13]},acc]);}
+ const tab=(name,cols,widths,body,sums)=>{const head=cols.map(([n,m])=>m?XHR(n):XH(n)),total=cols.map(()=>'');
+  if(body.length&&sums.length){total[0]=XB('Total');for(const k of sums)total[k]=XNB(r2(body.reduce((a,r)=>a+(+(r[k]?.v??r[k])||0),0)))}
+  return{name,widths,rows:[head,...body,...(body.length&&sums.length?[[],total]:[])]}};
+ /* Sales and purchases: what was billed, what was paid on the bill, and what was left on credit. */
+ const bills=type=>rows.filter(t=>t.type===type).map(t=>{const e=exRow(t),amt=+t.amount||0,paid=t.paid==null?amt:+t.paid,pr=profitOf(t);
+  return[t.date,e[2],e[6],e[7],XN(amt),XN(paid),XN(r2(Math.max(0,amt-paid))),e[4],...(type==='sale'?[pr==null?'':XN(r2(pr))]:[])]});
+ const bc=(who,got)=>[['Date'],[who],['Reference'],['Particulars'],['Amount',1],[got,1],['On credit',1],['Account']],bw=[12,22,16,48,13,13,13,24];
+ const sales=tab('Sales',[...bc('Customer','Received'),['Gross profit',1]],[...bw,13],bills('sale'),[4,5,6,8]);
+ const buys=tab('Purchases',bc('Supplier','Paid'),bw,bills('purchase'),[4,5,6]);
+ const exps=tab('Expenses',[['Date'],['Category'],['Particulars'],['Account'],['Mode'],['Amount',1]],[12,24,48,24,14,13],
+  rows.filter(t=>t.type==='expense').map(t=>{const e=exRow(t);return[t.date,e[3],e[7],e[4],e[5],XN(+t.amount||0)]}),[5]);
+ const B=duesBuckets(),dues=tab('Dues',[['Name'],['Phone'],['Status'],['Amount',1],['Due date']],[28,16,18,13,12],
+  [['receive','To receive'],['pay','To pay'],['advpaid','Advance paid'],['advheld','Advance held']].flatMap(([k,l])=>B[k].map(x=>[partyName(x.id),M().parties[x.id]?.phone||'',l,XN(r2(x.v)),x.due||''])),[]);
+ return xlsxPack([book,sales,buys,exps,dues,{name:'Items',rows:items,widths:[12,12,22,16,44,28,6,13,13,13]},acc]);}
 function partySheets(x){const L=x.L,dc=b=>b>0.004?'Dr':b<-0.004?'Cr':'';
  const rows=[[{v:x.shop,s:2}],[XB('Party ledger')],['Party',x.p.name],['Type',x.kindLabel],...(x.p.phone?[['Phone',x.p.phone]]:[]),['Statement as of',fullD(today())],[],
   [XH('Date'),XH('Type'),XH('Reference'),XH('Particulars'),XHR('Debit'),XHR('Credit'),XHR('Balance'),XH('Dr/Cr')],

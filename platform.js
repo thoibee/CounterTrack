@@ -398,17 +398,23 @@
   const SHEET_NAME = 'CounterTrack ledger';
   const sheetOn = () => lsGet('pcledger.sheetOn') === '1';
   let shT = 0, shBusy = false;
-  async function sheetWrite(silent) {
-    const file = ledgerXlsx();
-    if (!file) return false; // an empty ledger never overwrites the sheet
-    const find = encodeURIComponent("appProperties has { key='countertrack' and value='ledger' } and trashed=false");
+  /* Creates the sheet the first time, then replaces its contents. Found by a tag, so every device uses the same one. */
+  async function putSheet(tag, name, file, silent) {
+    const find = encodeURIComponent(`appProperties has { key='countertrack' and value='${tag}' } and trashed=false`);
     const found = (await (await dfetch(`${API}/files?q=${find}&orderBy=createdTime&fields=files(id)`, {}, silent)).json()).files || [];
     const id = found[0] && found[0].id;
-    const meta = id ? {} : { name: SHEET_NAME, mimeType: 'application/vnd.google-apps.spreadsheet', appProperties: { countertrack: 'ledger' } };
+    const meta = id ? {} : { name, mimeType: 'application/vnd.google-apps.spreadsheet', appProperties: { countertrack: tag } };
     const b = 'ledger' + Math.random().toString(36).slice(2);
     const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${file.type}\r\n\r\n`, file, `\r\n--${b}--`]);
     const r = await dfetch(`${UP}/files${id ? '/' + id : ''}?uploadType=multipart&fields=id`, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body }, silent);
-    lsSet('pcledger.sheetId', (await r.json()).id);
+    return (await r.json()).id;
+  }
+  async function sheetWrite(silent) {
+    const file = ledgerXlsx();
+    if (!file) return false; // an empty ledger never overwrites the sheet
+    lsSet('pcledger.sheetId', await putSheet('ledger', SHEET_NAME, file, silent));
+    const vendors = vendorXlsx();
+    if (vendors) lsSet('pcledger.vendorId', await putSheet('vendors', 'CounterTrack vendor ledgers', vendors, silent));
     lsSet('pcledger.sheetLast', new Date().toISOString());
     return true;
   }
@@ -441,10 +447,10 @@
   }
   const sheetStop = () => { lsSet('pcledger.sheetOn', '0'); clearTimeout(shT); render(); say('The sheet stays in your Drive, but it will not update any more.'); };
   function sheetCard() {
-    const on = sheetOn(), id = lsGet('pcledger.sheetId'), last = lsGet('pcledger.sheetLast'), bad = on && lsGet('pcledger.sheetErr') === '1';
+    const on = sheetOn(), id = lsGet('pcledger.sheetId'), vid = lsGet('pcledger.vendorId'), last = lsGet('pcledger.sheetLast'), bad = on && lsGet('pcledger.sheetErr') === '1';
     return `<div class="card pad" style="margin-bottom:16px"><h2 style="margin-bottom:6px">Google Sheet copy</h2>
       <p class="sub" style="margin-top:0">${on ? (last ? 'Last updated: <b>' + E(fmtWhen(last)) + '</b>' : 'Not written yet.') + (bad ? ' <span style="color:var(--bad,#c0392b)">— could not update, tap “Reconnect”</span>' : '') : 'A readable copy of all your entries in your Google Drive, updated after every change. Don’t type in it: it gets rewritten.'}</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${on ? `${id ? `<a class="btn pri" href="https://docs.google.com/spreadsheets/d/${E(id)}" target="_blank" rel="noopener">Open sheet</a>` : ''}<button class="btn" data-act="${bad ? 'sheetStart' : 'sheetNow'}">${bad ? 'Reconnect' : 'Update now'}</button><button class="btn" data-act="sheetStop">Turn off</button>` : '<button class="btn pri" data-act="sheetStart">Create Google Sheet</button>'}</div></div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${on ? `${id ? `<a class="btn pri" href="https://docs.google.com/spreadsheets/d/${E(id)}" target="_blank" rel="noopener">Open sheet</a>` : ''}${vid ? `<a class="btn" href="https://docs.google.com/spreadsheets/d/${E(vid)}" target="_blank" rel="noopener">Open vendor ledgers</a>` : ''}<button class="btn" data-act="${bad ? 'sheetStart' : 'sheetNow'}">${bad ? 'Reconnect' : 'Update now'}</button><button class="btn" data-act="sheetStop">Turn off</button>` : '<button class="btn pri" data-act="sheetStart">Create Google Sheet</button>'}</div></div>`;
   }
 
   let abT = 0;
@@ -605,7 +611,7 @@
       if (SYNC.q.length) { say('Not signed out: some changes haven’t reached your account yet. Connect to the internet and try again.'); return; }
     }
     SYNC.leaving = true; clearTimeout(abT); clearTimeout(SYNC.t);
-    ['docs', 'syncq', 'syncinit', 'filters', 'driveLast', 'sheetOn', 'sheetId', 'sheetLast', 'sheetDirty', 'sheetErr'].forEach(k => { try { localStorage.removeItem('pcledger.' + k); } catch (e) { } });
+    ['docs', 'syncq', 'syncinit', 'filters', 'driveLast', 'sheetOn', 'sheetId', 'vendorId', 'sheetLast', 'sheetDirty', 'sheetErr'].forEach(k => { try { localStorage.removeItem('pcledger.' + k); } catch (e) { } });
     sb.auth.signOut().finally(() => { location.hash = ''; location.reload(); });
   }
 

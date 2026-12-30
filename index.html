@@ -2382,8 +2382,14 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
   if(pr!=null&&(Math.abs(pr-sum)>0.005||Math.abs(goods-sp)>0.005))out.push(row(goods<sp?'Discount':'Price difference','',goods-sp,+t.cost-cp,pr-sum));
   return[...out,...charges]});
  const profit=tab('Sales profit',[['Date'],['Invoice no.'],['Item'],['Qty',1],['SP',1],['CP',1],['Profit',1]],[12,16,44,6,13,13,13],lines,[4,5,6]);
- const B=duesBuckets(),dues=tab('Dues',[['Name'],['Phone'],['Status'],['Amount',1],['Due date']],[28,16,18,13,12],
-  [['receive','To receive'],['pay','To pay'],['advpaid','Advance paid'],['advheld','Advance held']].flatMap(([k,l])=>B[k].map(x=>[partyName(x.id),M().parties[x.id]?.phone||'',l,XN(r2(x.v)),x.due||''])),[]);
+ /* What customers owe, entry by entry: each time something was taken on credit and each time money came back.
+    Advances and what the shop owes are left out; the balance never goes below zero. */
+ let owed=0;const taken=partyList().filter(([id])=>partyRole(id)!=='supplier').flatMap(([id,p])=>{const L=partyLedger(id),out=[],line=(date,type,ref,up,down,bal)=>[date,p.name,p.phone||'',type,ref,up?XN(r2(up)):'',down?XN(r2(down)):'',XN(r2(bal))];
+  let due=Math.max(0,L.op);if(due)out.push(line('','Opening balance','',due,0,due));
+  for(const l of L.lines){const now=Math.max(0,l.bal),diff=r2(now-due);if(diff)out.push(line(l.t.date,diff>0?'Taken on credit':'Received',l.t.ref||'',diff>0?diff:0,diff<0?l.c-l.d:0,now));due=now}
+  owed+=due;return out});
+ const dues=tab('Dues',[['Date'],['Name'],['Phone'],['Entry'],['Invoice no.'],['Credit given',1],['Received',1],['Balance due',1]],[12,28,16,18,16,13,13,13],taken,[5,6]);
+ if(taken.length)dues.rows[dues.rows.length-1][7]=XNB(r2(owed));
  return xlsxPack([cash,profit,dues]);}
 /* A second Google Sheet: one tab per vendor with their bills, payments and what is still owed. Null when there is no vendor. */
 function vendorXlsx(){const used=new Set(),sheets=[];

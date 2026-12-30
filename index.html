@@ -2367,9 +2367,11 @@ function ledgerXlsx(){if(!live().length)return null;const ui=S.ui;let rows;
   return{name,widths,rows:[head,...body,...(body.length&&sums.length?[[],total]:[])]}};
  /* Particulars are just the item names; entries without items keep their note or category. */
  const what=(t,e)=>(t.items||[]).filter(i=>i.name).map(i=>i.name+(+i.qty>1?' ×'+i.qty:'')).join(', ')||e[7]||e[3];
+ /* The account the money went into or came out of; a payment split across accounts lists each share. */
+ const via=(t,e)=>{const a=eff(t).a.filter(x=>x[1]);return a.length>1?a.map(([id,v])=>accName(id)+' '+money(Math.abs(v))).join(', '):e[4]};
  /* Only entries where money actually moved; a sale on credit shows what was received. */
  const money=tab('Cash book',[['Date'],['Type'],['Party'],['Particulars'],['Account'],['Receipts',1],['Payments',1]],[12,16,22,48,24,13,13],
-  rows.map(t=>[t,exRow(t)]).filter(([,e])=>e[9]||e[10]).map(([t,e])=>[e[0],e[1],e[2],what(t,e),e[4],XN(e[9]),XN(e[10])]),[5,6]);
+  rows.map(t=>[t,exRow(t)]).filter(([,e])=>e[9]||e[10]).map(([t,e])=>[e[0],e[1],e[2],what(t,e),via(t,e),XN(e[9]),XN(e[10])]),[5,6]);
  const profit=tab('Sales profit',[['Date'],['Items'],['SP',1],['CP',1],['Profit',1]],[12,48,13,13,13],
   rows.filter(t=>t.type==='sale').map(t=>{const e=exRow(t),pr=profitOf(t);return[t.date,what(t,e),XN(+t.amount||0),pr==null?'':XN(+t.cost),pr==null?'':XN(r2(pr))]}),[2,3,4]);
  const B=duesBuckets(),dues=tab('Dues',[['Name'],['Phone'],['Status'],['Amount',1],['Due date']],[28,16,18,13,12],
